@@ -1,5 +1,4 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { X } from 'lucide-react';
 
 /**
  * A side sheet on desktop and a bottom sheet on phones, built on the native <dialog>
@@ -44,7 +43,17 @@ export const Dialog = ({
               className="rounded-lg p-2 text-ink-faint hover:bg-surface-muted hover:text-ink"
               aria-label="Close"
             >
-              <X className="size-4" />
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                className="size-4"
+                aria-hidden="true"
+              >
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
             </button>
           </header>
           <div className="px-6 py-5">{children}</div>

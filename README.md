@@ -1,8 +1,15 @@
 # Booking platform
 
 Online booking for spas, clinics, aesthetic and medical practices in the USA, UK and Pakistan.
-Each business gets its own **Client Portal** where clients book, a **Business Portal** to run the day, and sends
-confirmations and reminders from **its own** WhatsApp and SMS numbers. Everything runs on Cloudflare.
+Three portals, one platform:
+
+- **Client Portal**: each business's own booking portal, where its clients book (`glow.yourdomain.com`).
+- **Business Portal**: where the owner and staff run the day (`app.yourdomain.com`).
+- **Super Admin Portal**: where the platform team sees every business, its numbers, and can suspend or
+  reactivate it (`admin.yourdomain.com`).
+
+Each business sends confirmations and reminders from **its own** WhatsApp and SMS numbers. Everything
+runs on Cloudflare.
 
 ## What is in here
 
@@ -10,6 +17,7 @@ confirmations and reminders from **its own** WhatsApp and SMS numbers. Everythin
 apps/                      Frontends (React, installable PWAs)
   client-portal/           Client Portal: each business's clients book here (glow.yourdomain.com)
   business-portal/         Business Portal: today, calendar, services, team, clients, settings
+  admin-portal/            Super Admin Portal: every business, platform stats, suspend/reactivate
 services/                  Backends (Cloudflare Workers)
   api/                     REST API + realtime (Hono, D1, Durable Objects)
   realtime/                CalendarDO (no double bookings) and TenantEventsDO (live updates)
@@ -43,10 +51,10 @@ service, and open your booking link from Settings. Full steps are in [docs/setup
 
 | Command      | What it does                                              |
 | ------------ | --------------------------------------------------------- |
-| `pnpm dev`   | Runs the API, notifications worker and both frontends     |
+| `pnpm dev`   | Runs the API, notifications worker and all three portals  |
 | `pnpm check` | Formatting, lint, typecheck and every test (what CI runs) |
 | `pnpm test`  | All tests, including API tests inside the Workers runtime |
-| `pnpm build` | Production builds of both frontends                       |
+| `pnpm build` | Production builds of all three portals                    |
 
 ## Look and feel
 

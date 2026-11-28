@@ -4,9 +4,17 @@ import { useSearchParams } from 'react-router';
 import { Clock, Pencil, Plus, Scissors } from 'lucide-react';
 import type { Service } from '@platform/contracts';
 import { formatMoney } from '@platform/sdk';
-import { Badge, Button, Card, EmptyState, Notice, PageHeader, Skeleton } from '@platform/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  EmptyState,
+  Notice,
+  PageHeader,
+  Skeleton,
+} from '@platform/ui';
 import { useSignedIn } from '../../app/session';
-import { Dialog } from '../../components/dialog';
 import { ServiceForm } from './service-form';
 
 type Editing = { mode: 'new' } | { mode: 'edit'; service: Service } | null;

@@ -48,11 +48,30 @@ export const moneySchema = z.object({
 });
 export type Money = z.infer<typeof moneySchema>;
 
+/** Subdomains the platform itself uses, so no business can take them as its link. */
+export const reservedSlugs: ReadonlySet<string> = new Set([
+  'admin',
+  'api',
+  'app',
+  'www',
+  'mail',
+  'help',
+  'support',
+  'status',
+  'static',
+  'assets',
+  'cdn',
+  'docs',
+  'portal',
+  'platform',
+]);
+
 /** Lowercase URL-safe identifier used in subdomains, e.g. glow-clinic. */
 export const slugSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .regex(/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/, 'Use 3-40 letters, numbers or dashes');
+  .regex(/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/, 'Use 3-40 letters, numbers or dashes')
+  .refine((slug) => !reservedSlugs.has(slug), 'That link is taken, try another');
 
 export const hexColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a colour like #006AD7');

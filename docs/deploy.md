@@ -39,13 +39,16 @@ your password manager.
 ## 3. Settings to change
 
 - `services/api/wrangler.jsonc`: set `APP_ENV` to `production`, `ROOT_DOMAIN` to `yourdomain.com`
-  and `ALLOWED_ORIGINS` to `https://app.yourdomain.com`. Subdomains of `ROOT_DOMAIN` are allowed
-  automatically, which covers every booking page.
+  and `ALLOWED_ORIGINS` to `https://app.yourdomain.com,https://admin.yourdomain.com`. Subdomains of
+  `ROOT_DOMAIN` are allowed automatically, which covers every Client Portal. Link names such as
+  `admin`, `app` and `api` are reserved, so no business can take them.
 - `services/notifications/wrangler.jsonc`: set `EMAIL_FROM` to a sender verified in Resend.
 - `apps/client-portal/.env.production`: `VITE_API_URL=https://api.yourdomain.com`,
   `VITE_ROOT_DOMAIN=yourdomain.com`.
 - `apps/business-portal/.env.production`: `VITE_API_URL=https://api.yourdomain.com`,
   `VITE_BOOKING_URL=https://yourdomain.com`.
+- `apps/admin-portal/.env.production`: `VITE_API_URL=https://api.yourdomain.com`,
+  `VITE_CLIENT_PORTAL_URL=https://yourdomain.com`.
 
 ## 4. Deploy
 
@@ -57,8 +60,16 @@ pnpm build
 ```
 
 Upload `apps/client-portal/dist` to the wildcard route `*.yourdomain.com` and `apps/business-portal/dist` to
-`app.yourdomain.com` (Pages projects or Workers with static assets). Add a custom domain
-`api.yourdomain.com` to the API worker.
+`app.yourdomain.com`, and `apps/admin-portal/dist` to `admin.yourdomain.com` (Pages projects or
+Workers with static assets). Add a custom domain `api.yourdomain.com` to the API worker.
+
+Create the first super admin against the production database:
+
+```bash
+pnpm --filter @platform/api admin:create --email you@company.com --name "Your Name" --remote
+```
+
+Consider putting `admin.yourdomain.com` behind Cloudflare Access as a second lock.
 
 Run `pnpm db:migrate:remote` before deploying any change that adds a migration.
 

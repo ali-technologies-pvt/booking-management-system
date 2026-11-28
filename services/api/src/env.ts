@@ -52,5 +52,7 @@ export interface AppEnv {
     db: Database;
     auth: AuthContext;
     tenant: TenantContext;
+    /** Set by requirePlatformAdmin on Super Admin Portal routes. */
+    platformAdminId: string;
   };
 }

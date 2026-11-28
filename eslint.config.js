@@ -72,7 +72,9 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/*.config.{js,ts}', 'scripts/**'],
+    files: ['**/*.config.{js,ts}', 'scripts/**', '**/scripts/**/*.mjs'],
     languageOptions: { globals: globals.node },
   },
+  // Command-line scripts talk to the person running them.
+  { files: ['**/scripts/**/*.mjs'], rules: { 'no-console': 'off' } },
 );
