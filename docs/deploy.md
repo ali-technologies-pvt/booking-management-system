@@ -7,8 +7,8 @@ Everything runs on one Cloudflare account. You need a domain on Cloudflare, for 
 | -------------------- | ------------------------------ | -------------------- |
 | API worker           | Workers                        | `api.yourdomain.com` |
 | Notifications worker | Workers + Queues + Cron        | no public address    |
-| Booking site         | Workers static assets or Pages | `*.yourdomain.com`   |
-| Dashboard            | Workers static assets or Pages | `app.yourdomain.com` |
+| Client Portal        | Workers static assets or Pages | `*.yourdomain.com`   |
+| Business Portal      | Workers static assets or Pages | `app.yourdomain.com` |
 | Database             | D1                             |                      |
 
 ## 1. Create the resources (once)
@@ -42,9 +42,9 @@ your password manager.
   and `ALLOWED_ORIGINS` to `https://app.yourdomain.com`. Subdomains of `ROOT_DOMAIN` are allowed
   automatically, which covers every booking page.
 - `services/notifications/wrangler.jsonc`: set `EMAIL_FROM` to a sender verified in Resend.
-- `apps/booking/.env.production`: `VITE_API_URL=https://api.yourdomain.com`,
+- `apps/client-portal/.env.production`: `VITE_API_URL=https://api.yourdomain.com`,
   `VITE_ROOT_DOMAIN=yourdomain.com`.
-- `apps/dashboard/.env.production`: `VITE_API_URL=https://api.yourdomain.com`,
+- `apps/business-portal/.env.production`: `VITE_API_URL=https://api.yourdomain.com`,
   `VITE_BOOKING_URL=https://yourdomain.com`.
 
 ## 4. Deploy
@@ -56,7 +56,7 @@ pnpm --filter @platform/notifications deploy
 pnpm build
 ```
 
-Upload `apps/booking/dist` to the wildcard route `*.yourdomain.com` and `apps/dashboard/dist` to
+Upload `apps/client-portal/dist` to the wildcard route `*.yourdomain.com` and `apps/business-portal/dist` to
 `app.yourdomain.com` (Pages projects or Workers with static assets). Add a custom domain
 `api.yourdomain.com` to the API worker.
 

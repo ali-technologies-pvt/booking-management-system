@@ -22,7 +22,7 @@ export interface ClientOptions {
   baseUrl: string;
   /** Business slug for public calls; sent as X-Tenant. */
   tenant?: string;
-  /** Returns the current access token for dashboard calls. */
+  /** Returns the current access token for signed-in calls. */
   getToken?: () => string | null;
   /** Called on 401 so the app can send the user to the sign-in page. */
   onUnauthenticated?: () => void;

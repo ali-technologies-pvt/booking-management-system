@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Design system: tokens and React components shared by the booking site, dashboard and admin.",
+  "description": "Design system: tokens and React components shared by the Client, Business and Super Admin portals.",
   "exports": {
     ".": "./src/index.ts",
     "./styles.css": "./src/styles.css"

@@ -15,6 +15,13 @@
       "when": 1795887497368,
       "tag": "0001_reminder_index",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795896101848,
+      "tag": "0002_platform_palette",
+      "breakpoints": true
     }
   ]
 }

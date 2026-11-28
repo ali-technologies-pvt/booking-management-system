@@ -44,7 +44,7 @@ export const clockToMinutes = (clock: string): number => {
   return (h ?? 0) * 60 + (m ?? 0);
 };
 
-/** A friendly greeting for the dashboard header. */
+/** A friendly greeting for the Business Portal header. */
 export const greeting = (timeZone: string, now = new Date()): string => {
   const hour = Number(
     new Intl.DateTimeFormat('en-GB', { timeZone, hour: 'numeric', hour12: false }).format(now),

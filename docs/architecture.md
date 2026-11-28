@@ -3,9 +3,9 @@
 ## Shape
 
 ```
- Client phone ──> Booking site (PWA) ─┐
+ Client phone ──> Client Portal (PWA) ─┐
                                       ├──> API worker (Hono) ──> D1 (all business data)
- Staff phone  ──> Dashboard (PWA)  ───┘        │   │
+ Staff phone  ──> Business Portal (PWA)  ───┘        │   │
                                                │   └──> CalendarDO, one per team member
                                                │         (decides every booking, one at a time)
                                                ├──> TenantEventsDO (WebSocket push to screens)

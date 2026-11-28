@@ -18,8 +18,8 @@ export const brandingSchema = z.object({
 export type Branding = z.infer<typeof brandingSchema>;
 
 export const defaultBranding: Branding = {
-  primaryColor: '#7C3AED',
-  accentColor: '#F472B6',
+  primaryColor: '#006AD7',
+  accentColor: '#9AD9EA',
   logoUrl: null,
   tagline: null,
 };

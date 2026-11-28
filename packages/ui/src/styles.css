@@ -8,10 +8,17 @@
 @theme {
   --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --color-brand: var(--brand, #7c3aed);
-  --color-brand-accent: var(--brand-accent, #f472b6);
-  --color-brand-soft: color-mix(in oklab, var(--brand, #7c3aed) 12%, transparent);
-  --color-brand-ink: color-mix(in oklab, var(--brand, #7c3aed) 80%, black);
+  /* The platform palette. Every colour on screen is one of these or a mix of them. */
+  --color-blue: #006ad7;
+  --color-sky: #9ad9ea;
+  --color-navy: #21277b;
+  --color-slate: #5f83b1;
+  --color-white: #ffffff;
+
+  --color-brand: var(--brand, #006ad7);
+  --color-brand-accent: var(--brand-accent, #9ad9ea);
+  --color-brand-soft: color-mix(in oklab, var(--brand, #006ad7) 12%, transparent);
+  --color-brand-ink: var(--brand-ink);
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -21,53 +28,68 @@
   --color-ink-muted: var(--ink-muted);
   --color-ink-faint: var(--ink-faint);
 
-  --color-good: #15803d;
-  --color-good-soft: color-mix(in oklab, #15803d 14%, transparent);
-  --color-warn: #b45309;
-  --color-warn-soft: color-mix(in oklab, #b45309 14%, transparent);
-  --color-bad: #b91c1c;
-  --color-bad-soft: color-mix(in oklab, #b91c1c 12%, transparent);
+  /* Status colours stay recognisable (green, amber, red) but muted to sit with the blues. */
+  --color-good: var(--good);
+  --color-good-soft: color-mix(in oklab, var(--good) 14%, transparent);
+  --color-warn: var(--warn);
+  --color-warn-soft: color-mix(in oklab, var(--warn) 14%, transparent);
+  --color-bad: var(--bad);
+  --color-bad-soft: color-mix(in oklab, var(--bad) 12%, transparent);
 
   --radius-card: 1.25rem;
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12);
-  --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.06), 0 16px 40px -16px rgb(15 23 42 / 0.25);
+  --shadow-card: 0 1px 2px rgb(33 39 123 / 0.05), 0 8px 24px -12px rgb(33 39 123 / 0.16);
+  --shadow-lift: 0 2px 4px rgb(33 39 123 / 0.08), 0 16px 40px -16px rgb(33 39 123 / 0.32);
 
   --animate-rise: rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
 }
 
+/* Soft gradients from the palette, for brand marks and hero panels only. */
+@utility bg-gradient-brand {
+  background-image: linear-gradient(135deg, #9ad9ea 0%, var(--brand, #006ad7) 100%);
+}
+@utility bg-gradient-navy {
+  background-image: linear-gradient(135deg, #5f83b1 0%, #21277b 100%);
+}
+@utility bg-gradient-deep {
+  background-image: linear-gradient(135deg, var(--brand, #006ad7) 0%, #21277b 100%);
+}
+@utility bg-gradient-sky {
+  background-image: linear-gradient(
+    160deg,
+    #ffffff 0%,
+    color-mix(in oklab, #9ad9ea 45%, #ffffff) 100%
+  );
+}
+
+/* Light is the default. Dark only when the person turns it on (see theme.ts). */
 :root {
-  --canvas: #f7f6f3;
+  --canvas: color-mix(in oklab, #9ad9ea 10%, #ffffff);
   --surface: #ffffff;
-  --surface-muted: #f1efeb;
-  --line: #e6e3dc;
-  --ink: #1c1a17;
-  --ink-muted: #5f5a52;
-  --ink-faint: #9a948a;
+  --surface-muted: color-mix(in oklab, #9ad9ea 18%, #ffffff);
+  --line: color-mix(in oklab, #5f83b1 24%, #ffffff);
+  --ink: #21277b;
+  --ink-muted: color-mix(in oklab, #5f83b1 55%, #21277b);
+  --ink-faint: #5f83b1;
+  --brand-ink: color-mix(in oklab, var(--brand, #006ad7) 65%, #21277b);
+  --good: #1f7a4d;
+  --warn: #a15c07;
+  --bad: #b42335;
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --canvas: #121110;
-    --surface: #1b1a18;
-    --surface-muted: #24221f;
-    --line: #33302b;
-    --ink: #f4f2ee;
-    --ink-muted: #b5afa5;
-    --ink-faint: #7d776e;
-    color-scheme: dark;
-  }
-}
-
 :root[data-theme='dark'] {
-  --canvas: #121110;
-  --surface: #1b1a18;
-  --surface-muted: #24221f;
-  --line: #33302b;
-  --ink: #f4f2ee;
-  --ink-muted: #b5afa5;
-  --ink-faint: #7d776e;
+  --canvas: color-mix(in oklab, #21277b 45%, #05071a);
+  --surface: color-mix(in oklab, #21277b 70%, #05071a);
+  --surface-muted: color-mix(in oklab, #21277b 85%, #5f83b1);
+  --line: color-mix(in oklab, #5f83b1 40%, #21277b);
+  --ink: #ffffff;
+  --ink-muted: color-mix(in oklab, #9ad9ea 55%, #ffffff);
+  --ink-faint: color-mix(in oklab, #5f83b1 60%, #ffffff);
+  --brand-ink: #9ad9ea;
+  --good: #5cc597;
+  --warn: #e0a64a;
+  --bad: #f07a88;
   color-scheme: dark;
 }
 
@@ -82,7 +104,7 @@
     font-family: var(--font-sans);
   }
   :focus-visible {
-    outline: 2px solid var(--brand, #7c3aed);
+    outline: 2px solid var(--brand, #006ad7);
     outline-offset: 2px;
   }
 }

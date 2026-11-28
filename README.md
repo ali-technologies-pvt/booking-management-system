@@ -1,15 +1,15 @@
 # Booking platform
 
 Online booking for spas, clinics, aesthetic and medical practices in the USA, UK and Pakistan.
-Each business gets its own branded booking page, a dashboard to run the day, and sends
+Each business gets its own **Client Portal** where clients book, a **Business Portal** to run the day, and sends
 confirmations and reminders from **its own** WhatsApp and SMS numbers. Everything runs on Cloudflare.
 
 ## What is in here
 
 ```
 apps/                      Frontends (React, installable PWAs)
-  booking/                 Public booking site: glow.yourdomain.com
-  dashboard/               Business dashboard: today, calendar, services, team, clients, settings
+  client-portal/           Client Portal: each business's clients book here (glow.yourdomain.com)
+  business-portal/         Business Portal: today, calendar, services, team, clients, settings
 services/                  Backends (Cloudflare Workers)
   api/                     REST API + realtime (Hono, D1, Durable Objects)
   realtime/                CalendarDO (no double bookings) and TenantEventsDO (live updates)
@@ -36,7 +36,7 @@ pnpm --filter @platform/api db:migrate:local
 pnpm dev
 ```
 
-Then open the dashboard at http://localhost:5174/signup, create a business, add a team member and a
+Then open the Business Portal at http://localhost:5174/signup, create a business, add a team member and a
 service, and open your booking link from Settings. Full steps are in [docs/setup.md](docs/setup.md).
 
 ## Everyday commands
@@ -47,6 +47,12 @@ service, and open your booking link from Settings. Full steps are in [docs/setup
 | `pnpm check` | Formatting, lint, typecheck and every test (what CI runs) |
 | `pnpm test`  | All tests, including API tests inside the Workers runtime |
 | `pnpm build` | Production builds of both frontends                       |
+
+## Look and feel
+
+One palette everywhere: blue `#006AD7`, sky `#9AD9EA`, navy `#21277B`, white `#FFFFFF` and slate
+`#5F83B1`, plus soft gradients between them. Light theme by default; every portal has a toggle
+for dark. A business can set its own logo and main colour for its Client Portal.
 
 ## How the important parts work
 

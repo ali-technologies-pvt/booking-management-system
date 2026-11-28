@@ -29,7 +29,7 @@ const buttonVariants: Record<ButtonVariant, string> = {
   primary: 'bg-brand text-white shadow-card hover:brightness-110 active:brightness-95',
   secondary: 'bg-surface text-ink ring-1 ring-line hover:bg-surface-muted',
   ghost: 'text-ink-muted hover:bg-surface-muted hover:text-ink',
-  danger: 'bg-bad text-white hover:brightness-110',
+  danger: 'bg-bad text-canvas hover:brightness-110',
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
@@ -126,7 +126,7 @@ export const EmptyState = ({
 }) => (
   <div className="flex flex-col items-center gap-3 px-6 py-12 text-center animate-rise">
     {icon ? (
-      <div className="grid size-12 place-items-center rounded-2xl bg-brand-soft text-brand">
+      <div className="grid size-12 place-items-center rounded-2xl bg-brand-soft text-brand-ink">
         {icon}
       </div>
     ) : null}
