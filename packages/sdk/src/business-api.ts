@@ -14,6 +14,7 @@ import type {
   Session,
   SignupInput,
   SmsConfig,
+  StripeConfig,
   Staff,
   StaffInput,
   TenantSettings,
@@ -52,6 +53,8 @@ export const createBusinessApi = (options: ClientOptions) => {
       http.put<IntegrationStatus>('/v1/settings/integrations/whatsapp', config),
     connectSms: (config: SmsConfig) =>
       http.put<IntegrationStatus>('/v1/settings/integrations/sms', config),
+    connectStripe: (config: StripeConfig) =>
+      http.put<IntegrationStatus>('/v1/settings/integrations/stripe', config),
     disconnect: (kind: IntegrationKind) =>
       http.delete<undefined>(`/v1/settings/integrations/${kind}`),
 

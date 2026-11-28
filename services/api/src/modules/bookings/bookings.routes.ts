@@ -39,7 +39,7 @@ export const bookingRoutes = new Hono<AppEnv>()
     const { appointment, created } = await confirmBooking(c.var.db, c.env, c.var.tenant, input);
     // Only what the client needs, plus the private key for their "manage my booking" link.
     return c.json(
-      { data: await toClientBooking(c.env, c.var.tenant, appointment) },
+      { data: await toClientBooking(c.var.db, c.env, c.var.tenant, appointment) },
       created ? 201 : 200,
     );
   });

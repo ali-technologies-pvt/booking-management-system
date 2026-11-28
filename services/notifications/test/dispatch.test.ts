@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createDb } from '@platform/db';
 import { encryptJson, signBookingLink } from '@platform/secrets';
 import { dispatch, RetryLater } from '../src/dispatch';
-import { dueReminders } from '../src/reminders';
+import { dueReminders, releaseUnpaidBookings, UNPAID_GRACE_MS } from '../src/reminders';
 
 const START = Date.UTC(2026, 11, 1, 6, 0);
 let n = 0;
@@ -216,5 +216,59 @@ describe('reminders', () => {
     ]);
     const never = await dueReminders(db, START - 5 * 3_600_000);
     expect(never.filter((j) => j.appointmentId === appointmentId)).toEqual([]);
+  });
+});
+
+describe('unpaid card bookings', () => {
+  const makeUnpaid = async (ageMs: number, pendingPageAgeMs?: number) => {
+    const { tenantId, appointmentId } = await seed('pending_payment');
+    const now = Date.now();
+    await env.DB.prepare(
+      `UPDATE appointments SET payment_method = 'card', created_at = ? WHERE id = ?`,
+    )
+      .bind(now - ageMs, appointmentId)
+      .run();
+    if (pendingPageAgeMs !== undefined) {
+      await env.DB.prepare(
+        `INSERT INTO payments (id, tenant_id, appointment_id, provider, provider_ref, amount_minor, currency, status, created_at)
+         VALUES (?, ?, ?, 'stripe', ?, 100, 'PKR', 'pending', ?)`,
+      )
+        .bind(
+          `${appointmentId}P`,
+          tenantId,
+          appointmentId,
+          `cs_${appointmentId}`,
+          now - pendingPageAgeMs,
+        )
+        .run();
+    }
+    return { appointmentId, now };
+  };
+  const statusOf = (id: string) =>
+    env.DB.prepare('SELECT status FROM appointments WHERE id = ?')
+      .bind(id)
+      .first<{ status: string }>();
+
+  it('gives the time back when nobody paid', async () => {
+    const { appointmentId, now } = await makeUnpaid(UNPAID_GRACE_MS + 60_000);
+    expect(await releaseUnpaidBookings(createDb(env.DB), now)).toBeGreaterThanOrEqual(1);
+    expect((await statusOf(appointmentId))?.status).toBe('cancelled');
+  });
+
+  it('leaves a recent booking, and one whose payment page is still open', async () => {
+    const recent = await makeUnpaid(5 * 60_000);
+    const open = await makeUnpaid(UNPAID_GRACE_MS + 60_000, 10 * 60_000);
+    await releaseUnpaidBookings(createDb(env.DB), recent.now);
+    expect((await statusOf(recent.appointmentId))?.status).toBe('pending_payment');
+    expect((await statusOf(open.appointmentId))?.status).toBe('pending_payment');
+  });
+
+  it('never touches pay-at-clinic or paid bookings', async () => {
+    const { appointmentId } = await seed('confirmed');
+    await env.DB.prepare('UPDATE appointments SET created_at = 1 WHERE id = ?')
+      .bind(appointmentId)
+      .run();
+    await releaseUnpaidBookings(createDb(env.DB), Date.now());
+    expect((await statusOf(appointmentId))?.status).toBe('confirmed');
   });
 });

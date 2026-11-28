@@ -1,4 +1,5 @@
 import type {
+  Checkout,
   ClientBooking,
   Availability,
   ClientDetails,
@@ -44,6 +45,9 @@ export const createPublicApi = (options: ClientOptions & { tenant: string }) => 
       http.get<ClientBooking>(`/v1/public/my-bookings/${id}`, { key }),
     cancelBooking: (id: string, key: string) =>
       http.post<ClientBooking>(`/v1/public/my-bookings/${id}/cancel`, { key }),
+    /** Starts the hosted payment page for a card booking and returns where to send the client. */
+    payBooking: (id: string, key: string) =>
+      http.post<Checkout>(`/v1/public/my-bookings/${id}/pay`, { key }),
     rescheduleBooking: (id: string, key: string, startsAt: string) =>
       http.post<ClientBooking>(`/v1/public/my-bookings/${id}/reschedule`, { key, startsAt }),
     liveUrl: () => http.socketUrl('/v1/public/realtime', { tenant: options.tenant }),

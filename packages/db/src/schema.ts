@@ -319,3 +319,29 @@ export const auditLogs = sqliteTable(
   },
   (t) => [index('audit_logs_tenant_idx').on(t.tenantId, t.at)],
 );
+
+/** One attempt to collect money for a booking through the business's own payment account. */
+export const payments = sqliteTable(
+  'payments',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    appointmentId: text('appointment_id')
+      .notNull()
+      .references(() => appointments.id, { onDelete: 'cascade' }),
+    provider: text('provider', { enum: ['stripe', 'safepay', 'payfast'] }).notNull(),
+    /** The gateway's id for this attempt, e.g. the Stripe Checkout Session id. */
+    providerRef: text('provider_ref').notNull(),
+    amountMinor: integer('amount_minor').notNull(),
+    currency: text('currency', { enum: ['USD', 'GBP', 'PKR'] }).notNull(),
+    status: text('status', { enum: ['pending', 'paid', 'expired', 'failed'] })
+      .notNull()
+      .default('pending'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('payments_provider_ref_idx').on(t.provider, t.providerRef),
+    index('payments_appointment_idx').on(t.appointmentId),
+  ],
+);

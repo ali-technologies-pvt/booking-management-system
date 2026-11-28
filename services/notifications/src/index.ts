@@ -1,7 +1,7 @@
 import { notificationJobSchema, type NotificationJob } from '@platform/contracts';
 import { createDb } from '@platform/db';
 import { dispatch, RetryLater } from './dispatch';
-import { dueReminders } from './reminders';
+import { dueReminders, releaseUnpaidBookings } from './reminders';
 
 export interface Env {
   DB: D1Database;
@@ -48,7 +48,9 @@ export default {
 
   /** Every 15 minutes: queue the 24-hour and 2-hour reminders that are now due. */
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
-    const jobs = await dueReminders(createDb(env.DB), controller.scheduledTime);
+    const db = createDb(env.DB);
+    await releaseUnpaidBookings(db, controller.scheduledTime);
+    const jobs = await dueReminders(db, controller.scheduledTime);
     if (jobs.length > 0) await env.NOTIFICATIONS.sendBatch(jobs.map((body) => ({ body })));
   },
 } satisfies ExportedHandler<Env>;

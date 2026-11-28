@@ -9,6 +9,7 @@ import {
 } from '@platform/contracts';
 import { auditLogs, branches, memberships, tenants, users, type Database } from '@platform/db';
 import { AppError } from '../../lib/errors';
+import { hasStripe } from '../payments/payments.repository';
 import { newId } from '../../lib/ids';
 import { hashPassword } from '../../lib/password';
 import { issueAccessToken } from '../../lib/tokens';
@@ -93,5 +94,6 @@ export const toPublicTenant = async (db: Database, tenant: TenantRecord): Promis
     currency: tenant.currency,
     timezone: branch.timezone,
     branding: tenant.branding,
+    onlinePayments: await hasStripe(db, tenant.id),
   };
 };
