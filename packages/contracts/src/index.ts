@@ -7,3 +7,4 @@ export * from './staff';
 export * from './booking';
 export * from './integrations';
 export * from './platform';
+export * from './links';

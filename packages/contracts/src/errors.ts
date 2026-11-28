@@ -19,6 +19,7 @@ export const errorCodes = [
   'HOLD_EXPIRED',
   'HOLD_NOT_FOUND',
   'INVALID_STATUS_CHANGE',
+  'TOO_LATE_TO_CHANGE',
   'RATE_LIMITED',
   'INTERNAL_ERROR',
 ] as const;

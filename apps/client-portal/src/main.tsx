@@ -7,6 +7,8 @@ import { Layout } from './app/layout';
 import { TenantProvider } from './app/tenant-context';
 import { BookingPage } from './features/booking/booking-page';
 import { HomePage } from './features/catalog/home-page';
+import { ManageBookingPage } from './features/my-bookings/manage-booking-page';
+import { MyBookingsPage } from './features/my-bookings/my-bookings-page';
 import { createApi } from './lib/api';
 import { detectTenant } from './lib/tenant';
 import './index.css';
@@ -30,6 +32,8 @@ const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       { path: 'book/:serviceId', element: <BookingPage /> },
       { path: 's/:serviceId', element: <ServiceLink /> },
+      { path: 'bookings', element: <MyBookingsPage /> },
+      { path: 'bookings/:id/:key', element: <ManageBookingPage /> },
       {
         path: '*',
         element: <EmptyState title="Page not found" body="This link does not lead anywhere." />,

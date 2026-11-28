@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
-import { CalendarPlus, Check } from 'lucide-react';
+import { CalendarCog, CalendarPlus, Check } from 'lucide-react';
 import { formatDay, formatMoney, formatTime, type BookingConfirmation } from '@platform/sdk';
 import { Button, Card } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
+import { manageLink } from '../../lib/saved-bookings';
 
 const icsDate = (iso: string) => iso.replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
@@ -34,7 +35,10 @@ export const Confirmation = ({ booking }: { booking: BookingConfirmation }) => {
       </span>
       <div>
         <h1 className="text-2xl font-bold text-ink">You’re booked!</h1>
-        <p className="mt-1 text-ink-muted">We’ve sent the details to your phone and email.</p>
+        <p className="mt-1 text-ink-muted">
+          We’ve sent the details to your phone and email. You can change or cancel it any time from
+          My bookings.
+        </p>
       </div>
       <Card className="w-full max-w-md p-6 text-left">
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
@@ -59,6 +63,11 @@ export const Confirmation = ({ booking }: { booking: BookingConfirmation }) => {
             Add to calendar
           </Button>
         </a>
+        <Link to={manageLink(booking)}>
+          <Button variant="secondary" icon={<CalendarCog className="size-4" />}>
+            Manage booking
+          </Button>
+        </Link>
         <Link to="/">
           <Button variant="ghost">Book something else</Button>
         </Link>

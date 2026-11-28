@@ -14,6 +14,7 @@ const statusByCode: Record<ErrorCode, ContentfulStatusCode> = {
   EMAIL_TAKEN: 409,
   SLOT_TAKEN: 409,
   INVALID_STATUS_CHANGE: 409,
+  TOO_LATE_TO_CHANGE: 409,
   HOLD_EXPIRED: 410,
   SLOT_OUTSIDE_HOURS: 422,
   RATE_LIMITED: 429,

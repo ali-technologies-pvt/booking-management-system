@@ -7,6 +7,7 @@ import { handleError, handleNotFound } from './middleware/errors';
 import { appointmentRoutes } from './modules/appointments/appointments.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { bookingRoutes } from './modules/bookings/bookings.routes';
+import { clientBookingRoutes } from './modules/client-bookings/client-bookings.routes';
 import { catalogRoutes } from './modules/catalog/catalog.routes';
 import { clientRoutes } from './modules/clients/clients.routes';
 import { integrationRoutes } from './modules/integrations/integrations.routes';
@@ -32,6 +33,7 @@ export const createApp = () => {
     .route('/', catalogRoutes)
     .route('/', staffRoutes)
     .route('/', bookingRoutes)
+    .route('/', clientBookingRoutes)
     .route('/appointments', appointmentRoutes)
     .route('/clients', clientRoutes)
     .route('/settings/integrations', integrationRoutes)

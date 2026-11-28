@@ -138,3 +138,50 @@ export const clientSchema = z.object({
   createdAt: instantSchema,
 });
 export type Client = z.infer<typeof clientSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* Client self-service                                                        */
+/* -------------------------------------------------------------------------- */
+
+/** The private key in a "manage my booking" link (an HMAC, base64url). */
+export const bookingLinkKeySchema = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{43}$/, 'This link is not valid');
+
+/** What a client sees about their own booking in the Client Portal. */
+export const clientBookingSchema = appointmentSchema
+  .pick({
+    id: true,
+    status: true,
+    startsAt: true,
+    endsAt: true,
+    service: true,
+    staff: true,
+    priceMinor: true,
+    currency: true,
+    paymentMethod: true,
+  })
+  .extend({
+    /** Private key for the manage link; keep it like a password. */
+    linkKey: bookingLinkKeySchema,
+    /** Whether the client can still cancel or move it themselves. */
+    canChange: z.boolean(),
+    /** Last moment the client can cancel or move it, from the business's cancellation window. */
+    changeableUntil: instantSchema,
+  });
+export type ClientBooking = z.infer<typeof clientBookingSchema>;
+
+export const bookingLinkInputSchema = z.object({ key: bookingLinkKeySchema });
+export type BookingLinkInput = z.infer<typeof bookingLinkInputSchema>;
+
+/** A client moves their booking to another time with the same person. */
+export const rescheduleBookingInputSchema = bookingLinkInputSchema.extend({
+  startsAt: instantSchema,
+});
+export type RescheduleBookingInput = z.infer<typeof rescheduleBookingInputSchema>;
+
+/** Statuses a client may still cancel or move. */
+export const clientChangeableStatuses: readonly AppointmentStatus[] = [
+  'pending_payment',
+  'confirmed',
+];

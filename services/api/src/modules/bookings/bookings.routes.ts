@@ -10,6 +10,7 @@ import type { AppEnv } from '../../env';
 import { resolvePublicTenant } from '../../middleware/tenant';
 import { parse, readJson } from '../../lib/validate';
 import { getAvailability } from '../availability/availability.service';
+import { toClientBooking } from '../client-bookings/client-bookings.service';
 import { confirmBooking, holdSlot, releaseSlot } from './bookings.service';
 
 const releaseHoldParams = z.object({ holdId: idSchema, staffId: idSchema });
@@ -36,13 +37,9 @@ export const bookingRoutes = new Hono<AppEnv>()
   .post('/public/bookings', async (c) => {
     const input = parse(createBookingInputSchema, await readJson(c.req.raw));
     const { appointment, created } = await confirmBooking(c.var.db, c.env, c.var.tenant, input);
-    // Only what the client needs on the confirmation screen.
-    const { id, status, startsAt, endsAt, service, staff, priceMinor, currency, paymentMethod } =
-      appointment;
+    // Only what the client needs, plus the private key for their "manage my booking" link.
     return c.json(
-      {
-        data: { id, status, startsAt, endsAt, service, staff, priceMinor, currency, paymentMethod },
-      },
+      { data: await toClientBooking(c.env, c.var.tenant, appointment) },
       created ? 201 : 200,
     );
   });

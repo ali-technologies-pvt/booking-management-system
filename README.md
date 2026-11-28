@@ -3,7 +3,7 @@
 Online booking for spas, clinics, aesthetic and medical practices in the USA, UK and Pakistan.
 Three portals, one platform:
 
-- **Client Portal**: each business's own booking portal, where its clients book (`glow.yourdomain.com`).
+- **Client Portal**: each business's own booking portal, where its clients book and manage their bookings (`glow.yourdomain.com`).
 - **Business Portal**: where the owner and staff run the day (`app.yourdomain.com`).
 - **Super Admin Portal**: where the platform team sees every business, its numbers, and can suspend or
   reactivate it (`admin.yourdomain.com`).

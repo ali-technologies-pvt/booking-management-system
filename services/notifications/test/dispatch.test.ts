@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createDb } from '@platform/db';
-import { encryptJson } from '@platform/secrets';
+import { encryptJson, signBookingLink } from '@platform/secrets';
 import { dispatch, RetryLater } from '../src/dispatch';
 import { dueReminders } from '../src/reminders';
 
@@ -186,6 +186,19 @@ describe('dispatch', () => {
     );
     expect(net.calls[0]?.url).toBe('https://api.resend.com/emails');
     expect(JSON.parse(net.calls[0]?.body ?? '{}').subject).toContain('Booking confirmed');
+  });
+
+  it('puts the client’s private manage link in the message', async () => {
+    const { tenantId, appointmentId } = await seed();
+    const net = fakeFetch(200);
+    await dispatch(
+      { type: 'appointment.confirmed', tenantId, appointmentId },
+      { ...deps(net.fetcher, true), clientPortalUrl: 'https://yourdomain.com' },
+    );
+    const text = JSON.parse(net.calls[0]?.body ?? '{}').text as string;
+    const key = await signBookingLink(appointmentId, env.ENCRYPTION_KEY);
+    expect(text).toContain(`/bookings/${appointmentId}/${key}`);
+    expect(text).toMatch(/https:\/\/[a-z0-9-]+\.yourdomain\.com\/bookings\//);
   });
 });
 
