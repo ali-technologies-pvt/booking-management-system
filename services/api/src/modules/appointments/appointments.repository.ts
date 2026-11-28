@@ -107,7 +107,8 @@ export const changeStatus = async (
   appointmentId: string,
   from: AppointmentStatus,
   to: AppointmentStatus,
-  actorUserId: string,
+  /** Null when the client did it themselves from the Client Portal. */
+  actorUserId: string | null,
 ): Promise<void> => {
   await db.batch([
     db

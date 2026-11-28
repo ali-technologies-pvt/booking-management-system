@@ -8,6 +8,7 @@ import type {
   ConfirmResult,
   HoldResult,
   LiveEvent,
+  MoveResult,
   RealtimeEnv,
   SlotRefusal,
   SlotRequest,
@@ -186,6 +187,73 @@ export class CalendarDO extends DurableObject<RealtimeEnv> {
     });
   }
 
+  /**
+   * Moves an existing booking to a new start time with the same staff member. Runs in the same
+   * queue as new bookings, so the new time is checked and taken in one step. The booking's own
+   * current time does not count as busy, so it can move by a few minutes.
+   */
+  async moveAppointment(
+    request: SlotRequest,
+    appointmentId: string,
+    actorUserId: string | null,
+  ): Promise<MoveResult> {
+    return this.serialize(async () => {
+      const db = createDb(this.env.DB);
+      const current = await db
+        .select({
+          startsAt: appointments.startsAt,
+          staffId: appointments.staffId,
+          status: appointments.status,
+        })
+        .from(appointments)
+        .where(and(eq(appointments.tenantId, request.tenantId), eq(appointments.id, appointmentId)))
+        .get();
+      if (!current || current.staffId !== request.staffId)
+        return { ok: false, reason: 'NOT_FOUND' };
+      if (current.status === 'cancelled') return { ok: false, reason: 'NOT_FOUND' };
+
+      const refusal = await this.checkSlot(request, { ignoreAppointmentId: appointmentId });
+      if (refusal) return { ok: false, reason: refusal };
+
+      const timing = request.rules.service;
+      const blocked = blockedInterval(
+        request.startsAt,
+        timing.durationMin,
+        timing.bufferBeforeMin,
+        timing.bufferAfterMin,
+      );
+      const now = Date.now();
+      await db.batch([
+        db
+          .update(appointments)
+          .set({
+            startsAt: request.startsAt,
+            endsAt: request.startsAt + timing.durationMin * MINUTE_MS,
+            blockedStart: blocked.start,
+            blockedEnd: blocked.end,
+            updatedAt: now,
+          })
+          .where(
+            and(eq(appointments.tenantId, request.tenantId), eq(appointments.id, appointmentId)),
+          ),
+        db.insert(appointmentEvents).values({
+          id: `${appointmentId}:moved:${now}`,
+          tenantId: request.tenantId,
+          appointmentId,
+          type: 'rescheduled',
+          actorUserId,
+          data: { from: current.startsAt, to: request.startsAt },
+        }),
+      ]);
+      await this.publish(request.tenantId, {
+        type: 'appointment.updated',
+        staffId: request.staffId,
+        appointmentId,
+      });
+      return { ok: true };
+    });
+  }
+
   // ---------------------------------------------------------------------------
 
   /** Runs tasks one at a time, in arrival order, even when they await D1. */
@@ -197,7 +265,7 @@ export class CalendarDO extends DurableObject<RealtimeEnv> {
 
   private async checkSlot(
     request: SlotRequest,
-    options: { allowOutsideHours?: boolean } = {},
+    options: { allowOutsideHours?: boolean; ignoreAppointmentId?: string } = {},
   ): Promise<SlotRefusal | null> {
     const { rules } = request;
     const base = {
@@ -223,13 +291,23 @@ export class CalendarDO extends DurableObject<RealtimeEnv> {
       rules.service.bufferBeforeMin,
       rules.service.bufferAfterMin,
     );
-    const busy = await this.loadBusy(request.tenantId, request.staffId, blocked);
+    const busy = await this.loadBusy(
+      request.tenantId,
+      request.staffId,
+      blocked,
+      options.ignoreAppointmentId,
+    );
     const free = !busy.some((b) => b.start < blocked.end && blocked.start < b.end);
     return free ? null : 'SLOT_TAKEN';
   }
 
   /** Everything that blocks this staff member around the requested time. */
-  private async loadBusy(tenantId: string, staffId: string, around: Interval): Promise<Interval[]> {
+  private async loadBusy(
+    tenantId: string,
+    staffId: string,
+    around: Interval,
+    ignoreAppointmentId?: string,
+  ): Promise<Interval[]> {
     const db = createDb(this.env.DB);
     const [booked, timeOff] = await Promise.all([
       db
@@ -240,6 +318,7 @@ export class CalendarDO extends DurableObject<RealtimeEnv> {
             eq(appointments.tenantId, tenantId),
             eq(appointments.staffId, staffId),
             ne(appointments.status, 'cancelled'),
+            ignoreAppointmentId ? ne(appointments.id, ignoreAppointmentId) : undefined,
             lt(appointments.blockedStart, around.end),
             gt(appointments.blockedEnd, around.start),
           ),

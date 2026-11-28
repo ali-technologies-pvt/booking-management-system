@@ -3,9 +3,17 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarOff, Clock, Pencil, Plus, Users } from 'lucide-react';
 import type { Staff } from '@platform/contracts';
 import { minutesToClock } from '@platform/sdk';
-import { Avatar, Badge, Button, Card, EmptyState, PageHeader, Skeleton } from '@platform/ui';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  EmptyState,
+  PageHeader,
+  Skeleton,
+} from '@platform/ui';
 import { useSignedIn } from '../../app/session';
-import { Dialog } from '../../components/dialog';
 import { HoursEditor } from './hours-editor';
 import { StaffForm } from './staff-form';
 import { TimeOffForm } from './time-off-form';

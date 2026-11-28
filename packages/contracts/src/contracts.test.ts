@@ -4,6 +4,7 @@ import { can } from './auth';
 import { serviceInputSchema } from './catalog';
 import { phoneSchema, slugSchema } from './common';
 import { smsConfigSchema } from './integrations';
+import { clientPortalUrl, manageBookingUrl } from './links';
 
 describe('appointment status rules', () => {
   it('ends every path in a final state, with no way back', () => {
@@ -71,6 +72,12 @@ describe('common formats', () => {
     expect(slugSchema.safeParse('gl').success).toBe(false);
   });
 
+  it("keeps the platform's own subdomains out of reach", () => {
+    expect(slugSchema.safeParse('admin').success).toBe(false);
+    expect(slugSchema.safeParse('API').success).toBe(false);
+    expect(slugSchema.safeParse('admin-clinic').success).toBe(true);
+  });
+
   it('checks the Twilio account SID shape', () => {
     const good = {
       provider: 'twilio',
@@ -80,5 +87,15 @@ describe('common formats', () => {
     };
     expect(smsConfigSchema.safeParse(good).success).toBe(true);
     expect(smsConfigSchema.safeParse({ ...good, accountSid: 'AC123' }).success).toBe(false);
+  });
+
+  it('builds Client Portal links for production and local development', () => {
+    expect(clientPortalUrl('https://yourdomain.com', 'glow')).toBe('https://glow.yourdomain.com/');
+    expect(clientPortalUrl('http://localhost:5173', 'glow', '/bookings')).toBe(
+      'http://localhost:5173/bookings?tenant=glow',
+    );
+    expect(manageBookingUrl('https://yourdomain.com', 'glow', '01A', 'key')).toBe(
+      'https://glow.yourdomain.com/bookings/01A/key',
+    );
   });
 });

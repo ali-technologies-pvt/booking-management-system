@@ -60,6 +60,8 @@ export type ConfirmResult =
   | { ok: true; appointmentId: string; created: boolean }
   | { ok: false; reason: 'HOLD_NOT_FOUND' | 'HOLD_EXPIRED' };
 
+export type MoveResult = { ok: true } | { ok: false; reason: SlotRefusal | 'NOT_FOUND' };
+
 export type BookResult = { ok: true; appointmentId: string } | { ok: false; reason: SlotRefusal };
 
 /** Messages pushed to dashboards and booking pages. */

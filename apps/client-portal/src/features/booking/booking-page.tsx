@@ -7,6 +7,7 @@ import { ApiRequestError, formatMoney, todayIn, type BookingConfirmation } from 
 import { EmptyState, Notice, Skeleton } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
 import { formatDuration } from '../catalog/home-page';
+import { saveBooking } from '../../lib/saved-bookings';
 import { Confirmation } from './confirmation';
 import { DetailsForm, type DetailsValues } from './details-form';
 import { ANYONE, DateStrip, SlotGrid, StaffPicker } from './slot-picker';
@@ -60,6 +61,7 @@ export const BookingPage = () => {
         paymentMethod: 'pay_at_clinic',
       }),
     onSuccess: (booking) => {
+      saveBooking(tenant.slug, { id: booking.id, key: booking.linkKey });
       setStep({ name: 'done', booking });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },

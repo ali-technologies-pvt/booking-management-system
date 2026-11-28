@@ -1,5 +1,5 @@
 import type {
-  Appointment,
+  ClientBooking,
   Availability,
   ClientDetails,
   Hold,
@@ -16,18 +16,8 @@ export interface PublicStaff {
   bio: string | null;
 }
 
-export type BookingConfirmation = Pick<
-  Appointment,
-  | 'id'
-  | 'status'
-  | 'startsAt'
-  | 'endsAt'
-  | 'service'
-  | 'staff'
-  | 'priceMinor'
-  | 'currency'
-  | 'paymentMethod'
->;
+/** What the client gets back after booking, including the key for their manage link. */
+export type BookingConfirmation = ClientBooking;
 
 /** Calls used by the public booking site. No sign-in needed. */
 export const createPublicApi = (options: ClientOptions & { tenant: string }) => {
@@ -49,6 +39,13 @@ export const createPublicApi = (options: ClientOptions & { tenant: string }) => 
       notes: string | null;
       paymentMethod: PaymentMethod;
     }) => http.post<BookingConfirmation>('/v1/public/bookings', input),
+    /** One booking through its private link. */
+    myBooking: (id: string, key: string) =>
+      http.get<ClientBooking>(`/v1/public/my-bookings/${id}`, { key }),
+    cancelBooking: (id: string, key: string) =>
+      http.post<ClientBooking>(`/v1/public/my-bookings/${id}/cancel`, { key }),
+    rescheduleBooking: (id: string, key: string, startsAt: string) =>
+      http.post<ClientBooking>(`/v1/public/my-bookings/${id}/reschedule`, { key, startsAt }),
     liveUrl: () => http.socketUrl('/v1/public/realtime', { tenant: options.tenant }),
   };
 };

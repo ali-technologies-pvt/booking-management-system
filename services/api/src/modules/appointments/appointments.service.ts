@@ -83,7 +83,8 @@ export const updateAppointmentStatus = async (
   db: Database,
   env: Env,
   tenantId: string,
-  auth: AuthContext,
+  /** The staff member making the change, or null for the client themselves. */
+  actorUserId: string | null,
   appointmentId: string,
   next: AppointmentStatus,
 ): Promise<Appointment> => {
@@ -97,7 +98,7 @@ export const updateAppointmentStatus = async (
     );
   }
 
-  await changeStatus(db, tenantId, appointmentId, current.status, next, auth.userId);
+  await changeStatus(db, tenantId, appointmentId, current.status, next, actorUserId);
 
   if (next === 'cancelled') {
     await env.NOTIFICATIONS.send({ type: 'appointment.cancelled', tenantId, appointmentId });

@@ -11,6 +11,8 @@ export interface BookingDetails {
   serviceName: string;
   staffName: string;
   startsAt: number;
+  /** The client's private link to cancel or move this booking, when known. */
+  manageUrl?: string | null;
 }
 
 export type MessageKind = 'confirmation' | 'reminder_24h' | 'reminder_2h' | 'cancellation';
@@ -37,11 +39,12 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 export const textMessage = (kind: MessageKind, d: BookingDetails): string => {
   const when = formatWhen(d);
   const hi = `Hi ${firstName(d.clientName)},`;
+  const change = d.manageUrl ? ` Need to change it? ${d.manageUrl}` : '';
   switch (kind) {
     case 'confirmation':
-      return `${hi} you're booked for ${d.serviceName} with ${d.staffName} at ${d.businessName} on ${when}. See you then!`;
+      return `${hi} you're booked for ${d.serviceName} with ${d.staffName} at ${d.businessName} on ${when}. See you then!${change}`;
     case 'reminder_24h':
-      return `${hi} a reminder that your ${d.serviceName} at ${d.businessName} is tomorrow, ${when}. Need to change it? Just reply to this message.`;
+      return `${hi} a reminder that your ${d.serviceName} at ${d.businessName} is tomorrow, ${when}.${change || ' Need to change it? Just reply to this message.'}`;
     case 'reminder_2h':
       return `${hi} see you soon! Your ${d.serviceName} with ${d.staffName} at ${d.businessName} starts at ${when}.`;
     case 'cancellation':

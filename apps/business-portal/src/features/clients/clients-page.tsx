@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Mail, Phone, Search, UserRound } from 'lucide-react';
 import { formatDay, formatMoney, formatTime } from '@platform/sdk';
-import { Avatar, Badge, Card, EmptyState, Input, PageHeader, Skeleton } from '@platform/ui';
+import { Avatar, Badge, Card, Dialog, EmptyState, Input, PageHeader, Skeleton } from '@platform/ui';
 import { useBusiness } from '../../app/business';
 import { useSignedIn } from '../../app/session';
-import { Dialog } from '../../components/dialog';
 import { statusLabel } from '../today/appointment-row';
 
 /** Waits until typing pauses so we do not search on every key press. */

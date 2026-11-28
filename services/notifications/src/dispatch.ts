@@ -1,5 +1,10 @@
 import { and, eq } from 'drizzle-orm';
-import type { NotificationJob, SmsConfig, WhatsappConfig } from '@platform/contracts';
+import {
+  manageBookingUrl,
+  type NotificationJob,
+  type SmsConfig,
+  type WhatsappConfig,
+} from '@platform/contracts';
 import {
   appointments,
   branches,
@@ -11,7 +16,7 @@ import {
   tenants,
   type Database,
 } from '@platform/db';
-import { decryptJson } from '@platform/secrets';
+import { decryptJson, signBookingLink } from '@platform/secrets';
 import { ulid } from 'ulid';
 import { sendEmail, type EmailSettings } from './channels/email';
 import { sendSms } from './channels/sms';
@@ -29,6 +34,8 @@ export interface DispatchDeps {
   db: Database;
   encryptionKey: string;
   email: EmailSettings | null;
+  /** Where Client Portals live (CLIENT_PORTAL_URL). Without it, messages carry no manage link. */
+  clientPortalUrl?: string;
   fetcher?: Fetcher;
 }
 
@@ -56,6 +63,14 @@ export const dispatch = async (job: NotificationJob, deps: DispatchDeps): Promis
   const kind = kindFor(job);
   const booking = await loadBooking(deps.db, job.tenantId, job.appointmentId);
   if (!booking || !statusAllows(kind, booking.status)) return;
+  if (deps.clientPortalUrl && kind !== 'cancellation') {
+    booking.details.manageUrl = manageBookingUrl(
+      deps.clientPortalUrl,
+      booking.slug,
+      job.appointmentId,
+      await signBookingLink(job.appointmentId, deps.encryptionKey),
+    );
+  }
 
   const integrations = await loadIntegrations(deps.db, deps.encryptionKey, job.tenantId);
   const log = logger(deps.db, job.tenantId, job.appointmentId, kind);
@@ -119,6 +134,7 @@ const loadBooking = async (db: Database, tenantId: string, appointmentId: string
     .select({
       status: appointments.status,
       startsAt: appointments.startsAt,
+      slug: tenants.slug,
       businessName: tenants.name,
       country: tenants.country,
       timeZone: branches.timezone,
@@ -137,8 +153,9 @@ const loadBooking = async (db: Database, tenantId: string, appointmentId: string
     .where(and(eq(appointments.tenantId, tenantId), eq(appointments.id, appointmentId)))
     .get();
   if (!row) return null;
-  const { status, ...details } = row;
-  return { status, details: details satisfies BookingDetails };
+  const { status, slug, ...rest } = row;
+  const details: BookingDetails = rest;
+  return { status, slug, details };
 };
 
 const loadIntegrations = async (db: Database, key: string, tenantId: string) => {

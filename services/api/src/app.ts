@@ -7,9 +7,11 @@ import { handleError, handleNotFound } from './middleware/errors';
 import { appointmentRoutes } from './modules/appointments/appointments.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { bookingRoutes } from './modules/bookings/bookings.routes';
+import { clientBookingRoutes } from './modules/client-bookings/client-bookings.routes';
 import { catalogRoutes } from './modules/catalog/catalog.routes';
 import { clientRoutes } from './modules/clients/clients.routes';
 import { integrationRoutes } from './modules/integrations/integrations.routes';
+import { platformRoutes } from './modules/platform/platform.routes';
 import { realtimeRoutes } from './modules/realtime/realtime.routes';
 import { staffRoutes } from './modules/staff/staff.routes';
 import { tenantRoutes } from './modules/tenants/tenants.routes';
@@ -19,9 +21,10 @@ import { tenantRoutes } from './modules/tenants/tenants.routes';
  *
  *   /v1/signup, /v1/settings/*            tenants
  *   /v1/auth/*                            staff sign-in
- *   /v1/services, /v1/staff               catalog (dashboard)
- *   /v1/appointments, /v1/clients         front desk (dashboard)
- *   /v1/public/*                          booking site (no sign-in)
+ *   /v1/services, /v1/staff               catalog (Business Portal)
+ *   /v1/appointments, /v1/clients         front desk (Business Portal)
+ *   /v1/public/*                          Client Portal (no sign-in)
+ *   /v1/platform/*                        Super Admin Portal
  */
 export const createApp = () => {
   const v1 = new Hono<AppEnv>()
@@ -30,10 +33,12 @@ export const createApp = () => {
     .route('/', catalogRoutes)
     .route('/', staffRoutes)
     .route('/', bookingRoutes)
+    .route('/', clientBookingRoutes)
     .route('/appointments', appointmentRoutes)
     .route('/clients', clientRoutes)
     .route('/settings/integrations', integrationRoutes)
-    .route('/', realtimeRoutes);
+    .route('/', realtimeRoutes)
+    .route('/platform', platformRoutes);
 
   const app = new Hono<AppEnv>();
   app.use('*', requestContext);
