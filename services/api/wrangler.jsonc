@@ -7,6 +7,8 @@
   "observability": { "enabled": true },
   "vars": {
     "APP_ENV": "development",
+    // Public half of the notification key pair (`pnpm --filter @platform/api vapid:generate`).
+    "VAPID_PUBLIC_KEY": "",
     "ROOT_DOMAIN": "localhost",
     // Where Client Portals live; each business is <slug>.<this host> (localhost uses ?tenant=).
     "CLIENT_PORTAL_URL": "http://localhost:5173",

@@ -100,3 +100,20 @@ Businesses create codes under Promo codes in the Business Portal. Clients check 
 be guessed from the response. Still, add a Cloudflare rate limiting rule on that path (for example
 20 requests a minute per IP) to slow down guessing. Redeeming a code is atomic, so a limited code can
 never be used more times than its limit, even when many clients book at once.
+
+## Notifications for the team (phones and computers)
+
+New and cancelled online bookings can pop up on the front desk's and the practitioner's own devices.
+Make the key pair once and keep it (a new pair stops every device that already turned notifications on):
+
+```sh
+pnpm --filter @platform/api vapid:generate
+```
+
+Put `VAPID_PUBLIC_KEY` in the `vars` of both `services/api/wrangler.jsonc` and
+`services/notifications/wrangler.jsonc`, set `VAPID_SUBJECT` to a contact such as
+`mailto:support@yourdomain.com`, and store the private key as a secret on the notifications worker:
+`wrangler secret put VAPID_PRIVATE_KEY`. Without the keys the bell is hidden and nothing is sent.
+Each person turns it on with the bell in the Business Portal. On iPhone the portal must first be added
+to the Home Screen. Notifications show only the time and who the booking is with, never the client's
+name or the treatment, because lock screens can be seen by others.

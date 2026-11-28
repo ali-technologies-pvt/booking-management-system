@@ -287,6 +287,26 @@ export const tenantIntegrations = sqliteTable(
   (t) => [uniqueIndex('tenant_integrations_kind_idx').on(t.tenantId, t.kind)],
 );
 
+/** One browser or phone where a team member turned on notifications. */
+export const pushSubscriptions = sqliteTable(
+  'push_subscriptions',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    endpoint: text('endpoint').notNull(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('push_subscriptions_endpoint_idx').on(t.endpoint),
+    index('push_subscriptions_tenant_idx').on(t.tenantId),
+  ],
+);
+
 /** Delivery log for every message we try to send. */
 export const notifications = sqliteTable(
   'notifications',
