@@ -71,6 +71,12 @@ describe('common formats', () => {
     expect(slugSchema.safeParse('gl').success).toBe(false);
   });
 
+  it("keeps the platform's own subdomains out of reach", () => {
+    expect(slugSchema.safeParse('admin').success).toBe(false);
+    expect(slugSchema.safeParse('API').success).toBe(false);
+    expect(slugSchema.safeParse('admin-clinic').success).toBe(true);
+  });
+
   it('checks the Twilio account SID shape', () => {
     const good = {
       provider: 'twilio',

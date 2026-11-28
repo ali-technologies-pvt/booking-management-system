@@ -73,6 +73,15 @@ export const users = sqliteTable('users', {
   createdAt: createdAt(),
 });
 
+/** Platform owners who use the Super Admin Portal. Never members of a business. */
+export const platformAdmins = sqliteTable('platform_admins', {
+  id: id(),
+  email: text('email').notNull().unique(),
+  name: text('name').notNull(),
+  passwordHash: text('password_hash').notNull(),
+  createdAt: createdAt(),
+});
+
 export const memberships = sqliteTable(
   'memberships',
   {
@@ -304,6 +313,8 @@ export const auditLogs = sqliteTable(
     entity: text('entity').notNull(),
     entityId: text('entity_id'),
     ip: text('ip'),
+    /** Free-text reason, e.g. why a business was suspended. */
+    note: text('note'),
     at: createdAt(),
   },
   (t) => [index('audit_logs_tenant_idx').on(t.tenantId, t.at)],
