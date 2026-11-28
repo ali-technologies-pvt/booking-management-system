@@ -1,0 +1,32 @@
+// Notifications worker: consumes the queue and runs the reminder cron.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "booking-notifications",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "booking-db",
+      // Same database as the API worker.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../../packages/db/migrations",
+    },
+  ],
+  "queues": {
+    "producers": [{ "binding": "NOTIFICATIONS", "queue": "booking-notifications" }],
+    "consumers": [
+      {
+        "queue": "booking-notifications",
+        "max_batch_size": 10,
+        "max_retries": 6,
+        "dead_letter_queue": "booking-notifications-dlq",
+      },
+    ],
+  },
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "vars": {
+    "EMAIL_FROM": "Bookings <bookings@example.com>",
+  },
+}

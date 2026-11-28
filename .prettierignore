@@ -1,0 +1,6 @@
+node_modules
+dist
+.wrangler
+.turbo
+pnpm-lock.yaml
+packages/db/migrations/meta

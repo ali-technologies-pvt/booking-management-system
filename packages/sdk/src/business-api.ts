@@ -1,0 +1,86 @@
+import type {
+  Appointment,
+  AppointmentStatus,
+  Branding,
+  Client,
+  CreateAppointmentInput,
+  IntegrationKind,
+  IntegrationStatus,
+  LoginInput,
+  PublicTenant,
+  Role,
+  Service,
+  ServiceInput,
+  Session,
+  SignupInput,
+  SmsConfig,
+  Staff,
+  StaffInput,
+  TenantSettings,
+  UpdateBrandingInput,
+  WhatsappConfig,
+  WorkingHours,
+} from '@platform/contracts';
+import { HttpClient, type ClientOptions } from './client';
+
+export type ServiceDraft = Partial<ServiceInput> &
+  Pick<ServiceInput, 'name' | 'durationMin' | 'priceMinor'>;
+export type StaffDraft = Partial<StaffInput> & Pick<StaffInput, 'displayName'>;
+
+/** Calls used by the Business Portal. Needs a signed-in staff member. */
+export const createBusinessApi = (options: ClientOptions) => {
+  const http = new HttpClient(options);
+  return {
+    signup: (input: SignupInput) => http.post<Session>('/v1/signup', input),
+    login: (input: LoginInput) => http.post<Session>('/v1/auth/login', input),
+    me: () =>
+      http.get<{
+        user: { id: string; name: string; email: string; role: Role };
+        tenant: { id: string; slug: string; name: string };
+      }>('/v1/auth/me'),
+
+    settings: () =>
+      http.get<{ profile: PublicTenant; branding: Branding; booking: TenantSettings }>(
+        '/v1/settings',
+      ),
+    updateBranding: (input: UpdateBrandingInput) =>
+      http.patch<Branding>('/v1/settings/branding', input),
+    updateBookingRules: (input: TenantSettings) =>
+      http.put<TenantSettings>('/v1/settings/booking', input),
+    integrations: () => http.get<IntegrationStatus[]>('/v1/settings/integrations'),
+    connectWhatsapp: (config: Partial<WhatsappConfig>) =>
+      http.put<IntegrationStatus>('/v1/settings/integrations/whatsapp', config),
+    connectSms: (config: SmsConfig) =>
+      http.put<IntegrationStatus>('/v1/settings/integrations/sms', config),
+    disconnect: (kind: IntegrationKind) =>
+      http.delete<undefined>(`/v1/settings/integrations/${kind}`),
+
+    services: () => http.get<Service[]>('/v1/services'),
+    createService: (input: ServiceDraft) => http.post<Service>('/v1/services', input),
+    updateService: (id: string, input: ServiceDraft) =>
+      http.put<Service>(`/v1/services/${id}`, input),
+
+    staff: () => http.get<Staff[]>('/v1/staff'),
+    createStaff: (input: StaffDraft) => http.post<Staff>('/v1/staff', input),
+    updateStaff: (id: string, input: StaffDraft) => http.put<Staff>(`/v1/staff/${id}`, input),
+    setHours: (id: string, hours: WorkingHours[]) =>
+      http.put<Staff>(`/v1/staff/${id}/hours`, { hours }),
+    addTimeOff: (id: string, input: { startsAt: string; endsAt: string; reason: string | null }) =>
+      http.post<{ id: string }>(`/v1/staff/${id}/time-off`, input),
+
+    appointments: (from: string, to: string, staffId?: string) =>
+      http.get<Appointment[]>('/v1/appointments', { from, to, staffId }),
+    createAppointment: (
+      input: Omit<CreateAppointmentInput, 'notes' | 'allowOutsideHours'> &
+        Partial<CreateAppointmentInput>,
+    ) => http.post<Appointment>('/v1/appointments', input),
+    setStatus: (id: string, status: AppointmentStatus) =>
+      http.patch<Appointment>(`/v1/appointments/${id}/status`, { status }),
+
+    clients: (search?: string) => http.get<Client[]>('/v1/clients', { search }),
+    client: (id: string) => http.get<Client & { appointments: Appointment[] }>(`/v1/clients/${id}`),
+
+    liveUrl: (token: string) => http.socketUrl('/v1/realtime/dashboard', { token }),
+  };
+};
+export type BusinessApi = ReturnType<typeof createBusinessApi>;

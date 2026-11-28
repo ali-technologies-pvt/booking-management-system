@@ -1,0 +1,21 @@
+{
+  "name": "@platform/realtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Durable Objects: CalendarDO keeps each staff calendar consistent (no double bookings); TenantEventsDO pushes live updates over WebSockets. Deployed inside the API worker.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@platform/db": "workspace:*",
+    "@platform/scheduling": "workspace:*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260702.1"
+  }
+}

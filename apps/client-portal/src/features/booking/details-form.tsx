@@ -1,0 +1,167 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import type { Hold } from '@platform/contracts';
+import { ApiRequestError, dialCode, formatDay, formatTime, toE164 } from '@platform/sdk';
+import { Button, Card, Field, Input, Notice, Textarea } from '@platform/ui';
+import { ArrowLeft, Timer } from 'lucide-react';
+import { useTenant } from '../../app/tenant-context';
+
+export interface DetailsValues {
+  name: string;
+  email: string;
+  phone: string;
+  notes: string;
+  marketingConsent: boolean;
+}
+
+/** Counts down the 10-minute hold so the client knows how long the slot is kept. */
+const useCountdown = (expiresAt: string) => {
+  const [left, setLeft] = useState(() => Date.parse(expiresAt) - Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setLeft(Date.parse(expiresAt) - Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [expiresAt]);
+  const seconds = Math.max(0, Math.floor(left / 1000));
+  return { seconds, label: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` };
+};
+
+export const DetailsForm = ({
+  hold,
+  serviceName,
+  staffName,
+  submitting,
+  error,
+  onBack,
+  onSubmit,
+}: {
+  hold: Hold;
+  serviceName: string;
+  staffName: string;
+  submitting: boolean;
+  error: unknown;
+  onBack: () => void;
+  onSubmit: (values: DetailsValues) => void;
+}) => {
+  const { tenant } = useTenant();
+  const countdown = useCountdown(hold.expiresAt);
+  const [values, setValues] = useState<DetailsValues>({
+    name: '',
+    email: '',
+    phone: '',
+    notes: '',
+    marketingConsent: false,
+  });
+  const apiError = error instanceof ApiRequestError ? error : null;
+  const set = <K extends keyof DetailsValues>(key: K, value: DetailsValues[K]) =>
+    setValues((current) => ({ ...current, [key]: value }));
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    onSubmit({ ...values, phone: toE164(values.phone, tenant.country) });
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-5 animate-rise">
+      <button
+        type="button"
+        onClick={onBack}
+        className="flex w-fit items-center gap-1 text-sm font-medium text-ink-muted hover:text-ink"
+      >
+        <ArrowLeft className="size-4" /> Choose another time
+      </button>
+
+      <Card className="flex items-center justify-between gap-4 p-5">
+        <div>
+          <p className="font-semibold text-ink">{serviceName}</p>
+          <p className="text-sm text-ink-muted">
+            {formatDay(hold.startsAt, tenant.timezone, tenant.country)} at{' '}
+            {formatTime(hold.startsAt, tenant.timezone, tenant.country)} with {staffName}
+          </p>
+        </div>
+        <span
+          className="flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-3 py-1 text-sm font-semibold text-brand-ink"
+          aria-live="polite"
+          title="We are keeping this time for you"
+        >
+          <Timer className="size-4" /> {countdown.label}
+        </span>
+      </Card>
+
+      {countdown.seconds === 0 ? (
+        <Notice tone="warn">Your 10 minutes are up. Please choose the time again.</Notice>
+      ) : null}
+      {apiError && apiError.fields.length === 0 ? <Notice>{apiError.message}</Notice> : null}
+
+      <Field label="Full name" error={apiError?.fieldError('client.name')}>
+        {(props) => (
+          <Input
+            {...props}
+            required
+            autoComplete="name"
+            value={values.name}
+            onChange={(e) => set('name', e.target.value)}
+          />
+        )}
+      </Field>
+      <Field
+        label="Mobile number"
+        hint="We send your confirmation and reminders here."
+        error={apiError?.fieldError('client.phone')}
+      >
+        {(props) => (
+          <div className="flex gap-2">
+            <span className="grid place-items-center rounded-xl bg-surface-muted px-3 text-sm font-medium text-ink-muted">
+              {dialCode[tenant.country]}
+            </span>
+            <Input
+              {...props}
+              required
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel-national"
+              value={values.phone}
+              onChange={(e) => set('phone', e.target.value)}
+            />
+          </div>
+        )}
+      </Field>
+      <Field label="Email" error={apiError?.fieldError('client.email')}>
+        {(props) => (
+          <Input
+            {...props}
+            required
+            type="email"
+            autoComplete="email"
+            value={values.email}
+            onChange={(e) => set('email', e.target.value)}
+          />
+        )}
+      </Field>
+      <Field label="Anything we should know?" hint="Optional: allergies, preferences, questions.">
+        {(props) => (
+          <Textarea
+            {...props}
+            maxLength={500}
+            value={values.notes}
+            onChange={(e) => set('notes', e.target.value)}
+          />
+        )}
+      </Field>
+      <label className="flex items-start gap-3 text-sm text-ink-muted">
+        <input
+          type="checkbox"
+          className="mt-0.5 size-4 accent-[var(--brand)]"
+          checked={values.marketingConsent}
+          onChange={(e) => set('marketingConsent', e.target.checked)}
+        />
+        Send me offers and news from {tenant.name}. You can stop these at any time.
+      </label>
+
+      <Button type="submit" size="lg" loading={submitting} disabled={countdown.seconds === 0}>
+        Confirm booking
+      </Button>
+      <p className="text-center text-xs text-ink-faint">
+        You pay at the clinic. No card needed today.
+      </p>
+    </form>
+  );
+};

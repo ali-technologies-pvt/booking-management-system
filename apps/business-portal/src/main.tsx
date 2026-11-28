@@ -1,0 +1,116 @@
+import { lazy, StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createBrowserRouter, RouterProvider } from 'react-router';
+import { EmptyState } from '@platform/ui';
+import { RedirectIfSignedIn, RequirePermission, RequireSession } from './app/guards';
+import { SessionProvider } from './app/session';
+import { Shell } from './app/shell';
+import { LoginPage, SignupPage } from './features/auth/auth-pages';
+import { TodayPage } from './features/today/today-page';
+import './index.css';
+
+// Pages after the first screen load on demand, so the app opens fast on a phone.
+const CalendarPage = lazy(() =>
+  import('./features/calendar/calendar-page').then((m) => ({ default: m.CalendarPage })),
+);
+const ClientsPage = lazy(() =>
+  import('./features/clients/clients-page').then((m) => ({ default: m.ClientsPage })),
+);
+const ServicesPage = lazy(() =>
+  import('./features/services/services-page').then((m) => ({ default: m.ServicesPage })),
+);
+const SettingsPage = lazy(() =>
+  import('./features/settings/settings-page').then((m) => ({ default: m.SettingsPage })),
+);
+const TeamPage = lazy(() =>
+  import('./features/team/team-page').then((m) => ({ default: m.TeamPage })),
+);
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 15_000 },
+  },
+});
+
+const router = createBrowserRouter([
+  {
+    path: '/login',
+    element: (
+      <RedirectIfSignedIn>
+        <LoginPage />
+      </RedirectIfSignedIn>
+    ),
+  },
+  {
+    path: '/signup',
+    element: (
+      <RedirectIfSignedIn>
+        <SignupPage />
+      </RedirectIfSignedIn>
+    ),
+  },
+  {
+    element: <RequireSession />,
+    children: [
+      {
+        element: <Shell />,
+        children: [
+          { index: true, element: <TodayPage /> },
+          { path: 'calendar', element: <CalendarPage /> },
+          {
+            path: 'clients',
+            element: (
+              <RequirePermission permission="manageBookings">
+                <ClientsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'services',
+            element: (
+              <RequirePermission permission="manageCatalog">
+                <ServicesPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'team',
+            element: (
+              <RequirePermission permission="manageStaff">
+                <TeamPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'settings',
+            element: (
+              <RequirePermission permission="manageSettings">
+                <SettingsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: '*',
+            element: (
+              <EmptyState title="Page not found" body="Use the menu to get back on track." />
+            ),
+          },
+        ],
+      },
+    ],
+  },
+]);
+
+const root = document.getElementById('root');
+if (!root) throw new Error('Missing #root element');
+
+createRoot(root).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <SessionProvider>
+        <RouterProvider router={router} />
+      </SessionProvider>
+    </QueryClientProvider>
+  </StrictMode>,
+);

@@ -1,0 +1,61 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createBrowserRouter, Navigate, RouterProvider, useParams } from 'react-router';
+import { EmptyState } from '@platform/ui';
+import { Layout } from './app/layout';
+import { TenantProvider } from './app/tenant-context';
+import { BookingPage } from './features/booking/booking-page';
+import { HomePage } from './features/catalog/home-page';
+import { createApi } from './lib/api';
+import { detectTenant } from './lib/tenant';
+import './index.css';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 15_000 },
+  },
+});
+
+/** Short shareable link for one service: /s/<serviceId>. */
+const ServiceLink = () => {
+  const { serviceId } = useParams();
+  return <Navigate to={`/book/${serviceId}`} replace />;
+};
+
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      { index: true, element: <HomePage /> },
+      { path: 'book/:serviceId', element: <BookingPage /> },
+      { path: 's/:serviceId', element: <ServiceLink /> },
+      {
+        path: '*',
+        element: <EmptyState title="Page not found" body="This link does not lead anywhere." />,
+      },
+    ],
+  },
+]);
+
+const root = document.getElementById('root');
+if (!root) throw new Error('Missing #root element');
+
+const tenant = detectTenant();
+
+createRoot(root).render(
+  <StrictMode>
+    {tenant ? (
+      <QueryClientProvider client={queryClient}>
+        <TenantProvider api={createApi(tenant)}>
+          <RouterProvider router={router} />
+        </TenantProvider>
+      </QueryClientProvider>
+    ) : (
+      <EmptyState
+        title="Which business?"
+        body="Open the booking link your clinic shared with you."
+      />
+    )}
+  </StrictMode>,
+);

@@ -1,0 +1,310 @@
+/**
+ * Database schema for Cloudflare D1 (SQLite).
+ *
+ * Conventions:
+ * - Every id is a ULID string.
+ * - Every row a tenant owns has `tenant_id`, and every query filters by it.
+ * - Instants are stored as epoch milliseconds (UTC). Timezones live on the branch.
+ * - Money is stored as integer minor units next to a currency code.
+ * - Sensitive free text (medical notes) is encrypted before it reaches this layer.
+ */
+import { sql } from 'drizzle-orm';
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
+
+const id = () => text('id').primaryKey();
+const tenantId = () =>
+  text('tenant_id')
+    .notNull()
+    .references(() => tenants.id, { onDelete: 'cascade' });
+const createdAt = () =>
+  integer('created_at')
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`);
+const updatedAt = () =>
+  integer('updated_at')
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`);
+
+export const tenants = sqliteTable('tenants', {
+  id: id(),
+  slug: text('slug').notNull().unique(),
+  name: text('name').notNull(),
+  country: text('country', { enum: ['US', 'GB', 'PK'] }).notNull(),
+  currency: text('currency', { enum: ['USD', 'GBP', 'PKR'] }).notNull(),
+  status: text('status', { enum: ['active', 'suspended'] })
+    .notNull()
+    .default('active'),
+  /** JSON: primaryColor, accentColor, logoUrl, tagline. */
+  branding: text('branding', { mode: 'json' }).notNull(),
+  /** JSON: booking rules such as minimum notice and cancellation window. */
+  settings: text('settings', { mode: 'json' }).notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const branches = sqliteTable(
+  'branches',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    name: text('name').notNull(),
+    timezone: text('timezone').notNull(),
+    address: text('address'),
+    phone: text('phone'),
+    isDefault: integer('is_default', { mode: 'boolean' }).notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index('branches_tenant_idx').on(t.tenantId)],
+);
+
+/** A person who can sign in to a dashboard. One user may belong to several tenants. */
+export const users = sqliteTable('users', {
+  id: id(),
+  email: text('email').notNull().unique(),
+  name: text('name').notNull(),
+  passwordHash: text('password_hash').notNull(),
+  createdAt: createdAt(),
+});
+
+export const memberships = sqliteTable(
+  'memberships',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tenantId: tenantId(),
+    role: text('role', { enum: ['owner', 'manager', 'receptionist', 'practitioner'] }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.tenantId] })],
+);
+
+export const staff = sqliteTable(
+  'staff',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    branchId: text('branch_id')
+      .notNull()
+      .references(() => branches.id),
+    userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+    displayName: text('display_name').notNull(),
+    title: text('title'),
+    bio: text('bio'),
+    active: integer('active', { mode: 'boolean' }).notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [index('staff_tenant_idx').on(t.tenantId)],
+);
+
+export const staffHours = sqliteTable(
+  'staff_hours',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    staffId: text('staff_id')
+      .notNull()
+      .references(() => staff.id, { onDelete: 'cascade' }),
+    weekday: integer('weekday').notNull(),
+    startMin: integer('start_min').notNull(),
+    endMin: integer('end_min').notNull(),
+  },
+  (t) => [index('staff_hours_staff_idx').on(t.staffId)],
+);
+
+export const staffTimeOff = sqliteTable(
+  'staff_time_off',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    staffId: text('staff_id')
+      .notNull()
+      .references(() => staff.id, { onDelete: 'cascade' }),
+    startsAt: integer('starts_at').notNull(),
+    endsAt: integer('ends_at').notNull(),
+    reason: text('reason'),
+  },
+  (t) => [index('staff_time_off_staff_idx').on(t.staffId, t.startsAt)],
+);
+
+export const services = sqliteTable(
+  'services',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    name: text('name').notNull(),
+    description: text('description'),
+    category: text('category'),
+    durationMin: integer('duration_min').notNull(),
+    bufferBeforeMin: integer('buffer_before_min').notNull().default(0),
+    bufferAfterMin: integer('buffer_after_min').notNull().default(0),
+    priceMinor: integer('price_minor').notNull(),
+    currency: text('currency', { enum: ['USD', 'GBP', 'PKR'] }).notNull(),
+    depositType: text('deposit_type', { enum: ['none', 'fixed', 'percent'] })
+      .notNull()
+      .default('none'),
+    depositValue: integer('deposit_value').notNull().default(0),
+    active: integer('active', { mode: 'boolean' }).notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('services_tenant_idx').on(t.tenantId)],
+);
+
+/** Which staff members can perform which service. */
+export const serviceStaff = sqliteTable(
+  'service_staff',
+  {
+    tenantId: tenantId(),
+    serviceId: text('service_id')
+      .notNull()
+      .references(() => services.id, { onDelete: 'cascade' }),
+    staffId: text('staff_id')
+      .notNull()
+      .references(() => staff.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.serviceId, t.staffId] })],
+);
+
+export const clients = sqliteTable(
+  'clients',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    phone: text('phone').notNull(),
+    marketingConsent: integer('marketing_consent', { mode: 'boolean' }).notNull().default(false),
+    /** Encrypted with the tenant data key before saving. */
+    notesEncrypted: text('notes_encrypted'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('clients_tenant_phone_idx').on(t.tenantId, t.phone),
+    index('clients_tenant_email_idx').on(t.tenantId, t.email),
+  ],
+);
+
+export const appointments = sqliteTable(
+  'appointments',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    branchId: text('branch_id')
+      .notNull()
+      .references(() => branches.id),
+    clientId: text('client_id')
+      .notNull()
+      .references(() => clients.id),
+    staffId: text('staff_id')
+      .notNull()
+      .references(() => staff.id),
+    serviceId: text('service_id')
+      .notNull()
+      .references(() => services.id),
+    /** The hold this booking came from; unique so a retried request cannot book twice. */
+    holdId: text('hold_id').unique(),
+    startsAt: integer('starts_at').notNull(),
+    endsAt: integer('ends_at').notNull(),
+    /** Service time plus buffers; used for overlap checks. */
+    blockedStart: integer('blocked_start').notNull(),
+    blockedEnd: integer('blocked_end').notNull(),
+    status: text('status', {
+      enum: ['pending_payment', 'confirmed', 'checked_in', 'completed', 'cancelled', 'no_show'],
+    }).notNull(),
+    source: text('source', { enum: ['online', 'dashboard'] }).notNull(),
+    priceMinor: integer('price_minor').notNull(),
+    currency: text('currency', { enum: ['USD', 'GBP', 'PKR'] }).notNull(),
+    paymentMethod: text('payment_method', {
+      enum: ['pay_at_clinic', 'card', 'bank_transfer'],
+    }).notNull(),
+    notes: text('notes'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('appointments_staff_time_idx').on(t.tenantId, t.staffId, t.startsAt),
+    index('appointments_tenant_time_idx').on(t.tenantId, t.startsAt),
+    index('appointments_client_idx').on(t.tenantId, t.clientId),
+    // Used by the reminder cron, which scans upcoming confirmed bookings across tenants.
+    index('appointments_status_time_idx').on(t.status, t.startsAt),
+  ],
+);
+
+/** Append-only history of every change to a booking. */
+export const appointmentEvents = sqliteTable(
+  'appointment_events',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    appointmentId: text('appointment_id')
+      .notNull()
+      .references(() => appointments.id, { onDelete: 'cascade' }),
+    type: text('type').notNull(),
+    actorUserId: text('actor_user_id'),
+    data: text('data', { mode: 'json' }),
+    at: createdAt(),
+  },
+  (t) => [index('appointment_events_appt_idx').on(t.appointmentId)],
+);
+
+/** Tenant's own WhatsApp, SMS, email and payment credentials. `config_encrypted` is AES-GCM ciphertext. */
+export const tenantIntegrations = sqliteTable(
+  'tenant_integrations',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    kind: text('kind', {
+      enum: ['whatsapp', 'sms', 'email', 'stripe', 'safepay', 'payfast'],
+    }).notNull(),
+    configEncrypted: text('config_encrypted').notNull(),
+    status: text('status', { enum: ['pending', 'active', 'failed'] })
+      .notNull()
+      .default('pending'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex('tenant_integrations_kind_idx').on(t.tenantId, t.kind)],
+);
+
+/** Delivery log for every message we try to send. */
+export const notifications = sqliteTable(
+  'notifications',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    appointmentId: text('appointment_id'),
+    channel: text('channel', { enum: ['whatsapp', 'sms', 'email', 'push'] }).notNull(),
+    template: text('template').notNull(),
+    recipient: text('recipient').notNull(),
+    status: text('status', { enum: ['queued', 'sent', 'failed', 'skipped'] }).notNull(),
+    providerRef: text('provider_ref'),
+    error: text('error'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('notifications_tenant_idx').on(t.tenantId, t.createdAt)],
+);
+
+/** Who did what, when. Required for HIPAA and UK GDPR. Never updated or deleted by the app. */
+export const auditLogs = sqliteTable(
+  'audit_logs',
+  {
+    id: id(),
+    tenantId: text('tenant_id'),
+    actorUserId: text('actor_user_id'),
+    action: text('action').notNull(),
+    entity: text('entity').notNull(),
+    entityId: text('entity_id'),
+    ip: text('ip'),
+    at: createdAt(),
+  },
+  (t) => [index('audit_logs_tenant_idx').on(t.tenantId, t.at)],
+);

@@ -1,0 +1,160 @@
+import {
+  HOLD_MINUTES,
+  type Appointment,
+  type CreateBookingInput,
+  type CreateHoldInput,
+  type Hold,
+  type Service,
+  type Staff,
+} from '@platform/contracts';
+import type { Database } from '@platform/db';
+import type { Env, TenantContext } from '../../env';
+import { AppError, notFound } from '../../lib/errors';
+import { newId } from '../../lib/ids';
+import { findAppointment, findAppointmentByHold } from '../appointments/appointments.repository';
+import { findService } from '../catalog/catalog.repository';
+import { upsertClient } from '../clients/clients.repository';
+import { findStaff } from '../staff/staff.repository';
+import { findDefaultBranch } from '../tenants/tenants.repository';
+import { buildSlotRequest, calendarFor } from './calendar';
+
+/** Loads a bookable service and a staff member who performs it, or explains why not. */
+export const loadServiceAndStaff = async (
+  db: Database,
+  tenantId: string,
+  serviceId: string,
+  staffId: string,
+): Promise<{ service: Service; staff: Staff }> => {
+  const [service, staff] = await Promise.all([
+    findService(db, tenantId, serviceId),
+    findStaff(db, tenantId, staffId),
+  ]);
+  if (!service || !service.active) throw notFound('Service');
+  if (!staff || !staff.active) throw notFound('Staff member');
+  if (!service.staffIds.includes(staff.id)) {
+    throw new AppError('VALIDATION_FAILED', `${staff.displayName} does not offer ${service.name}`);
+  }
+  return { service, staff };
+};
+
+/** Step 1 of online booking: keep the chosen slot for the client for HOLD_MINUTES. */
+export const holdSlot = async (
+  db: Database,
+  env: Env,
+  tenant: TenantContext,
+  input: CreateHoldInput,
+): Promise<Hold> => {
+  const { service, staff } = await loadServiceAndStaff(
+    db,
+    tenant.id,
+    input.serviceId,
+    input.staffId,
+  );
+  const branch = await findDefaultBranch(db, tenant.id);
+  const request = buildSlotRequest({
+    tenantId: tenant.id,
+    service,
+    staff,
+    startsAt: Date.parse(input.startsAt),
+    timeZone: branch.timezone,
+    minNoticeMin: tenant.settings.minNoticeMin,
+  });
+
+  const result = await calendarFor(env, tenant.id, staff.id).placeHold(
+    request,
+    newId(),
+    HOLD_MINUTES,
+  );
+  if (!result.ok) {
+    throw result.reason === 'SLOT_TAKEN'
+      ? new AppError('SLOT_TAKEN', 'Someone just took this time. Please pick another one.')
+      : new AppError('SLOT_OUTSIDE_HOURS', 'This time is not available for booking.');
+  }
+
+  const { hold } = result;
+  return {
+    holdId: hold.holdId,
+    staffId: hold.staffId,
+    startsAt: new Date(hold.startsAt).toISOString(),
+    endsAt: new Date(hold.endsAt).toISOString(),
+    expiresAt: new Date(hold.expiresAt).toISOString(),
+  };
+};
+
+/**
+ * Step 2 of online booking: turn the hold into an appointment.
+ * Retrying with the same hold returns the same appointment instead of booking twice.
+ */
+export const confirmBooking = async (
+  db: Database,
+  env: Env,
+  tenant: TenantContext,
+  input: CreateBookingInput,
+): Promise<{ appointment: Appointment; created: boolean }> => {
+  const calendar = calendarFor(env, tenant.id, input.staffId);
+  const hold = await calendar.getHold(input.holdId);
+
+  if (!hold) {
+    // Either the 10 minutes ran out, or this is a retry of a booking that already went through.
+    const existing = await findAppointmentByHold(db, tenant.id, input.holdId);
+    if (existing) return { appointment: existing, created: false };
+    throw new AppError('HOLD_EXPIRED', 'Your 10 minutes ran out. Please pick the time again.');
+  }
+
+  const service = await findService(db, tenant.id, hold.serviceId);
+  if (!service || hold.tenantId !== tenant.id) {
+    throw new AppError(
+      'HOLD_NOT_FOUND',
+      'This booking session has ended. Please pick the time again.',
+    );
+  }
+
+  const branch = await findDefaultBranch(db, tenant.id);
+  const clientId = await upsertClient(db, tenant.id, input.client);
+
+  const result = await calendar.confirmHold(input.holdId, {
+    id: newId(),
+    branchId: branch.id,
+    clientId,
+    serviceId: service.id,
+    // Card and bank transfer wait for the payment to arrive; pay-at-clinic is confirmed now.
+    status: input.paymentMethod === 'pay_at_clinic' ? 'confirmed' : 'pending_payment',
+    source: 'online',
+    priceMinor: service.priceMinor,
+    currency: tenant.currency,
+    paymentMethod: input.paymentMethod,
+    notes: input.notes,
+    actorUserId: null,
+  });
+
+  if (!result.ok) {
+    throw result.reason === 'HOLD_EXPIRED'
+      ? new AppError('HOLD_EXPIRED', 'Your 10 minutes ran out. Please pick the time again.')
+      : new AppError(
+          'HOLD_NOT_FOUND',
+          'This booking session has ended. Please pick the time again.',
+        );
+  }
+
+  const appointment = await findAppointment(db, tenant.id, result.appointmentId);
+  if (!appointment) throw new Error(`Appointment ${result.appointmentId} missing after confirm`);
+
+  if (result.created && appointment.status === 'confirmed') {
+    await env.NOTIFICATIONS.send({
+      type: 'appointment.confirmed',
+      tenantId: tenant.id,
+      appointmentId: appointment.id,
+    });
+  }
+  return { appointment, created: result.created };
+};
+
+/** Lets a client give a slot back early (e.g. they went back to choose another time). */
+export const releaseSlot = async (
+  env: Env,
+  tenantId: string,
+  staffId: string,
+  holdId: string,
+): Promise<void> => {
+  await calendarFor(env, tenantId, staffId).releaseHold(holdId);
+};
