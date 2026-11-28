@@ -9,3 +9,4 @@ export * from './integrations';
 export * from './platform';
 export * from './links';
 export * from './payments';
+export * from './promotions';

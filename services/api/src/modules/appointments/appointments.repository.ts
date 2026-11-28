@@ -19,6 +19,8 @@ const appointmentColumns = {
   priceMinor: appointments.priceMinor,
   currency: appointments.currency,
   paymentMethod: appointments.paymentMethod,
+  discountMinor: appointments.discountMinor,
+  promoCode: appointments.promoCode,
   notes: appointments.notes,
   createdAt: appointments.createdAt,
   serviceId: services.id,
@@ -48,6 +50,8 @@ const toAppointment = (row: AppointmentRow): Appointment => ({
   priceMinor: row.priceMinor,
   currency: row.currency,
   paymentMethod: row.paymentMethod,
+  discountMinor: row.discountMinor,
+  promoCode: row.promoCode,
   notes: row.notes,
   createdAt: new Date(row.createdAt).toISOString(),
 });

@@ -1,5 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { Hold, PaymentMethod } from '@platform/contracts';
+import { useMutation } from '@tanstack/react-query';
+import {
+  amountDueNow,
+  type Hold,
+  type PaymentMethod,
+  type PromoCheck,
+  type Service,
+} from '@platform/contracts';
 import {
   ApiRequestError,
   dialCode,
@@ -19,6 +26,8 @@ export interface DetailsValues {
   notes: string;
   marketingConsent: boolean;
   paymentMethod: Extract<PaymentMethod, 'pay_at_clinic' | 'card'>;
+  /** A promo code the server confirmed is valid, or null. */
+  promoCode: string | null;
 }
 
 /** Counts down the 10-minute hold so the client knows how long the slot is kept. */
@@ -34,25 +43,22 @@ const useCountdown = (expiresAt: string) => {
 
 export const DetailsForm = ({
   hold,
-  serviceName,
+  service,
   staffName,
-  dueNowMinor,
   submitting,
   error,
   onBack,
   onSubmit,
 }: {
   hold: Hold;
-  serviceName: string;
+  service: Service;
   staffName: string;
-  /** What paying by card costs now (the deposit, or the full price). */
-  dueNowMinor: number;
   submitting: boolean;
   error: unknown;
   onBack: () => void;
   onSubmit: (values: DetailsValues) => void;
 }) => {
-  const { tenant } = useTenant();
+  const { api, tenant } = useTenant();
   const countdown = useCountdown(hold.expiresAt);
   const [values, setValues] = useState<DetailsValues>({
     name: '',
@@ -61,7 +67,19 @@ export const DetailsForm = ({
     notes: '',
     marketingConsent: false,
     paymentMethod: 'pay_at_clinic',
+    promoCode: null,
   });
+  const [codeText, setCodeText] = useState('');
+  const [promo, setPromo] = useState<PromoCheck | null>(null);
+  const checkCode = useMutation({
+    mutationFn: () => api.checkPromo(service.id, codeText.trim()),
+    onSuccess: (result) => {
+      setPromo(result);
+      set('promoCode', result.valid ? codeText.trim().toUpperCase() : null);
+    },
+  });
+  const price = promo?.valid ? promo.finalPriceMinor : service.priceMinor;
+  const dueNowMinor = amountDueNow({ ...service, priceMinor: price });
   const apiError = error instanceof ApiRequestError ? error : null;
   const set = <K extends keyof DetailsValues>(key: K, value: DetailsValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
@@ -83,7 +101,7 @@ export const DetailsForm = ({
 
       <Card className="flex items-center justify-between gap-4 p-5">
         <div>
-          <p className="font-semibold text-ink">{serviceName}</p>
+          <p className="font-semibold text-ink">{service.name}</p>
           <p className="text-sm text-ink-muted">
             {formatDay(hold.startsAt, tenant.timezone, tenant.country)} at{' '}
             {formatTime(hold.startsAt, tenant.timezone, tenant.country)} with {staffName}
@@ -167,6 +185,45 @@ export const DetailsForm = ({
         />
         Send me offers and news from {tenant.name}. You can stop these at any time.
       </label>
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="promo" className="text-sm font-medium text-ink">
+          Promo code
+        </label>
+        <div className="flex gap-2">
+          <Input
+            id="promo"
+            placeholder="Optional"
+            autoCapitalize="characters"
+            autoComplete="off"
+            value={codeText}
+            onChange={(e) => {
+              setCodeText(e.target.value);
+              setPromo(null);
+              set('promoCode', null);
+            }}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            loading={checkCode.isPending}
+            disabled={codeText.trim().length < 3}
+            onClick={() => checkCode.mutate()}
+          >
+            Apply
+          </Button>
+        </div>
+        {promo?.valid ? (
+          <p className="text-sm font-medium text-good" role="status">
+            Code applied: {formatMoney(promo.discountMinor, tenant.currency)} off. You pay{' '}
+            {formatMoney(promo.finalPriceMinor, tenant.currency)}.
+          </p>
+        ) : promo ? (
+          <p className="text-sm text-bad" role="alert">
+            This code is not valid.
+          </p>
+        ) : null}
+      </div>
 
       {tenant.onlinePayments ? (
         <fieldset className="flex flex-col gap-2">

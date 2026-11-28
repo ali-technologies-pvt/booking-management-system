@@ -7,6 +7,7 @@ import {
   localDateSchema,
   phoneSchema,
 } from './common';
+import { promoCodeSchema } from './promotions';
 
 export const availabilityQuerySchema = z.object({
   serviceId: idSchema,
@@ -66,6 +67,8 @@ export const createBookingInputSchema = z.object({
   client: clientDetailsSchema,
   notes: z.string().trim().max(500).nullable().default(null),
   paymentMethod: paymentMethodSchema.default('pay_at_clinic'),
+  /** A promo code the client typed; checked again on the server. */
+  promoCode: promoCodeSchema.nullable().default(null),
 });
 export type CreateBookingInput = z.infer<typeof createBookingInputSchema>;
 
@@ -100,6 +103,8 @@ export const appointmentSchema = z.object({
   priceMinor: z.number().int(),
   currency: currencySchema,
   paymentMethod: paymentMethodSchema,
+  discountMinor: z.number().int(),
+  promoCode: z.string().nullable(),
   notes: z.string().nullable(),
   createdAt: instantSchema,
 });
@@ -164,6 +169,8 @@ export const clientBookingSchema = appointmentSchema
   .extend({
     /** Private key for the manage link; keep it like a password. */
     linkKey: bookingLinkKeySchema,
+    /** What a promo code took off the price, or 0. */
+    discountMinor: z.number().int(),
     /** Set for card bookings: what is due now and whether it has been paid. Null otherwise. */
     payment: z.object({ dueMinor: z.number().int(), paid: z.boolean() }).nullable(),
     /** Whether the client can still cancel or move it themselves. */

@@ -40,7 +40,8 @@ export const toClientBooking = async (
       paymentsForAppointment(db, tenant.id, id),
     ]);
     payment = {
-      dueMinor: full ? amountDueNow(full) : priceMinor,
+      // The deposit is worked out from what the client actually pays, after any promo code.
+      dueMinor: full ? amountDueNow({ ...full, priceMinor }) : priceMinor,
       paid: attempts.some((p) => p.status === 'paid'),
     };
   }
@@ -56,6 +57,7 @@ export const toClientBooking = async (
     paymentMethod,
     linkKey: await signBookingLink(id, env.ENCRYPTION_KEY),
     payment,
+    discountMinor: appointment.discountMinor,
     canChange: clientChangeableStatuses.includes(status) && nowMs < changeableUntil,
     changeableUntil: new Date(changeableUntil).toISOString(),
   };

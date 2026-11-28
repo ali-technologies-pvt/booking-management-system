@@ -13,6 +13,8 @@ import type {
   ServiceInput,
   Session,
   SignupInput,
+  Promotion,
+  PromotionInput,
   SmsConfig,
   StripeConfig,
   Staff,
@@ -57,6 +59,12 @@ export const createBusinessApi = (options: ClientOptions) => {
       http.put<IntegrationStatus>('/v1/settings/integrations/stripe', config),
     disconnect: (kind: IntegrationKind) =>
       http.delete<undefined>(`/v1/settings/integrations/${kind}`),
+
+    promotions: () => http.get<Promotion[]>('/v1/promotions'),
+    createPromotion: (input: PromotionInput) => http.post<Promotion>('/v1/promotions', input),
+    updatePromotion: (id: string, input: PromotionInput) =>
+      http.put<Promotion>(`/v1/promotions/${id}`, input),
+    deletePromotion: (id: string) => http.delete<undefined>(`/v1/promotions/${id}`),
 
     services: () => http.get<Service[]>('/v1/services'),
     createService: (input: ServiceDraft) => http.post<Service>('/v1/services', input),

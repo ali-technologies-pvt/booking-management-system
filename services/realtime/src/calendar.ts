@@ -372,6 +372,8 @@ export class CalendarDO extends DurableObject<RealtimeEnv> {
         priceMinor: fields.priceMinor,
         currency: fields.currency,
         paymentMethod: fields.paymentMethod,
+        discountMinor: fields.discountMinor ?? 0,
+        promoCode: fields.promoCode ?? null,
         notes: fields.notes,
       }),
       db.insert(appointmentEvents).values({

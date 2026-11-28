@@ -36,6 +36,9 @@ export const BookingSummary = ({ booking }: { booking: ClientBooking }) => {
       <dt className="text-ink-muted">Price</dt>
       <dd className="font-semibold text-ink">
         {formatMoney(booking.priceMinor, booking.currency)}
+        {booking.discountMinor > 0
+          ? ` (${formatMoney(booking.discountMinor, booking.currency)} promo discount)`
+          : ''}
         {booking.paymentMethod === 'pay_at_clinic' ? ', paid at the clinic' : ''}
         {booking.payment && booking.payment.dueMinor < booking.priceMinor
           ? ` (${formatMoney(booking.payment.dueMinor, booking.currency)} deposit online)`

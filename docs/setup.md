@@ -92,3 +92,9 @@ pnpm check   # formatting, lint, typecheck, all tests
 
 API tests run inside the real Workers runtime with a fresh D1 database per run, so they need no
 setup.
+
+## 7. Promo codes
+
+In the Business Portal open Promo codes and add a code such as WELCOME10: a percent or fixed amount
+off, optional start and end day, and an optional limit on uses. Clients type it on the booking form
+and see the new price before confirming. A card deposit is worked out from the discounted price.
