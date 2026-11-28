@@ -92,3 +92,11 @@ in the Business Portal (Settings, Online payments); the screen shows the exact w
 (`checkout.session.completed`, `checkout.session.expired`). Run `pnpm db:migrate:remote` first: the
 payments table is a migration. Start every business on a Stripe test key and make one test booking
 (card `4242 4242 4242 4242`) before switching to the live key.
+
+## Promo codes
+
+Businesses create codes under Promo codes in the Business Portal. Clients check a code through
+`GET /v1/public/promotions/check`, which answers the same way for every invalid code so codes cannot
+be guessed from the response. Still, add a Cloudflare rate limiting rule on that path (for example
+20 requests a minute per IP) to slow down guessing. Redeeming a code is atomic, so a limited code can
+never be used more times than its limit, even when many clients book at once.

@@ -1,4 +1,4 @@
-import { and, desc, eq, like, or } from 'drizzle-orm';
+import { and, desc, eq, like, or, sql } from 'drizzle-orm';
 import type { Client, ClientDetails } from '@platform/contracts';
 import { clients, type Database } from '@platform/db';
 import { newId } from '../../lib/ids';
@@ -22,28 +22,23 @@ export const upsertClient = async (
   tenantId: string,
   details: ClientDetails,
 ): Promise<string> => {
-  const existing = await db
-    .select()
-    .from(clients)
-    .where(and(eq(clients.tenantId, tenantId), eq(clients.phone, details.phone)))
-    .get();
-
-  if (existing) {
-    await db
-      .update(clients)
-      .set({
+  // One statement, so two bookings from the same new client at the same moment (a double tap,
+  // or two tabs) cannot collide on the unique phone number.
+  const row = await db
+    .insert(clients)
+    .values({ id: newId(), tenantId, ...details })
+    .onConflictDoUpdate({
+      target: [clients.tenantId, clients.phone],
+      set: {
         name: details.name,
         email: details.email,
-        marketingConsent: existing.marketingConsent || details.marketingConsent,
+        marketingConsent: sql`(${clients.marketingConsent} OR ${details.marketingConsent ? 1 : 0})`,
         updatedAt: Date.now(),
-      })
-      .where(eq(clients.id, existing.id));
-    return existing.id;
-  }
-
-  const id = newId();
-  await db.insert(clients).values({ id, tenantId, ...details });
-  return id;
+      },
+    })
+    .returning({ id: clients.id })
+    .get();
+  return row.id;
 };
 
 export const searchClients = async (

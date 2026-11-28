@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router';
-import { CalendarDays, LogOut, Scissors, Settings, Sun, Users, UserRound } from 'lucide-react';
+import { CalendarDays, LogOut, Scissors, Settings, Sun, Tag, Users, UserRound } from 'lucide-react';
 import { can } from '@platform/contracts';
 import { Avatar, Skeleton, ThemeToggle } from '@platform/ui';
 import { useBusiness } from './business';
@@ -21,6 +21,13 @@ const navigation = [
     to: '/services',
     label: 'Services',
     icon: Scissors,
+    end: false,
+    show: (role: Parameters<typeof can>[0]) => can(role, 'manageCatalog'),
+  },
+  {
+    to: '/promotions',
+    label: 'Promo codes',
+    icon: Tag,
     end: false,
     show: (role: Parameters<typeof can>[0]) => can(role, 'manageCatalog'),
   },

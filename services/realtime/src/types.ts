@@ -48,6 +48,9 @@ export interface AppointmentFields {
   priceMinor: number;
   currency: 'USD' | 'GBP' | 'PKR';
   paymentMethod: 'pay_at_clinic' | 'card' | 'bank_transfer';
+  /** What a promo code took off; `priceMinor` is already the discounted amount. */
+  discountMinor?: number;
+  promoCode?: string | null;
   notes: string | null;
   actorUserId: string | null;
 }

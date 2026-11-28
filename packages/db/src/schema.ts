@@ -235,6 +235,9 @@ export const appointments = sqliteTable(
     paymentMethod: text('payment_method', {
       enum: ['pay_at_clinic', 'card', 'bank_transfer'],
     }).notNull(),
+    /** What a promo code took off. `priceMinor` is already the discounted amount. */
+    discountMinor: integer('discount_minor').notNull().default(0),
+    promoCode: text('promo_code'),
     notes: text('notes'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -344,4 +347,24 @@ export const payments = sqliteTable(
     uniqueIndex('payments_provider_ref_idx').on(t.provider, t.providerRef),
     index('payments_appointment_idx').on(t.appointmentId),
   ],
+);
+
+/** Discount codes a business gives its clients. */
+export const promotions = sqliteTable(
+  'promotions',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    /** Always upper case. */
+    code: text('code').notNull(),
+    discountType: text('discount_type', { enum: ['percent', 'fixed'] }).notNull(),
+    value: integer('value').notNull(),
+    startsAt: integer('starts_at'),
+    endsAt: integer('ends_at'),
+    maxUses: integer('max_uses'),
+    usedCount: integer('used_count').notNull().default(0),
+    active: integer('active', { mode: 'boolean' }).notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('promotions_tenant_code_idx').on(t.tenantId, t.code)],
 );

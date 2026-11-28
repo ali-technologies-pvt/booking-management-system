@@ -57,7 +57,7 @@ export const startCheckout = async (
     await setPaymentStatus(db, tenant.id, earlier.id, 'expired');
   }
 
-  const amountMinor = amountDueNow(service);
+  const amountMinor = amountDueNow({ ...service, priceMinor: appointment.priceMinor });
   const returnPath = `/bookings/${appointment.id}/${linkKey}`;
   const session = await createCheckoutSession(
     config,

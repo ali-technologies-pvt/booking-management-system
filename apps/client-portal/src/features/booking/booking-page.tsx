@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
-import { amountDueNow, type Hold, type Slot } from '@platform/contracts';
+import type { Hold, Slot } from '@platform/contracts';
 import { ApiRequestError, formatMoney, todayIn, type BookingConfirmation } from '@platform/sdk';
 import { EmptyState, Notice, Skeleton } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
@@ -60,6 +60,7 @@ export const BookingPage = () => {
         },
         notes: values.notes.trim() || null,
         paymentMethod: values.paymentMethod,
+        promoCode: values.promoCode,
       }),
     onSuccess: async (booking) => {
       saveBooking(tenant.slug, { id: booking.id, key: booking.linkKey });
@@ -101,9 +102,8 @@ export const BookingPage = () => {
     return (
       <DetailsForm
         hold={step.hold}
-        serviceName={service.name}
+        service={service}
         staffName={staffName(step.hold.staffId)}
-        dueNowMinor={amountDueNow(service)}
         submitting={book.isPending}
         error={book.error}
         onBack={() => {

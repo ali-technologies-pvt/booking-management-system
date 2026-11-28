@@ -5,6 +5,7 @@ import type {
   ClientDetails,
   Hold,
   PaymentMethod,
+  PromoCheck,
   PublicTenant,
   Service,
 } from '@platform/contracts';
@@ -39,7 +40,11 @@ export const createPublicApi = (options: ClientOptions & { tenant: string }) => 
       client: ClientDetails;
       notes: string | null;
       paymentMethod: PaymentMethod;
+      promoCode?: string | null;
     }) => http.post<BookingConfirmation>('/v1/public/bookings', input),
+    /** The price after a promo code, without using the code up. */
+    checkPromo: (serviceId: string, code: string) =>
+      http.get<PromoCheck>('/v1/public/promotions/check', { serviceId, code }),
     /** One booking through its private link. */
     myBooking: (id: string, key: string) =>
       http.get<ClientBooking>(`/v1/public/my-bookings/${id}`, { key }),
