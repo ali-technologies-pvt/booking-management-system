@@ -1,0 +1,78 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { secureHeaders } from 'hono/secure-headers';
+import type { AppEnv } from './env';
+import { requestContext } from './middleware/context';
+import { handleError, handleNotFound } from './middleware/errors';
+import { appointmentRoutes } from './modules/appointments/appointments.routes';
+import { authRoutes } from './modules/auth/auth.routes';
+import { bookingRoutes } from './modules/bookings/bookings.routes';
+import { catalogRoutes } from './modules/catalog/catalog.routes';
+import { clientRoutes } from './modules/clients/clients.routes';
+import { realtimeRoutes } from './modules/realtime/realtime.routes';
+import { staffRoutes } from './modules/staff/staff.routes';
+import { tenantRoutes } from './modules/tenants/tenants.routes';
+
+/**
+ * Builds the API. Every route lives under /v1 so a future /v2 can run side by side.
+ *
+ *   /v1/signup, /v1/settings/*            tenants
+ *   /v1/auth/*                            staff sign-in
+ *   /v1/services, /v1/staff               catalog (dashboard)
+ *   /v1/appointments, /v1/clients         front desk (dashboard)
+ *   /v1/public/*                          booking site (no sign-in)
+ */
+export const createApp = () => {
+  const v1 = new Hono<AppEnv>()
+    .route('/', tenantRoutes)
+    .route('/auth', authRoutes)
+    .route('/', catalogRoutes)
+    .route('/', staffRoutes)
+    .route('/', bookingRoutes)
+    .route('/appointments', appointmentRoutes)
+    .route('/clients', clientRoutes)
+    .route('/', realtimeRoutes);
+
+  const app = new Hono<AppEnv>();
+  app.use('*', requestContext);
+  app.use('*', secureHeaders());
+  app.use(
+    '*',
+    cors({
+      origin: (origin, c) =>
+        allowedOrigins(c.env.ALLOWED_ORIGINS, c.env.ROOT_DOMAIN).some((rule) => rule(origin))
+          ? origin
+          : null,
+      allowHeaders: ['Content-Type', 'Authorization', 'X-Tenant', 'X-Request-Id'],
+      allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+      exposeHeaders: ['X-Request-Id'],
+      maxAge: 600,
+    }),
+  );
+  app.get('/health', (c) => c.json({ data: { ok: true } }));
+  app.route('/v1', v1);
+  app.onError(handleError);
+  app.notFound(handleNotFound);
+  return app;
+};
+
+/** Exact origins from config, plus any https subdomain of the root domain (tenant booking sites). */
+const allowedOrigins = (list: string, rootDomain: string): ((origin: string) => boolean)[] => {
+  const exact = list
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  return [
+    (origin) => exact.includes(origin),
+    (origin) => {
+      try {
+        const url = new URL(origin);
+        return url.protocol === 'https:' && url.hostname.endsWith(`.${rootDomain}`);
+      } catch {
+        return false;
+      }
+    },
+  ];
+};
+
+export type ApiApp = ReturnType<typeof createApp>;

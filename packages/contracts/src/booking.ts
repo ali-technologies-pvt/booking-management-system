@@ -1,0 +1,140 @@
+import { z } from 'zod';
+import {
+  currencySchema,
+  emailSchema,
+  idSchema,
+  instantSchema,
+  localDateSchema,
+  phoneSchema,
+} from './common';
+
+export const availabilityQuerySchema = z.object({
+  serviceId: idSchema,
+  date: localDateSchema,
+  staffId: idSchema.optional(),
+});
+export type AvailabilityQuery = z.infer<typeof availabilityQuerySchema>;
+
+export const slotSchema = z.object({
+  staffId: idSchema,
+  startsAt: instantSchema,
+  endsAt: instantSchema,
+});
+export type Slot = z.infer<typeof slotSchema>;
+
+export const availabilitySchema = z.object({
+  date: localDateSchema,
+  timezone: z.string(),
+  slots: z.array(slotSchema),
+});
+export type Availability = z.infer<typeof availabilitySchema>;
+
+/** How long a client may keep a slot while they fill in details and pay. */
+export const HOLD_MINUTES = 10;
+
+export const createHoldInputSchema = z.object({
+  serviceId: idSchema,
+  staffId: idSchema,
+  startsAt: instantSchema,
+});
+export type CreateHoldInput = z.infer<typeof createHoldInputSchema>;
+
+export const holdSchema = z.object({
+  holdId: idSchema,
+  staffId: idSchema,
+  startsAt: instantSchema,
+  endsAt: instantSchema,
+  expiresAt: instantSchema,
+});
+export type Hold = z.infer<typeof holdSchema>;
+
+export const paymentMethodSchema = z.enum(['pay_at_clinic', 'card', 'bank_transfer']);
+export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
+
+export const clientDetailsSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  email: emailSchema,
+  phone: phoneSchema,
+  marketingConsent: z.boolean().default(false),
+});
+export type ClientDetails = z.infer<typeof clientDetailsSchema>;
+
+export const createBookingInputSchema = z.object({
+  holdId: idSchema,
+  /** The staff member the hold was placed with; tells the server which calendar holds it. */
+  staffId: idSchema,
+  client: clientDetailsSchema,
+  notes: z.string().trim().max(500).nullable().default(null),
+  paymentMethod: paymentMethodSchema.default('pay_at_clinic'),
+});
+export type CreateBookingInput = z.infer<typeof createBookingInputSchema>;
+
+export const appointmentStatusSchema = z.enum([
+  'pending_payment',
+  'confirmed',
+  'checked_in',
+  'completed',
+  'cancelled',
+  'no_show',
+]);
+export type AppointmentStatus = z.infer<typeof appointmentStatusSchema>;
+
+/** Which status changes staff are allowed to make. Anything not listed is refused. */
+export const allowedStatusChanges: Record<AppointmentStatus, readonly AppointmentStatus[]> = {
+  pending_payment: ['confirmed', 'cancelled'],
+  confirmed: ['checked_in', 'cancelled', 'no_show'],
+  checked_in: ['completed'],
+  completed: [],
+  cancelled: [],
+  no_show: [],
+};
+
+export const appointmentSchema = z.object({
+  id: idSchema,
+  status: appointmentStatusSchema,
+  startsAt: instantSchema,
+  endsAt: instantSchema,
+  service: z.object({ id: idSchema, name: z.string() }),
+  staff: z.object({ id: idSchema, displayName: z.string() }),
+  client: z.object({ id: idSchema, name: z.string(), phone: z.string(), email: z.string() }),
+  priceMinor: z.number().int(),
+  currency: currencySchema,
+  paymentMethod: paymentMethodSchema,
+  notes: z.string().nullable(),
+  createdAt: instantSchema,
+});
+export type Appointment = z.infer<typeof appointmentSchema>;
+
+export const listAppointmentsQuerySchema = z.object({
+  from: instantSchema,
+  to: instantSchema,
+  staffId: idSchema.optional(),
+});
+export type ListAppointmentsQuery = z.infer<typeof listAppointmentsQuerySchema>;
+
+export const updateAppointmentStatusInputSchema = z.object({
+  status: appointmentStatusSchema,
+});
+export type UpdateAppointmentStatusInput = z.infer<typeof updateAppointmentStatusInputSchema>;
+
+/** Reception booking a phone call or walk-in straight from the dashboard. */
+export const createAppointmentInputSchema = z.object({
+  serviceId: idSchema,
+  staffId: idSchema,
+  startsAt: instantSchema,
+  client: clientDetailsSchema,
+  notes: z.string().trim().max(500).nullable().default(null),
+  /** Lets staff book before opening or after closing, but never on top of another booking. */
+  allowOutsideHours: z.boolean().default(false),
+});
+export type CreateAppointmentInput = z.infer<typeof createAppointmentInputSchema>;
+
+export const clientSchema = z.object({
+  id: idSchema,
+  name: z.string(),
+  email: z.string(),
+  phone: z.string(),
+  marketingConsent: z.boolean(),
+  createdAt: instantSchema,
+});
+export type Client = z.infer<typeof clientSchema>;

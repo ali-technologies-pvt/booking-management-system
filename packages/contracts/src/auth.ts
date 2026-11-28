@@ -1,0 +1,43 @@
+import { z } from 'zod';
+import { emailSchema, idSchema } from './common';
+
+export const roleSchema = z.enum(['owner', 'manager', 'receptionist', 'practitioner']);
+export type Role = z.infer<typeof roleSchema>;
+
+/** Which roles may do what. Kept here so the dashboard can hide buttons the API would refuse. */
+export const permissions = {
+  manageSettings: ['owner'],
+  manageCatalog: ['owner', 'manager'],
+  manageStaff: ['owner', 'manager'],
+  manageBookings: ['owner', 'manager', 'receptionist'],
+  viewOwnBookings: ['owner', 'manager', 'receptionist', 'practitioner'],
+  viewReports: ['owner', 'manager'],
+} as const satisfies Record<string, readonly Role[]>;
+export type Permission = keyof typeof permissions;
+
+export const can = (role: Role, permission: Permission): boolean =>
+  (permissions[permission] as readonly Role[]).includes(role);
+
+export const loginInputSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1).max(200),
+  tenantSlug: z.string().min(1),
+});
+export type LoginInput = z.infer<typeof loginInputSchema>;
+
+export const sessionSchema = z.object({
+  accessToken: z.string(),
+  expiresAt: z.iso.datetime(),
+  user: z.object({
+    id: idSchema,
+    name: z.string(),
+    email: emailSchema,
+    role: roleSchema,
+  }),
+  tenant: z.object({
+    id: idSchema,
+    slug: z.string(),
+    name: z.string(),
+  }),
+});
+export type Session = z.infer<typeof sessionSchema>;

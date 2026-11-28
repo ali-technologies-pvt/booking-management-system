@@ -1,0 +1,115 @@
+import {
+  allowedStatusChanges,
+  type Appointment,
+  type AppointmentStatus,
+  type CreateAppointmentInput,
+} from '@platform/contracts';
+import type { Database } from '@platform/db';
+import type { AuthContext, Env, TenantContext } from '../../env';
+import { AppError, notFound } from '../../lib/errors';
+import { newId } from '../../lib/ids';
+import { buildSlotRequest, calendarFor } from '../bookings/calendar';
+import { loadServiceAndStaff } from '../bookings/bookings.service';
+import { upsertClient } from '../clients/clients.repository';
+import { findDefaultBranch } from '../tenants/tenants.repository';
+import { changeStatus, findAppointment } from './appointments.repository';
+
+/** Reception books a phone call or walk-in. Goes through the same calendar lock as online bookings. */
+export const createAppointment = async (
+  db: Database,
+  env: Env,
+  tenant: TenantContext,
+  auth: AuthContext,
+  input: CreateAppointmentInput,
+): Promise<Appointment> => {
+  const { service, staff } = await loadServiceAndStaff(
+    db,
+    tenant.id,
+    input.serviceId,
+    input.staffId,
+  );
+  const branch = await findDefaultBranch(db, tenant.id);
+  const request = buildSlotRequest({
+    tenantId: tenant.id,
+    service,
+    staff,
+    startsAt: Date.parse(input.startsAt),
+    timeZone: branch.timezone,
+    // Reception can book at short notice; online clients cannot.
+    minNoticeMin: 0,
+  });
+  const clientId = await upsertClient(db, tenant.id, input.client);
+
+  const result = await calendarFor(env, tenant.id, staff.id).bookDirect(
+    request,
+    {
+      id: newId(),
+      branchId: branch.id,
+      clientId,
+      serviceId: service.id,
+      status: 'confirmed',
+      source: 'dashboard',
+      priceMinor: service.priceMinor,
+      currency: tenant.currency,
+      paymentMethod: 'pay_at_clinic',
+      notes: input.notes,
+      actorUserId: auth.userId,
+    },
+    input.allowOutsideHours,
+  );
+
+  if (!result.ok) {
+    throw result.reason === 'SLOT_TAKEN'
+      ? new AppError('SLOT_TAKEN', `${staff.displayName} is already booked at this time`)
+      : new AppError('SLOT_OUTSIDE_HOURS', `${staff.displayName} is not working at this time`);
+  }
+
+  const appointment = await findAppointment(db, tenant.id, result.appointmentId);
+  if (!appointment) throw new Error(`Appointment ${result.appointmentId} missing after booking`);
+  await env.NOTIFICATIONS.send({
+    type: 'appointment.confirmed',
+    tenantId: tenant.id,
+    appointmentId: appointment.id,
+  });
+  return appointment;
+};
+
+/**
+ * Moves a booking along its life cycle (confirm, check in, complete, cancel, no-show).
+ * Only the moves listed in `allowedStatusChanges` are possible, so a completed visit can
+ * never be cancelled by mistake.
+ */
+export const updateAppointmentStatus = async (
+  db: Database,
+  env: Env,
+  tenantId: string,
+  auth: AuthContext,
+  appointmentId: string,
+  next: AppointmentStatus,
+): Promise<Appointment> => {
+  const current = await findAppointment(db, tenantId, appointmentId);
+  if (!current) throw notFound('Appointment');
+  if (current.status === next) return current;
+  if (!allowedStatusChanges[current.status].includes(next)) {
+    throw new AppError(
+      'INVALID_STATUS_CHANGE',
+      `A ${current.status.replace('_', ' ')} booking cannot become ${next.replace('_', ' ')}`,
+    );
+  }
+
+  await changeStatus(db, tenantId, appointmentId, current.status, next, auth.userId);
+
+  if (next === 'cancelled') {
+    await env.NOTIFICATIONS.send({ type: 'appointment.cancelled', tenantId, appointmentId });
+  }
+  if (next === 'confirmed') {
+    await env.NOTIFICATIONS.send({ type: 'appointment.confirmed', tenantId, appointmentId });
+  }
+  await env.EVENTS.get(env.EVENTS.idFromName(tenantId))
+    .broadcast({ type: 'appointment.updated', staffId: current.staff.id, appointmentId })
+    .catch((error: unknown) => console.error('live update failed', String(error)));
+
+  const updated = await findAppointment(db, tenantId, appointmentId);
+  if (!updated) throw notFound('Appointment');
+  return updated;
+};
