@@ -22,8 +22,10 @@ export const tenantRoutes = new Hono<AppEnv>()
     return c.json({ data: await toPublicTenant(c.var.db, c.var.tenant) });
   })
   .get('/settings', requireAuth, async (c) => {
-    const { branding, settings } = c.var.tenant;
-    return c.json({ data: { branding, booking: settings } });
+    const profile = await toPublicTenant(c.var.db, c.var.tenant);
+    return c.json({
+      data: { profile, branding: profile.branding, booking: c.var.tenant.settings },
+    });
   })
   .patch('/settings/branding', requireAuth, requirePermission('manageSettings'), async (c) => {
     const changes = parse(updateBrandingInputSchema, await readJson(c.req.raw));

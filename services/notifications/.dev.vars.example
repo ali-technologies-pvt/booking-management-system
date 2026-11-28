@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local development. Never commit real secrets.
+# Must match the API worker's key, because it decrypts the credentials the API saved.
+ENCRYPTION_KEY=
+# Optional: emails are skipped when this is empty.
+RESEND_API_KEY=

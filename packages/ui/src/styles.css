@@ -1,0 +1,118 @@
+/*
+ * Design tokens. Every app imports this file once, after `@import "tailwindcss"`.
+ *
+ * --brand and --brand-accent are set at runtime from each business's branding, so one
+ * build serves every clinic in its own colours. Everything else stays calm and neutral:
+ * the brand is the accent, never the whole page.
+ */
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-brand: var(--brand, #7c3aed);
+  --color-brand-accent: var(--brand-accent, #f472b6);
+  --color-brand-soft: color-mix(in oklab, var(--brand, #7c3aed) 12%, transparent);
+  --color-brand-ink: color-mix(in oklab, var(--brand, #7c3aed) 80%, black);
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+
+  --color-good: #15803d;
+  --color-good-soft: color-mix(in oklab, #15803d 14%, transparent);
+  --color-warn: #b45309;
+  --color-warn-soft: color-mix(in oklab, #b45309 14%, transparent);
+  --color-bad: #b91c1c;
+  --color-bad-soft: color-mix(in oklab, #b91c1c 12%, transparent);
+
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.06), 0 16px 40px -16px rgb(15 23 42 / 0.25);
+
+  --animate-rise: rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+}
+
+:root {
+  --canvas: #f7f6f3;
+  --surface: #ffffff;
+  --surface-muted: #f1efeb;
+  --line: #e6e3dc;
+  --ink: #1c1a17;
+  --ink-muted: #5f5a52;
+  --ink-faint: #9a948a;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --canvas: #121110;
+    --surface: #1b1a18;
+    --surface-muted: #24221f;
+    --line: #33302b;
+    --ink: #f4f2ee;
+    --ink-muted: #b5afa5;
+    --ink-faint: #7d776e;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --canvas: #121110;
+  --surface: #1b1a18;
+  --surface-muted: #24221f;
+  --line: #33302b;
+  --ink: #f4f2ee;
+  --ink-muted: #b5afa5;
+  --ink-faint: #7d776e;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand, #7c3aed);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
