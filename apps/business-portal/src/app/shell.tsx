@@ -1,7 +1,17 @@
 import clsx from 'clsx';
 import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router';
-import { CalendarDays, LogOut, Scissors, Settings, Sun, Tag, Users, UserRound } from 'lucide-react';
+import {
+  BarChart3,
+  CalendarDays,
+  LogOut,
+  Scissors,
+  Settings,
+  Sun,
+  Tag,
+  Users,
+  UserRound,
+} from 'lucide-react';
 import { can } from '@platform/contracts';
 import { Avatar, Skeleton, ThemeToggle } from '@platform/ui';
 import { NotificationsToggle } from '../features/notifications/notifications-toggle';
@@ -31,6 +41,13 @@ const navigation = [
     icon: Tag,
     end: false,
     show: (role: Parameters<typeof can>[0]) => can(role, 'manageCatalog'),
+  },
+  {
+    to: '/reports',
+    label: 'Reports',
+    icon: BarChart3,
+    end: false,
+    show: (role: Parameters<typeof can>[0]) => can(role, 'viewReports'),
   },
   {
     to: '/team',

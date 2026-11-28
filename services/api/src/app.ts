@@ -8,6 +8,7 @@ import { appointmentRoutes } from './modules/appointments/appointments.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { bookingRoutes } from './modules/bookings/bookings.routes';
 import { paymentWebhookRoutes } from './modules/payments/payments.routes';
+import { reportRoutes } from './modules/reports/reports.routes';
 import { pushRoutes } from './modules/push/push.routes';
 import { promotionRoutes } from './modules/promotions/promotions.routes';
 import { clientBookingRoutes } from './modules/client-bookings/client-bookings.routes';
@@ -40,6 +41,7 @@ export const createApp = () => {
     .route('/', paymentWebhookRoutes)
     .route('/', promotionRoutes)
     .route('/', pushRoutes)
+    .route('/', reportRoutes)
     .route('/appointments', appointmentRoutes)
     .route('/clients', clientRoutes)
     .route('/settings/integrations', integrationRoutes)

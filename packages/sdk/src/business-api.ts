@@ -14,6 +14,7 @@ import type {
   Session,
   SignupInput,
   Promotion,
+  Report,
   PushConfig,
   PushSubscriptionInput,
   PromotionInput,
@@ -67,6 +68,8 @@ export const createBusinessApi = (options: ClientOptions) => {
       http.post<undefined>('/v1/push/subscribe', input),
     pushUnsubscribe: (endpoint: string) =>
       http.post<undefined>('/v1/push/unsubscribe', { endpoint }),
+
+    report: (from: string, to: string) => http.get<Report>('/v1/reports', { from, to }),
 
     promotions: () => http.get<Promotion[]>('/v1/promotions'),
     createPromotion: (input: PromotionInput) => http.post<Promotion>('/v1/promotions', input),
