@@ -8,7 +8,7 @@ Three portals, one platform:
 - **Super Admin Portal**: where the platform team sees every business, its numbers, and can suspend or
   reactivate it (`admin.yourdomain.com`).
 
-Each business sends confirmations and reminders from **its own** WhatsApp and SMS numbers. Everything
+Each business sends confirmations and reminders from **its own** WhatsApp and SMS numbers, and takes online deposits into **its own** Stripe account. Everything
 runs on Cloudflare.
 
 ## What is in here

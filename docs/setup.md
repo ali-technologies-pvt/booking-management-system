@@ -58,7 +58,22 @@ set in Settings) before the visit; after that the client is asked to call.
 For the links in messages, the notifications worker needs `CLIENT_PORTAL_URL`
 (`services/notifications/wrangler.jsonc`, `http://localhost:5173` locally).
 
-## 6. Super Admin Portal
+## 6. Online payments (Stripe, USA and UK)
+
+Each business connects its own Stripe account in the Business Portal under Settings, Online
+payments, so money goes straight to the business. Clients then see "Pay now by card" when they
+book. They pay on Stripe's own page; card details never reach this platform.
+
+- The amount is the service's deposit (set per service), or the full price when there is none.
+- The booking waits as "Awaiting payment" and is confirmed when Stripe tells us the payment went
+  through. An unpaid booking gives its time back after about 35 minutes.
+- Locally, Stripe cannot call `localhost`. Use the Stripe CLI to try it:
+  `stripe listen --forward-to localhost:8787/v1/webhooks/stripe/<business id>` and paste the
+  `whsec_` secret it prints, with a `sk_test_` key, into the Business Portal.
+- Refunds are made from the Stripe dashboard. Pakistan businesses show "Coming soon" until the
+  local gateway is added.
+
+## 7. Super Admin Portal
 
 Super admins are separate from business accounts and nobody can sign up as one. Create yours from
 the terminal (it asks for the password, so it never lands in your shell history):

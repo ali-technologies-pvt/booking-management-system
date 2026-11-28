@@ -5,6 +5,7 @@ import { serviceInputSchema } from './catalog';
 import { phoneSchema, slugSchema } from './common';
 import { smsConfigSchema } from './integrations';
 import { clientPortalUrl, manageBookingUrl } from './links';
+import { amountDueNow, stripeConfigSchema } from './payments';
 
 describe('appointment status rules', () => {
   it('ends every path in a final state, with no way back', () => {
@@ -97,5 +98,23 @@ describe('common formats', () => {
     expect(manageBookingUrl('https://yourdomain.com', 'glow', '01A', 'key')).toBe(
       'https://glow.yourdomain.com/bookings/01A/key',
     );
+  });
+
+  it('works out what a client pays now by card', () => {
+    const base = { priceMinor: 10_000 };
+    expect(amountDueNow({ ...base, depositType: 'none', depositValue: 0 })).toBe(10_000);
+    expect(amountDueNow({ ...base, depositType: 'fixed', depositValue: 2_500 })).toBe(2_500);
+    expect(amountDueNow({ ...base, depositType: 'percent', depositValue: 25 })).toBe(2_500);
+    expect(amountDueNow({ priceMinor: 999, depositType: 'percent', depositValue: 33 })).toBe(330);
+    expect(amountDueNow({ ...base, depositType: 'fixed', depositValue: 99_999 })).toBe(10_000);
+  });
+
+  it('only accepts Stripe keys that look like Stripe keys', () => {
+    const good = { secretKey: 'sk_test_abcdefghij1234', webhookSecret: 'whsec_abcdefghij1234' };
+    expect(stripeConfigSchema.safeParse(good).success).toBe(true);
+    expect(
+      stripeConfigSchema.safeParse({ ...good, secretKey: 'pk_test_abcdefghij1234' }).success,
+    ).toBe(false);
+    expect(stripeConfigSchema.safeParse({ ...good, webhookSecret: 'abc' }).success).toBe(false);
   });
 });

@@ -23,6 +23,8 @@ export interface Env {
   ALLOWED_ORIGINS: string;
   /** Root domain for tenant subdomains, e.g. example.com -> glow.example.com. */
   ROOT_DOMAIN: string;
+  /** Where Client Portals live, e.g. https://yourdomain.com. Used for payment return links. */
+  CLIENT_PORTAL_URL: string;
   APP_ENV: 'development' | 'test' | 'staging' | 'production';
 }
 

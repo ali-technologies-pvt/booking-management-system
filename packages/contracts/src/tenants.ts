@@ -45,6 +45,8 @@ export const publicTenantSchema = z.object({
   currency: currencySchema,
   timezone: timezoneSchema,
   branding: brandingSchema,
+  /** True when the business has connected a payment account, so clients can pay by card. */
+  onlinePayments: z.boolean().default(false),
 });
 export type PublicTenant = z.infer<typeof publicTenantSchema>;
 

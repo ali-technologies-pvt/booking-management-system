@@ -6,6 +6,7 @@ import { bookingLink } from '../../lib/config';
 import { BookingRulesCard } from './booking-rules-card';
 import { BrandingCard } from './branding-card';
 import { MessagingCard } from './messaging-card';
+import { PaymentsCard } from './payments-card';
 
 const ShareLinkCard = () => {
   const business = useBusiness();
@@ -59,6 +60,7 @@ export const SettingsPage = () => (
       <div className="flex flex-col gap-4">
         <ShareLinkCard />
         <MessagingCard />
+        <PaymentsCard />
       </div>
       <div className="flex flex-col gap-4">
         <BrandingCard />

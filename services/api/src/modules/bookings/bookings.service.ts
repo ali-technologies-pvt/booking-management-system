@@ -13,6 +13,7 @@ import { AppError, notFound } from '../../lib/errors';
 import { newId } from '../../lib/ids';
 import { findAppointment, findAppointmentByHold } from '../appointments/appointments.repository';
 import { findService } from '../catalog/catalog.repository';
+import { hasStripe } from '../payments/payments.repository';
 import { upsertClient } from '../clients/clients.repository';
 import { findStaff } from '../staff/staff.repository';
 import { findDefaultBranch } from '../tenants/tenants.repository';
@@ -106,6 +107,21 @@ export const confirmBooking = async (
     throw new AppError(
       'HOLD_NOT_FOUND',
       'This booking session has ended. Please pick the time again.',
+    );
+  }
+
+  // Card needs a connected payment account (and Stripe only serves USD and GBP).
+  // Bank transfer has no way to be confirmed yet, so it is not offered.
+  if (input.paymentMethod === 'bank_transfer') {
+    throw new AppError(
+      'VALIDATION_FAILED',
+      'Bank transfer is not available. Please pay by card or at the clinic.',
+    );
+  }
+  if (input.paymentMethod === 'card' && !(await hasStripe(db, tenant.id))) {
+    throw new AppError(
+      'VALIDATION_FAILED',
+      'Online payment is not available. Please pay at the clinic.',
     );
   }
 

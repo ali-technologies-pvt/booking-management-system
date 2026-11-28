@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
-import type { Hold, Slot } from '@platform/contracts';
+import { amountDueNow, type Hold, type Slot } from '@platform/contracts';
 import { ApiRequestError, formatMoney, todayIn, type BookingConfirmation } from '@platform/sdk';
 import { EmptyState, Notice, Skeleton } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
 import { formatDuration } from '../catalog/home-page';
-import { saveBooking } from '../../lib/saved-bookings';
+import { manageLink, saveBooking } from '../../lib/saved-bookings';
 import { Confirmation } from './confirmation';
 import { DetailsForm, type DetailsValues } from './details-form';
 import { ANYONE, DateStrip, SlotGrid, StaffPicker } from './slot-picker';
@@ -27,6 +27,7 @@ export const BookingPage = () => {
   const { serviceId = '' } = useParams();
   const { api, tenant } = useTenant();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   useLiveSlots();
 
   const services = useQuery({ queryKey: ['services'], queryFn: api.services });
@@ -58,10 +59,22 @@ export const BookingPage = () => {
           marketingConsent: values.marketingConsent,
         },
         notes: values.notes.trim() || null,
-        paymentMethod: 'pay_at_clinic',
+        paymentMethod: values.paymentMethod,
       }),
-    onSuccess: (booking) => {
+    onSuccess: async (booking) => {
       saveBooking(tenant.slug, { id: booking.id, key: booking.linkKey });
+      if (booking.payment) {
+        // Card booking: go straight to the secure payment page. If it cannot open, the manage
+        // page has a "Pay now" button, so the client is never stuck.
+        try {
+          const { url } = await api.payBooking(booking.id, booking.linkKey);
+          window.location.assign(url);
+          return;
+        } catch {
+          void navigate(manageLink(booking), { replace: true });
+          return;
+        }
+      }
       setStep({ name: 'done', booking });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
@@ -90,6 +103,7 @@ export const BookingPage = () => {
         hold={step.hold}
         serviceName={service.name}
         staffName={staffName(step.hold.staffId)}
+        dueNowMinor={amountDueNow(service)}
         submitting={book.isPending}
         error={book.error}
         onBack={() => {

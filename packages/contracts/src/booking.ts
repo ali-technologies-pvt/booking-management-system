@@ -164,6 +164,8 @@ export const clientBookingSchema = appointmentSchema
   .extend({
     /** Private key for the manage link; keep it like a password. */
     linkKey: bookingLinkKeySchema,
+    /** Set for card bookings: what is due now and whether it has been paid. Null otherwise. */
+    payment: z.object({ dueMinor: z.number().int(), paid: z.boolean() }).nullable(),
     /** Whether the client can still cancel or move it themselves. */
     canChange: z.boolean(),
     /** Last moment the client can cancel or move it, from the business's cancellation window. */

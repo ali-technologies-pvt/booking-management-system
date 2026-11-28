@@ -8,3 +8,4 @@ export * from './booking';
 export * from './integrations';
 export * from './platform';
 export * from './links';
+export * from './payments';

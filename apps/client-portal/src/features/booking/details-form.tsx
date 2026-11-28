@@ -1,6 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { Hold } from '@platform/contracts';
-import { ApiRequestError, dialCode, formatDay, formatTime, toE164 } from '@platform/sdk';
+import type { Hold, PaymentMethod } from '@platform/contracts';
+import {
+  ApiRequestError,
+  dialCode,
+  formatDay,
+  formatMoney,
+  formatTime,
+  toE164,
+} from '@platform/sdk';
 import { Button, Card, Field, Input, Notice, Textarea } from '@platform/ui';
 import { ArrowLeft, Timer } from 'lucide-react';
 import { useTenant } from '../../app/tenant-context';
@@ -11,6 +18,7 @@ export interface DetailsValues {
   phone: string;
   notes: string;
   marketingConsent: boolean;
+  paymentMethod: Extract<PaymentMethod, 'pay_at_clinic' | 'card'>;
 }
 
 /** Counts down the 10-minute hold so the client knows how long the slot is kept. */
@@ -28,6 +36,7 @@ export const DetailsForm = ({
   hold,
   serviceName,
   staffName,
+  dueNowMinor,
   submitting,
   error,
   onBack,
@@ -36,6 +45,8 @@ export const DetailsForm = ({
   hold: Hold;
   serviceName: string;
   staffName: string;
+  /** What paying by card costs now (the deposit, or the full price). */
+  dueNowMinor: number;
   submitting: boolean;
   error: unknown;
   onBack: () => void;
@@ -49,6 +60,7 @@ export const DetailsForm = ({
     phone: '',
     notes: '',
     marketingConsent: false,
+    paymentMethod: 'pay_at_clinic',
   });
   const apiError = error instanceof ApiRequestError ? error : null;
   const set = <K extends keyof DetailsValues>(key: K, value: DetailsValues[K]) =>
@@ -156,12 +168,51 @@ export const DetailsForm = ({
         Send me offers and news from {tenant.name}. You can stop these at any time.
       </label>
 
+      {tenant.onlinePayments ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-medium text-ink">How would you like to pay?</legend>
+          {(
+            [
+              [
+                'card',
+                `Pay ${formatMoney(dueNowMinor, tenant.currency)} now by card`,
+                'Secure payment page. Your booking is confirmed as soon as it goes through.',
+              ],
+              ['pay_at_clinic', 'Pay at the clinic', 'No card needed today.'],
+            ] as const
+          ).map(([method, title, hint]) => (
+            <label
+              key={method}
+              className={`flex cursor-pointer items-start gap-3 rounded-2xl p-4 ring-1 transition ${
+                values.paymentMethod === method
+                  ? 'bg-brand-soft ring-brand'
+                  : 'bg-surface ring-line'
+              }`}
+            >
+              <input
+                type="radio"
+                name="paymentMethod"
+                className="mt-1 size-4 accent-[var(--brand)]"
+                checked={values.paymentMethod === method}
+                onChange={() => set('paymentMethod', method)}
+              />
+              <span>
+                <span className="block font-semibold text-ink">{title}</span>
+                <span className="block text-sm text-ink-muted">{hint}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+
       <Button type="submit" size="lg" loading={submitting} disabled={countdown.seconds === 0}>
-        Confirm booking
+        {values.paymentMethod === 'card' ? 'Continue to payment' : 'Confirm booking'}
       </Button>
-      <p className="text-center text-xs text-ink-faint">
-        You pay at the clinic. No card needed today.
-      </p>
+      {tenant.onlinePayments ? null : (
+        <p className="text-center text-xs text-ink-faint">
+          You pay at the clinic. No card needed today.
+        </p>
+      )}
     </form>
   );
 };

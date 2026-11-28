@@ -3,10 +3,13 @@ import { and, eq } from 'drizzle-orm';
 import {
   integrationKindSchema,
   smsConfigSchema,
+  stripeConfigSchema,
+  stripeCurrencies,
   whatsappConfigSchema,
   type IntegrationKind,
   type IntegrationStatus,
   type SmsConfig,
+  type StripeConfig,
   type WhatsappConfig,
 } from '@platform/contracts';
 import { tenantIntegrations } from '@platform/db';
@@ -14,15 +17,27 @@ import { decryptJson, encryptJson, maskSecret } from '@platform/secrets';
 import type { AppEnv } from '../../env';
 import { requireAuth, requirePermission } from '../../middleware/auth';
 import { newId } from '../../lib/ids';
+import { AppError } from '../../lib/errors';
 import { parse, readJson } from '../../lib/validate';
 
-const configSchemas = { whatsapp: whatsappConfigSchema, sms: smsConfigSchema } as const;
+const configSchemas = {
+  whatsapp: whatsappConfigSchema,
+  sms: smsConfigSchema,
+  stripe: stripeConfigSchema,
+} as const;
 
 /** A short, safe description of a saved connection for the settings screen. */
-const summarise = (kind: IntegrationKind, config: WhatsappConfig | SmsConfig): string =>
-  kind === 'sms'
-    ? `Twilio, sender ${(config as SmsConfig).from}`
-    : `Number ID ${(config as WhatsappConfig).phoneNumberId}, token ${maskSecret((config as WhatsappConfig).accessToken)}`;
+const summarise = (
+  kind: IntegrationKind,
+  config: WhatsappConfig | SmsConfig | StripeConfig,
+): string => {
+  if (kind === 'sms') return `Twilio, sender ${(config as SmsConfig).from}`;
+  if (kind === 'stripe') {
+    const key = (config as StripeConfig).secretKey;
+    return `${key.includes('_test_') ? 'Test mode' : 'Live'}, key ${maskSecret(key)}`;
+  }
+  return `Number ID ${(config as WhatsappConfig).phoneNumberId}, token ${maskSecret((config as WhatsappConfig).accessToken)}`;
+};
 
 /**
  * The owner connects the business's own WhatsApp and SMS accounts here. Credentials are
@@ -41,7 +56,7 @@ export const integrationRoutes = new Hono<AppEnv>()
       integrationKindSchema.options.map(async (kind) => {
         const row = rows.find((r) => r.kind === kind);
         if (!row) return { kind, connected: false, status: null, summary: null };
-        const config = await decryptJson<WhatsappConfig | SmsConfig>(
+        const config = await decryptJson<WhatsappConfig | SmsConfig | StripeConfig>(
           row.configEncrypted,
           c.env.ENCRYPTION_KEY,
         );
@@ -53,6 +68,12 @@ export const integrationRoutes = new Hono<AppEnv>()
   .put('/:kind', async (c) => {
     const kind = parse(integrationKindSchema, c.req.param('kind'));
     const config = parse(configSchemas[kind], await readJson(c.req.raw));
+    if (kind === 'stripe' && !stripeCurrencies.includes(c.var.tenant.currency)) {
+      throw new AppError(
+        'VALIDATION_FAILED',
+        'Stripe is for US and UK businesses. Pakistan will use a local payment gateway.',
+      );
+    }
     const configEncrypted = await encryptJson(config, c.env.ENCRYPTION_KEY);
     const tenantId = c.var.auth.tenantId;
 

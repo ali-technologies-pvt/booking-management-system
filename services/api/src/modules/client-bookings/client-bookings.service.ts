@@ -1,4 +1,5 @@
 import {
+  amountDueNow,
   clientChangeableStatuses,
   type Appointment,
   type ClientBooking,
@@ -8,6 +9,8 @@ import { signBookingLink, verifyBookingLink } from '@platform/secrets';
 import type { Env, TenantContext } from '../../env';
 import { AppError, notFound } from '../../lib/errors';
 import { findAppointment } from '../appointments/appointments.repository';
+import { findService } from '../catalog/catalog.repository';
+import { paymentsForAppointment } from '../payments/payments.repository';
 import { updateAppointmentStatus } from '../appointments/appointments.service';
 import { loadServiceAndStaff } from '../bookings/bookings.service';
 import { buildSlotRequest, calendarFor } from '../bookings/calendar';
@@ -21,6 +24,7 @@ const HOUR_MS = 3_600_000;
  * window closes. After that they have to call the business.
  */
 export const toClientBooking = async (
+  db: Database,
   env: Env,
   tenant: TenantContext,
   appointment: Appointment,
@@ -29,6 +33,17 @@ export const toClientBooking = async (
   const startsAt = Date.parse(appointment.startsAt);
   const changeableUntil = startsAt - tenant.settings.cancellationHours * HOUR_MS;
   const { id, status, endsAt, service, staff, priceMinor, currency, paymentMethod } = appointment;
+  let payment: ClientBooking['payment'] = null;
+  if (paymentMethod === 'card') {
+    const [full, attempts] = await Promise.all([
+      findService(db, tenant.id, service.id),
+      paymentsForAppointment(db, tenant.id, id),
+    ]);
+    payment = {
+      dueMinor: full ? amountDueNow(full) : priceMinor,
+      paid: attempts.some((p) => p.status === 'paid'),
+    };
+  }
   return {
     id,
     status,
@@ -40,6 +55,7 @@ export const toClientBooking = async (
     currency,
     paymentMethod,
     linkKey: await signBookingLink(id, env.ENCRYPTION_KEY),
+    payment,
     canChange: clientChangeableStatuses.includes(status) && nowMs < changeableUntil,
     changeableUntil: new Date(changeableUntil).toISOString(),
   };
@@ -59,8 +75,13 @@ export const openBookingLink = async (
   return appointment;
 };
 
-const assertChangeable = async (env: Env, tenant: TenantContext, appointment: Appointment) => {
-  const view = await toClientBooking(env, tenant, appointment);
+const assertChangeable = async (
+  db: Database,
+  env: Env,
+  tenant: TenantContext,
+  appointment: Appointment,
+) => {
+  const view = await toClientBooking(db, env, tenant, appointment);
   if (view.canChange) return;
   if (!clientChangeableStatuses.includes(appointment.status)) {
     throw new AppError(
@@ -80,7 +101,7 @@ export const cancelByClient = async (
   tenant: TenantContext,
   appointment: Appointment,
 ): Promise<Appointment> => {
-  await assertChangeable(env, tenant, appointment);
+  await assertChangeable(db, env, tenant, appointment);
   return updateAppointmentStatus(db, env, tenant.id, null, appointment.id, 'cancelled');
 };
 
@@ -92,7 +113,7 @@ export const rescheduleByClient = async (
   appointment: Appointment,
   startsAt: string,
 ): Promise<Appointment> => {
-  await assertChangeable(env, tenant, appointment);
+  await assertChangeable(db, env, tenant, appointment);
   const { service, staff } = await loadServiceAndStaff(
     db,
     tenant.id,

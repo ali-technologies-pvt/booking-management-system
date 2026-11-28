@@ -42,6 +42,8 @@ your password manager.
   and `ALLOWED_ORIGINS` to `https://app.yourdomain.com,https://admin.yourdomain.com`. Subdomains of
   `ROOT_DOMAIN` are allowed automatically, which covers every Client Portal. Link names such as
   `admin`, `app` and `api` are reserved, so no business can take them.
+- `services/api/wrangler.jsonc`: also set `CLIENT_PORTAL_URL` to `https://yourdomain.com` (used for the
+  return links after paying).
 - `services/notifications/wrangler.jsonc`: set `EMAIL_FROM` to a sender verified in Resend, and
   `CLIENT_PORTAL_URL` to `https://yourdomain.com` (each business's link is `<slug>.yourdomain.com`).
   Without it, messages go out without the "manage booking" link.
@@ -81,3 +83,12 @@ Businesses connect these themselves in Settings. For WhatsApp they need a Meta W
 account with three approved templates (`appointment_confirmation`, `appointment_reminder`,
 `appointment_cancelled`), each taking five values: client, service, staff member, date and time,
 business name. For SMS they need a Twilio account and a sender number or approved sender name.
+
+## Online payments (Stripe)
+
+Nothing to configure for the platform itself. Each business adds its own Stripe keys and webhook
+in the Business Portal (Settings, Online payments); the screen shows the exact webhook address,
+`https://api.yourdomain.com/v1/webhooks/stripe/<business id>`, and the two events to send
+(`checkout.session.completed`, `checkout.session.expired`). Run `pnpm db:migrate:remote` first: the
+payments table is a migration. Start every business on a Stripe test key and make one test booking
+(card `4242 4242 4242 4242`) before switching to the live key.
