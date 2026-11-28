@@ -42,4 +42,12 @@ describe('messages', () => {
     expect(text).toContain('Dr. Sara');
     expect(text).toContain('Glow Aesthetics');
   });
+
+  it('adds the private manage link when there is one', () => {
+    const manageUrl = 'https://glow.yourdomain.com/bookings/01A/key';
+    expect(textMessage('confirmation', { ...base, manageUrl })).toContain(manageUrl);
+    expect(textMessage('reminder_24h', { ...base, manageUrl })).toContain(manageUrl);
+    expect(textMessage('reminder_24h', base)).toContain('reply to this message');
+    expect(textMessage('cancellation', { ...base, manageUrl })).not.toContain(manageUrl);
+  });
 });

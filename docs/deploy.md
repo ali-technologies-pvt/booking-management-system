@@ -33,7 +33,7 @@ npx wrangler secret put ENCRYPTION_KEY      # the SAME value as the API
 npx wrangler secret put RESEND_API_KEY      # for email; optional
 ```
 
-Losing `ENCRYPTION_KEY` means every business has to reconnect WhatsApp and SMS, so keep a copy in
+Losing `ENCRYPTION_KEY` means every business has to reconnect WhatsApp and SMS, and every "manage booking" link already sent stops working, so keep a copy in
 your password manager.
 
 ## 3. Settings to change
@@ -42,7 +42,9 @@ your password manager.
   and `ALLOWED_ORIGINS` to `https://app.yourdomain.com,https://admin.yourdomain.com`. Subdomains of
   `ROOT_DOMAIN` are allowed automatically, which covers every Client Portal. Link names such as
   `admin`, `app` and `api` are reserved, so no business can take them.
-- `services/notifications/wrangler.jsonc`: set `EMAIL_FROM` to a sender verified in Resend.
+- `services/notifications/wrangler.jsonc`: set `EMAIL_FROM` to a sender verified in Resend, and
+  `CLIENT_PORTAL_URL` to `https://yourdomain.com` (each business's link is `<slug>.yourdomain.com`).
+  Without it, messages go out without the "manage booking" link.
 - `apps/client-portal/.env.production`: `VITE_API_URL=https://api.yourdomain.com`,
   `VITE_ROOT_DOMAIN=yourdomain.com`.
 - `apps/business-portal/.env.production`: `VITE_API_URL=https://api.yourdomain.com`,

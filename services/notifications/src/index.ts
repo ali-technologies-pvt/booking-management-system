@@ -10,6 +10,8 @@ export interface Env {
   /** Optional: without it, email is skipped and only WhatsApp/SMS go out. */
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
+  /** Where Client Portals live, e.g. https://yourdomain.com. Used for "manage booking" links. */
+  CLIENT_PORTAL_URL?: string;
 }
 
 export default {
@@ -29,7 +31,12 @@ export default {
         continue;
       }
       try {
-        await dispatch(parsed.data, { db, encryptionKey: env.ENCRYPTION_KEY, email });
+        await dispatch(parsed.data, {
+          db,
+          encryptionKey: env.ENCRYPTION_KEY,
+          email,
+          clientPortalUrl: env.CLIENT_PORTAL_URL,
+        });
         message.ack();
       } catch (error) {
         const delaySeconds = Math.min(60 * 2 ** message.attempts, 3600);

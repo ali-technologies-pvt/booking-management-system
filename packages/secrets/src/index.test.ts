@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { decryptJson, decryptSecret, encryptJson, encryptSecret, maskSecret } from './index';
+import {
+  decryptJson,
+  decryptSecret,
+  encryptJson,
+  encryptSecret,
+  maskSecret,
+  signBookingLink,
+  verifyBookingLink,
+} from './index';
 
 const key = btoa(String.fromCharCode(...new Uint8Array(32).fill(7)));
 const otherKey = btoa(String.fromCharCode(...new Uint8Array(32).fill(9)));
@@ -35,5 +43,16 @@ describe('secrets', () => {
   it('masks secrets', () => {
     expect(maskSecret('abcdef123456')).toBe('••••••3456');
     expect(maskSecret('abc')).toBe('••••');
+  });
+
+  it('signs booking links that only open their own booking', async () => {
+    const link = await signBookingLink('01APPOINTMENT', key);
+    expect(link).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(await verifyBookingLink('01APPOINTMENT', link, key)).toBe(true);
+    expect(await verifyBookingLink('01OTHER', link, key)).toBe(false);
+    const tampered = (link.startsWith('A') ? 'B' : 'A') + link.slice(1);
+    expect(await verifyBookingLink('01APPOINTMENT', tampered, key)).toBe(false);
+    expect(await verifyBookingLink('01APPOINTMENT', 'short', key)).toBe(false);
+    expect(await verifyBookingLink('01APPOINTMENT', link, otherKey)).toBe(false);
   });
 });

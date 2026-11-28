@@ -38,7 +38,7 @@ export const appointmentRoutes = new Hono<AppEnv>()
       c.var.db,
       c.env,
       c.var.auth.tenantId,
-      c.var.auth,
+      c.var.auth.userId,
       c.req.param('id'),
       status,
     );

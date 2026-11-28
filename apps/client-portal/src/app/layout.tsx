@@ -1,4 +1,5 @@
-import { Link, Outlet } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
+import { CalendarDays } from 'lucide-react';
 import { ThemeToggle } from '@platform/ui';
 import { useTenant } from './tenant-context';
 
@@ -9,7 +10,7 @@ export const Layout = () => {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-10 border-b border-line/60 bg-canvas/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
-          <Link to="/" className="flex items-center gap-3">
+          <Link to="/" className="flex min-w-0 items-center gap-3">
             {tenant.branding.logoUrl ? (
               <img
                 src={tenant.branding.logoUrl}
@@ -21,12 +22,25 @@ export const Layout = () => {
                 {tenant.name.charAt(0)}
               </span>
             )}
-            <span className="flex flex-col leading-tight">
-              <span className="font-semibold text-ink">{tenant.name}</span>
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="truncate font-semibold text-ink">{tenant.name}</span>
               <span className="text-xs text-ink-faint">Client Portal</span>
             </span>
           </Link>
-          <ThemeToggle className="ml-auto" />
+          <NavLink
+            to="/bookings"
+            className={({ isActive }) =>
+              `ml-auto flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-medium transition ${
+                isActive
+                  ? 'bg-brand-soft text-brand-ink'
+                  : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+              }`
+            }
+          >
+            <CalendarDays className="size-4" />
+            <span>My bookings</span>
+          </NavLink>
+          <ThemeToggle />
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-4 pb-24 pt-6">
