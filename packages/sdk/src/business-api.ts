@@ -14,6 +14,8 @@ import type {
   Session,
   SignupInput,
   Promotion,
+  PushConfig,
+  PushSubscriptionInput,
   PromotionInput,
   SmsConfig,
   StripeConfig,
@@ -59,6 +61,12 @@ export const createBusinessApi = (options: ClientOptions) => {
       http.put<IntegrationStatus>('/v1/settings/integrations/stripe', config),
     disconnect: (kind: IntegrationKind) =>
       http.delete<undefined>(`/v1/settings/integrations/${kind}`),
+
+    pushConfig: () => http.get<PushConfig>('/v1/push/config'),
+    pushSubscribe: (input: PushSubscriptionInput) =>
+      http.post<undefined>('/v1/push/subscribe', input),
+    pushUnsubscribe: (endpoint: string) =>
+      http.post<undefined>('/v1/push/unsubscribe', { endpoint }),
 
     promotions: () => http.get<Promotion[]>('/v1/promotions'),
     createPromotion: (input: PromotionInput) => http.post<Promotion>('/v1/promotions', input),

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Clock, Pencil, Plus, Scissors } from 'lucide-react';
 import type { Service } from '@platform/contracts';
 import { formatMoney } from '@platform/sdk';
@@ -40,9 +40,14 @@ export const ServicesPage = () => {
         title="Services"
         subtitle="What clients can book, how long it takes and what it costs."
         actions={
-          <Button icon={<Plus className="size-4" />} onClick={() => setEditing({ mode: 'new' })}>
-            Add service
-          </Button>
+          <div className="flex items-center gap-2">
+            <Link to="/promotions" className="text-sm font-medium text-brand-ink lg:hidden">
+              Promo codes
+            </Link>
+            <Button icon={<Plus className="size-4" />} onClick={() => setEditing({ mode: 'new' })}>
+              Add service
+            </Button>
+          </div>
         }
       />
 

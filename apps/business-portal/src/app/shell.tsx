@@ -4,6 +4,7 @@ import { NavLink, Outlet } from 'react-router';
 import { CalendarDays, LogOut, Scissors, Settings, Sun, Tag, Users, UserRound } from 'lucide-react';
 import { can } from '@platform/contracts';
 import { Avatar, Skeleton, ThemeToggle } from '@platform/ui';
+import { NotificationsToggle } from '../features/notifications/notifications-toggle';
 import { useBusiness } from './business';
 import { useSignedIn } from './session';
 
@@ -93,6 +94,7 @@ export const Shell = () => {
             <p className="truncate text-sm font-semibold text-ink">{session.user.name}</p>
             <p className="text-xs capitalize text-ink-faint">{session.user.role}</p>
           </div>
+          <NotificationsToggle />
           <ThemeToggle />
           <button
             onClick={signOut}
@@ -113,6 +115,7 @@ export const Shell = () => {
           <p className="truncate text-sm font-semibold text-ink">{business.name}</p>
           <p className="text-[11px] text-ink-faint">Business Portal</p>
         </div>
+        <NotificationsToggle />
         <ThemeToggle />
         <button
           onClick={signOut}
@@ -132,21 +135,23 @@ export const Shell = () => {
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line/70 bg-surface/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        {items.map(({ to, label, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              clsx(
-                'flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium',
-                isActive ? 'text-brand-ink' : 'text-ink-faint',
-              )
-            }
-          >
-            <Icon className="size-5" /> {label}
-          </NavLink>
-        ))}
+        {items
+          .filter((item) => item.to !== '/promotions')
+          .map(({ to, label, icon: Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                clsx(
+                  'flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium',
+                  isActive ? 'text-brand-ink' : 'text-ink-faint',
+                )
+              }
+            >
+              <Icon className="size-5" /> {label}
+            </NavLink>
+          ))}
       </nav>
     </div>
   );

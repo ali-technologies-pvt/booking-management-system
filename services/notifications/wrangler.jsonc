@@ -28,6 +28,9 @@
   "triggers": { "crons": ["*/15 * * * *"] },
   "vars": {
     "EMAIL_FROM": "Bookings <bookings@example.com>",
+    // Notification keys: `pnpm --filter @platform/api vapid:generate`. The private key is a secret.
+    "VAPID_PUBLIC_KEY": "",
+    "VAPID_SUBJECT": "mailto:support@example.com",
     // Where Client Portals live; each business is <slug>.<this host> (localhost uses ?tenant=).
     "CLIENT_PORTAL_URL": "http://localhost:5173",
   },
