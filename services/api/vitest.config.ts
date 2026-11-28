@@ -15,6 +15,8 @@ export default defineConfig(async () => {
           bindings: {
             APP_ENV: 'test',
             JWT_SECRET: 'test-secret-that-is-long-enough-for-hs256',
+            // 32 bytes of 0x07, base64. Test-only.
+            ENCRYPTION_KEY: 'BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=',
             TEST_MIGRATIONS: migrations,
           },
         },

@@ -234,6 +234,8 @@ export const appointments = sqliteTable(
     index('appointments_staff_time_idx').on(t.tenantId, t.staffId, t.startsAt),
     index('appointments_tenant_time_idx').on(t.tenantId, t.startsAt),
     index('appointments_client_idx').on(t.tenantId, t.clientId),
+    // Used by the reminder cron, which scans upcoming confirmed bookings across tenants.
+    index('appointments_status_time_idx').on(t.status, t.startsAt),
   ],
 );
 

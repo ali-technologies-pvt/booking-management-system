@@ -1,5 +1,12 @@
 import type { CalendarDO, TenantEventsDO } from '@platform/realtime';
-import type { Branding, Country, Currency, Role, TenantSettings } from '@platform/contracts';
+import type {
+  Branding,
+  Country,
+  Currency,
+  NotificationJob,
+  Role,
+  TenantSettings,
+} from '@platform/contracts';
 import type { Database } from '@platform/db';
 
 /** Cloudflare bindings available to the API worker (see wrangler.jsonc). */
@@ -10,18 +17,13 @@ export interface Env {
   NOTIFICATIONS: Queue<NotificationJob>;
   /** Secret used to sign access tokens. Set with `wrangler secret put JWT_SECRET`. */
   JWT_SECRET: string;
+  /** 32 random bytes (base64) used to encrypt tenant credentials. `openssl rand -base64 32`. */
+  ENCRYPTION_KEY: string;
   /** Comma-separated list of browser origins allowed to call the API. */
   ALLOWED_ORIGINS: string;
   /** Root domain for tenant subdomains, e.g. example.com -> glow.example.com. */
   ROOT_DOMAIN: string;
   APP_ENV: 'development' | 'test' | 'staging' | 'production';
-}
-
-/** Messages the API puts on the notifications queue. */
-export interface NotificationJob {
-  type: 'appointment.confirmed' | 'appointment.cancelled';
-  tenantId: string;
-  appointmentId: string;
 }
 
 export interface AuthContext {

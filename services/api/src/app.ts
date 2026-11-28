@@ -9,6 +9,7 @@ import { authRoutes } from './modules/auth/auth.routes';
 import { bookingRoutes } from './modules/bookings/bookings.routes';
 import { catalogRoutes } from './modules/catalog/catalog.routes';
 import { clientRoutes } from './modules/clients/clients.routes';
+import { integrationRoutes } from './modules/integrations/integrations.routes';
 import { realtimeRoutes } from './modules/realtime/realtime.routes';
 import { staffRoutes } from './modules/staff/staff.routes';
 import { tenantRoutes } from './modules/tenants/tenants.routes';
@@ -31,6 +32,7 @@ export const createApp = () => {
     .route('/', bookingRoutes)
     .route('/appointments', appointmentRoutes)
     .route('/clients', clientRoutes)
+    .route('/settings/integrations', integrationRoutes)
     .route('/', realtimeRoutes);
 
   const app = new Hono<AppEnv>();

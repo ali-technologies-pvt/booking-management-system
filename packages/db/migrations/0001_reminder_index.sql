@@ -1,0 +1,1 @@
+CREATE INDEX `appointments_status_time_idx` ON `appointments` (`status`,`starts_at`);

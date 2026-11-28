@@ -1,0 +1,47 @@
+import { notificationJobSchema, type NotificationJob } from '@platform/contracts';
+import { createDb } from '@platform/db';
+import { dispatch, RetryLater } from './dispatch';
+import { dueReminders } from './reminders';
+
+export interface Env {
+  DB: D1Database;
+  NOTIFICATIONS: Queue<NotificationJob>;
+  ENCRYPTION_KEY: string;
+  /** Optional: without it, email is skipped and only WhatsApp/SMS go out. */
+  RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
+}
+
+export default {
+  /** Sends the messages for each queued job. Temporary failures retry with a growing delay. */
+  async queue(batch: MessageBatch<unknown>, env: Env): Promise<void> {
+    const db = createDb(env.DB);
+    const email =
+      env.RESEND_API_KEY && env.EMAIL_FROM
+        ? { apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM }
+        : null;
+
+    for (const message of batch.messages) {
+      const parsed = notificationJobSchema.safeParse(message.body);
+      if (!parsed.success) {
+        console.error('dropping malformed notification job', JSON.stringify(message.body));
+        message.ack();
+        continue;
+      }
+      try {
+        await dispatch(parsed.data, { db, encryptionKey: env.ENCRYPTION_KEY, email });
+        message.ack();
+      } catch (error) {
+        const delaySeconds = Math.min(60 * 2 ** message.attempts, 3600);
+        if (!(error instanceof RetryLater)) console.error('notification failed', String(error));
+        message.retry({ delaySeconds });
+      }
+    }
+  },
+
+  /** Every 15 minutes: queue the 24-hour and 2-hour reminders that are now due. */
+  async scheduled(controller: ScheduledController, env: Env): Promise<void> {
+    const jobs = await dueReminders(createDb(env.DB), controller.scheduledTime);
+    if (jobs.length > 0) await env.NOTIFICATIONS.sendBatch(jobs.map((body) => ({ body })));
+  },
+} satisfies ExportedHandler<Env>;

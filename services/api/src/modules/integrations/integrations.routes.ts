@@ -1,0 +1,87 @@
+import { Hono } from 'hono';
+import { and, eq } from 'drizzle-orm';
+import {
+  integrationKindSchema,
+  smsConfigSchema,
+  whatsappConfigSchema,
+  type IntegrationKind,
+  type IntegrationStatus,
+  type SmsConfig,
+  type WhatsappConfig,
+} from '@platform/contracts';
+import { tenantIntegrations } from '@platform/db';
+import { decryptJson, encryptJson, maskSecret } from '@platform/secrets';
+import type { AppEnv } from '../../env';
+import { requireAuth, requirePermission } from '../../middleware/auth';
+import { newId } from '../../lib/ids';
+import { parse, readJson } from '../../lib/validate';
+
+const configSchemas = { whatsapp: whatsappConfigSchema, sms: smsConfigSchema } as const;
+
+/** A short, safe description of a saved connection for the settings screen. */
+const summarise = (kind: IntegrationKind, config: WhatsappConfig | SmsConfig): string =>
+  kind === 'sms'
+    ? `Twilio, sender ${(config as SmsConfig).from}`
+    : `Number ID ${(config as WhatsappConfig).phoneNumberId}, token ${maskSecret((config as WhatsappConfig).accessToken)}`;
+
+/**
+ * The owner connects the business's own WhatsApp and SMS accounts here. Credentials are
+ * encrypted before they reach the database and are never sent back to the browser.
+ */
+export const integrationRoutes = new Hono<AppEnv>()
+  .use('*', requireAuth, requirePermission('manageSettings'))
+  .get('/', async (c) => {
+    const rows = await c.var.db
+      .select()
+      .from(tenantIntegrations)
+      .where(eq(tenantIntegrations.tenantId, c.var.auth.tenantId))
+      .all();
+
+    const statuses: IntegrationStatus[] = await Promise.all(
+      integrationKindSchema.options.map(async (kind) => {
+        const row = rows.find((r) => r.kind === kind);
+        if (!row) return { kind, connected: false, status: null, summary: null };
+        const config = await decryptJson<WhatsappConfig | SmsConfig>(
+          row.configEncrypted,
+          c.env.ENCRYPTION_KEY,
+        );
+        return { kind, connected: true, status: row.status, summary: summarise(kind, config) };
+      }),
+    );
+    return c.json({ data: statuses });
+  })
+  .put('/:kind', async (c) => {
+    const kind = parse(integrationKindSchema, c.req.param('kind'));
+    const config = parse(configSchemas[kind], await readJson(c.req.raw));
+    const configEncrypted = await encryptJson(config, c.env.ENCRYPTION_KEY);
+    const tenantId = c.var.auth.tenantId;
+
+    // Saved as active; the first failed send marks it "failed" so the owner sees it in settings.
+    await c.var.db
+      .insert(tenantIntegrations)
+      .values({ id: newId(), tenantId, kind, configEncrypted, status: 'active' })
+      .onConflictDoUpdate({
+        target: [tenantIntegrations.tenantId, tenantIntegrations.kind],
+        set: { configEncrypted, status: 'active', updatedAt: Date.now() },
+      });
+
+    const status: IntegrationStatus = {
+      kind,
+      connected: true,
+      status: 'active',
+      summary: summarise(kind, config),
+    };
+    return c.json({ data: status });
+  })
+  .delete('/:kind', async (c) => {
+    const kind = parse(integrationKindSchema, c.req.param('kind'));
+    await c.var.db
+      .delete(tenantIntegrations)
+      .where(
+        and(
+          eq(tenantIntegrations.tenantId, c.var.auth.tenantId),
+          eq(tenantIntegrations.kind, kind),
+        ),
+      );
+    return c.body(null, 204);
+  });

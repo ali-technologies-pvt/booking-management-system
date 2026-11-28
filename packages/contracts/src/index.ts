@@ -5,3 +5,4 @@ export * from './auth';
 export * from './catalog';
 export * from './staff';
 export * from './booking';
+export * from './integrations';
