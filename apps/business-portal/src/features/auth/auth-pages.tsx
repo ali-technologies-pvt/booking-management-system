@@ -3,8 +3,8 @@ import { useMutation } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate } from 'react-router';
 import type { Country } from '@platform/contracts';
 import { ApiRequestError } from '@platform/sdk';
-import { CalendarCheck2, Check } from 'lucide-react';
-import { Button, Card, Field, Input, Notice, Select, ThemeToggle } from '@platform/ui';
+import { Check } from 'lucide-react';
+import { BrandMark, Button, Field, Input, Notice, Select, ThemeToggle } from '@platform/ui';
 import { useSession } from '../../app/session';
 
 const highlights = [
@@ -12,6 +12,37 @@ const highlights = [
   'Bookings appear the moment clients make them',
   'Reminders from your own WhatsApp and SMS numbers',
 ];
+
+/** A small, made-up day sheet: what the portal looks like once bookings come in. */
+const preview = [
+  {
+    name: 'Dr. Hart',
+    blocks: [
+      [0, 14, 'bg-white/25'],
+      [18, 16, 'bg-sky text-navy'],
+      [40, 22, 'bg-blue'],
+      [70, 14, 'bg-blue'],
+    ],
+  },
+  {
+    name: 'Priya',
+    blocks: [
+      [6, 20, 'bg-white/25'],
+      [30, 12, 'bg-blue'],
+      [52, 26, 'bg-blue'],
+      [84, 12, 'bg-blue'],
+    ],
+  },
+  {
+    name: 'Jordan',
+    blocks: [
+      [10, 16, 'bg-sky text-navy'],
+      [34, 18, 'bg-blue'],
+      [62, 10, 'bg-blue'],
+      [76, 18, 'bg-blue'],
+    ],
+  },
+] as const;
 
 /** Sign-in and sign-up share this frame: the portal's story on the left, the form on the right. */
 const AuthFrame = ({
@@ -23,22 +54,42 @@ const AuthFrame = ({
   subtitle: string;
   children: ReactNode;
 }) => (
-  <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-    <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-navy p-12 text-white lg:flex">
-      <div
-        aria-hidden
-        className="absolute -right-24 -top-24 size-80 rounded-full bg-sky opacity-20 blur-3xl"
-      />
-      <div className="relative flex items-center gap-3">
-        <span className="grid size-11 place-items-center rounded-2xl bg-gradient-brand shadow-lift">
-          <CalendarCheck2 className="size-5" />
-        </span>
-        <span className="text-lg font-semibold">Business Portal</span>
+  <div className="grid min-h-dvh bg-surface lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+    <aside className="relative hidden flex-col justify-between overflow-hidden bg-navy p-12 text-white lg:flex xl:p-16">
+      <div className="flex items-center gap-3">
+        <BrandMark size={40} tone="blue" />
+        <span className="font-display text-lg font-semibold">Business Portal</span>
       </div>
-      <div className="relative">
-        <h2 className="max-w-sm text-3xl font-bold leading-tight tracking-tight">
-          Run your clinic’s day from one screen.
+      <div>
+        <h2 className="max-w-lg text-[2.75rem] leading-[1.02] font-bold xl:text-[3.25rem]">
+          Run your clinic’s whole day from one screen.
         </h2>
+        <div className="mt-10 max-w-lg rounded-2xl bg-white/[0.06] p-5 ring-1 ring-white/10">
+          <div className="mb-4 flex items-baseline justify-between">
+            <p className="text-sm font-semibold">Today</p>
+            <p className="text-xs text-sky">12 visits, 9 booked online</p>
+          </div>
+          <div className="flex flex-col gap-2">
+            {preview.map((lane, laneIndex) => (
+              <div key={lane.name} className="grid grid-cols-[64px_1fr] items-center gap-3">
+                <span className="text-xs text-white/70">{lane.name}</span>
+                <div className="relative h-7 rounded-md bg-white/[0.05]">
+                  {lane.blocks.map(([left, width, tone], i) => (
+                    <span
+                      key={i}
+                      className={`absolute inset-y-1 origin-left rounded animate-grow-x ${tone}`}
+                      style={{
+                        left: `${left}%`,
+                        width: `${width}%`,
+                        animationDelay: `${300 + laneIndex * 120 + i * 70}ms`,
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
         <ul className="mt-8 flex flex-col gap-3 text-white/85">
           {highlights.map((line) => (
             <li key={line} className="flex items-start gap-3">
@@ -47,21 +98,19 @@ const AuthFrame = ({
           ))}
         </ul>
       </div>
-      <p className="relative text-sm text-white/60">
+      <p className="text-sm text-white/55">
         For spas, clinics and aesthetic practices in the USA, UK and Pakistan.
       </p>
     </aside>
-    <div className="relative grid place-items-center px-4 py-10">
-      <ThemeToggle className="absolute right-4 top-4" />
+    <div className="relative grid place-items-center px-5 py-12">
+      <ThemeToggle className="absolute top-4 right-4" />
       <div className="w-full max-w-md animate-rise">
-        <div className="mb-6 text-center lg:text-left">
-          <span className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl bg-gradient-brand text-white shadow-lift lg:hidden">
-            <CalendarCheck2 className="size-5" />
-          </span>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">{title}</h1>
-          <p className="mt-1 text-ink-muted">{subtitle}</p>
+        <div className="mb-8">
+          <BrandMark size={44} className="mb-6 lg:hidden" />
+          <h1 className="text-[2rem] leading-tight font-bold text-ink">{title}</h1>
+          <p className="mt-2 text-ink-muted">{subtitle}</p>
         </div>
-        <Card className="p-6 sm:p-8">{children}</Card>
+        {children}
       </div>
     </div>
   </div>

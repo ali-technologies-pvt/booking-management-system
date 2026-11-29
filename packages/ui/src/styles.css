@@ -1,12 +1,21 @@
 /*
  * Design tokens. Every app imports this file once, after `@import "tailwindcss"`.
  *
- * --brand and --brand-accent are set at runtime from each business's branding, so one
- * build serves every clinic in its own colours. Everything else stays calm and neutral:
- * the brand is the accent, never the whole page.
+ * Bold, solid colour from the platform palette: navy for structure, blue for action, sky for
+ * highlights, slate for quiet text. No gradients. --brand is set at runtime from each
+ * business's branding, so one build serves every clinic in its own colour.
+ *
+ * Type: Bricolage Grotesque for headings and numbers, Instrument Sans for everything else.
+ * Both are self-hosted, so pages render the same offline and nothing calls a font CDN.
  */
+@import '@fontsource-variable/bricolage-grotesque/standard.css';
+@import '@fontsource-variable/instrument-sans/standard.css';
+
 @theme {
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans:
+    'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display:
+    'Bricolage Grotesque Variable', 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
 
   /* The platform palette. Every colour on screen is one of these or a mix of them. */
   --color-blue: #006ad7;
@@ -14,10 +23,12 @@
   --color-navy: #21277b;
   --color-slate: #5f83b1;
   --color-white: #ffffff;
+  --color-navy-deep: #161a5c;
 
   --color-brand: var(--brand, #006ad7);
+  --color-brand-strong: color-mix(in oklab, var(--brand, #006ad7) 82%, #21277b);
   --color-brand-accent: var(--brand-accent, #9ad9ea);
-  --color-brand-soft: color-mix(in oklab, var(--brand, #006ad7) 12%, transparent);
+  --color-brand-soft: color-mix(in oklab, var(--brand, #006ad7) 11%, var(--surface));
   --color-brand-ink: var(--brand-ink);
 
   --color-canvas: var(--canvas);
@@ -27,69 +38,62 @@
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-ink-faint: var(--ink-faint);
+  --color-rail: var(--rail);
 
-  /* Status colours stay recognisable (green, amber, red) but muted to sit with the blues. */
+  /* Status colours stay recognisable (green, amber, red) but tuned to sit with the blues. */
   --color-good: var(--good);
-  --color-good-soft: color-mix(in oklab, var(--good) 14%, transparent);
+  --color-good-soft: color-mix(in oklab, var(--good) 13%, var(--surface));
   --color-warn: var(--warn);
-  --color-warn-soft: color-mix(in oklab, var(--warn) 14%, transparent);
+  --color-warn-soft: color-mix(in oklab, var(--warn) 13%, var(--surface));
   --color-bad: var(--bad);
-  --color-bad-soft: color-mix(in oklab, var(--bad) 12%, transparent);
+  --color-bad-soft: color-mix(in oklab, var(--bad) 11%, var(--surface));
 
-  --radius-card: 1.25rem;
-  --shadow-card: 0 1px 2px rgb(33 39 123 / 0.05), 0 8px 24px -12px rgb(33 39 123 / 0.16);
-  --shadow-lift: 0 2px 4px rgb(33 39 123 / 0.08), 0 16px 40px -16px rgb(33 39 123 / 0.32);
+  /* Radius follows hierarchy: big panels are rounder than the rows inside them. */
+  --radius-card: 1rem;
+  --radius-panel: 1.5rem;
+  --shadow-card: 0 1px 0 rgb(33 39 123 / 0.04);
+  --shadow-lift: 0 12px 32px -12px rgb(33 39 123 / 0.28);
+  --shadow-pop: 0 24px 60px -20px rgb(22 26 92 / 0.45);
 
-  --animate-rise: rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
-}
-
-/* Soft gradients from the palette, for brand marks and hero panels only. */
-@utility bg-gradient-brand {
-  background-image: linear-gradient(135deg, #9ad9ea 0%, var(--brand, #006ad7) 100%);
-}
-@utility bg-gradient-navy {
-  background-image: linear-gradient(135deg, #5f83b1 0%, #21277b 100%);
-}
-@utility bg-gradient-deep {
-  background-image: linear-gradient(135deg, var(--brand, #006ad7) 0%, #21277b 100%);
-}
-@utility bg-gradient-sky {
-  background-image: linear-gradient(
-    160deg,
-    #ffffff 0%,
-    color-mix(in oklab, #9ad9ea 45%, #ffffff) 100%
-  );
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 520ms var(--ease-out-quint) both;
+  --animate-fade: fade 360ms ease-out both;
+  --animate-grow-y: grow-y 820ms var(--ease-out-quint) both;
+  --animate-grow-x: grow-x 820ms var(--ease-out-quint) both;
+  --animate-reveal: reveal 1300ms var(--ease-out-quint) both;
+  --animate-pop: pop 420ms var(--ease-out-quint) both;
 }
 
 /* Light is the default. Dark only when the person turns it on (see theme.ts). */
 :root {
-  --canvas: color-mix(in oklab, #9ad9ea 10%, #ffffff);
+  --canvas: #f2f5fa;
   --surface: #ffffff;
-  --surface-muted: color-mix(in oklab, #9ad9ea 18%, #ffffff);
-  --line: color-mix(in oklab, #5f83b1 24%, #ffffff);
+  --surface-muted: #eaf0f7;
+  --line: #dbe3ee;
   --ink: #21277b;
-  --ink-muted: color-mix(in oklab, #5f83b1 55%, #21277b);
+  --ink-muted: #46598f;
   --ink-faint: #5f83b1;
-  --brand-ink: color-mix(in oklab, var(--brand, #006ad7) 65%, #21277b);
-  --good: #1f7a4d;
-  --warn: #a15c07;
-  --bad: #b42335;
+  --rail: #21277b;
+  --brand-ink: color-mix(in oklab, var(--brand, #006ad7) 70%, #21277b);
+  --good: #13804f;
+  --warn: #b26206;
+  --bad: #c42a3c;
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --canvas: color-mix(in oklab, #21277b 45%, #05071a);
-  --surface: color-mix(in oklab, #21277b 70%, #05071a);
-  --surface-muted: color-mix(in oklab, #21277b 85%, #5f83b1);
-  --line: color-mix(in oklab, #5f83b1 40%, #21277b);
+  --canvas: #0b0e33;
+  --surface: #141947;
+  --surface-muted: #1c2260;
+  --line: #283071;
   --ink: #ffffff;
-  --ink-muted: color-mix(in oklab, #9ad9ea 55%, #ffffff);
-  --ink-faint: color-mix(in oklab, #5f83b1 60%, #ffffff);
+  --ink-muted: #c1d8f0;
+  --ink-faint: #8fa9cc;
+  --rail: #080a28;
   --brand-ink: #9ad9ea;
-  --good: #5cc597;
-  --warn: #e0a64a;
-  --bad: #f07a88;
+  --good: #4fd394;
+  --warn: #f0b252;
+  --bad: #ff8593;
   color-scheme: dark;
 }
 
@@ -97,36 +101,139 @@
   html {
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    font-feature-settings: 'ss01', 'cv11';
   }
   body {
     background: var(--canvas);
     color: var(--ink);
     font-family: var(--font-sans);
   }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
   :focus-visible {
     outline: 2px solid var(--brand, #006ad7);
     outline-offset: 2px;
+  }
+  ::selection {
+    background: #9ad9ea;
+    color: #21277b;
+  }
+}
+
+/* Numbers that line up in tables and counters. */
+@utility num {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+/* A light sweep across loading placeholders. */
+@utility sheen {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in oklab, var(--surface) 70%, transparent),
+      transparent
+    );
+    animation: sweep 1.3s ease-in-out infinite;
   }
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
-
-@keyframes shimmer {
-  0%,
-  100% {
-    opacity: 0.55;
+@keyframes fade {
+  from {
+    opacity: 0;
   }
-  50% {
-    opacity: 1;
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: var(--dash, 1000);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes slot {
+  0%,
+  12% {
+    transform: scaleX(0);
+  }
+  38%,
+  70% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+@keyframes progress {
+  0% {
+    transform: translateX(-100%) scaleX(0.3);
+  }
+  60% {
+    transform: translateX(40%) scaleX(0.6);
+  }
+  100% {
+    transform: translateX(110%) scaleX(0.3);
+  }
+}
+@keyframes pulse-dot {
+  0% {
+    box-shadow: 0 0 0 0 rgb(154 217 234 / 0.8);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgb(154 217 234 / 0);
   }
 }
 
@@ -135,6 +242,7 @@
   *::before,
   *::after {
     animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
 }

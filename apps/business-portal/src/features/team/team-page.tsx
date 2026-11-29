@@ -22,6 +22,44 @@ type Panel = { kind: 'new' } | { kind: 'edit' | 'hours' | 'timeOff'; staff: Staf
 
 const shortDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+/** The working week as seven small columns: the filled part is when they work (06:00 to 24:00). */
+const WeekStrip = ({ staff }: { staff: Staff }) => {
+  const from = 6 * 60;
+  const span = 24 * 60 - from;
+  return (
+    <div className="grid grid-cols-7 gap-1.5" aria-hidden>
+      {DAYS.map((label, i) => {
+        const weekday = (i + 1) % 7;
+        const blocks = staff.workingHours.filter((h) => h.weekday === weekday);
+        return (
+          <div key={i} className="flex flex-col items-center gap-1">
+            <div className="relative h-14 w-full overflow-hidden rounded-md bg-surface">
+              {blocks.map((h) => (
+                <span
+                  key={h.startMin}
+                  className="absolute inset-x-0 origin-top rounded-[3px] bg-brand animate-grow-y"
+                  style={{
+                    top: `${(Math.max(0, h.startMin - from) / span) * 100}%`,
+                    height: `${((Math.min(24 * 60, h.endMin) - Math.max(from, h.startMin)) / span) * 100}%`,
+                    animationDelay: `${i * 40}ms`,
+                  }}
+                />
+              ))}
+            </div>
+            <span
+              className={`text-[11px] font-semibold ${blocks.length ? 'text-ink' : 'text-ink-faint'}`}
+            >
+              {label}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
 /** "Mon to Fri, 09:00 to 17:00" style summary of a weekly pattern. */
 const summariseHours = (staff: Staff): string => {
   if (staff.workingHours.length === 0) return 'No working hours yet';
@@ -34,7 +72,7 @@ const summariseHours = (staff: Staff): string => {
   );
   const dayText = days.map((d) => shortDays[d]).join(', ');
   return sameEveryDay && first
-    ? `${dayText} · ${minutesToClock(first.startMin)} to ${minutesToClock(first.endMin)}`
+    ? `${dayText}, ${minutesToClock(first.startMin)} to ${minutesToClock(first.endMin)}`
     : dayText;
 };
 
@@ -79,23 +117,26 @@ export const TeamPage = () => {
           />
         </Card>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {(staff.data ?? []).map((member) => (
             <Card
               key={member.id}
               className={`flex flex-col gap-4 p-5 ${member.active ? '' : 'opacity-60'}`}
             >
               <div className="flex items-center gap-3">
-                <Avatar name={member.displayName} />
+                <Avatar name={member.displayName} size="lg" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-ink">{member.displayName}</p>
+                  <p className="truncate font-display text-lg font-semibold text-ink">
+                    {member.displayName}
+                  </p>
                   <p className="truncate text-sm text-ink-muted">{member.title ?? 'Team member'}</p>
                 </div>
                 {!member.active ? <Badge>Not booking</Badge> : null}
               </div>
-              <p className="flex items-center gap-2 text-sm text-ink-muted">
-                <Clock className="size-3.5 shrink-0" /> {summariseHours(member)}
-              </p>
+              <div className="rounded-xl bg-surface-muted p-3">
+                <WeekStrip staff={member} />
+                <p className="mt-2 text-xs text-ink-muted">{summariseHours(member)}</p>
+              </div>
               <div className="flex flex-wrap gap-2">
                 <Button
                   size="sm"

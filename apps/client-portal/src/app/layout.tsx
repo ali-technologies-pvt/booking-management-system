@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { CalendarDays } from 'lucide-react';
 import { ThemeToggle } from '@platform/ui';
 import { useTenant } from './tenant-context';
@@ -6,10 +6,11 @@ import { useTenant } from './tenant-context';
 /** The Client Portal frame: the business's name, the theme switch, and a phone-first column. */
 export const Layout = () => {
   const { tenant } = useTenant();
+  const location = useLocation();
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-10 border-b border-line/60 bg-canvas/80 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
+      <header className="sticky top-0 z-10 border-b border-line bg-surface">
+        <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4 sm:px-6">
           <Link to="/" className="flex min-w-0 items-center gap-3">
             {tenant.branding.logoUrl ? (
               <img
@@ -18,13 +19,15 @@ export const Layout = () => {
                 className="size-9 rounded-xl object-cover"
               />
             ) : (
-              <span className="grid size-9 place-items-center rounded-xl bg-gradient-brand font-bold text-white">
+              <span className="grid size-9 place-items-center rounded-xl bg-brand font-display text-lg font-bold text-white">
                 {tenant.name.charAt(0)}
               </span>
             )}
             <span className="flex min-w-0 flex-col leading-tight">
-              <span className="truncate font-semibold text-ink">{tenant.name}</span>
-              <span className="text-xs text-ink-faint">Client Portal</span>
+              <span className="truncate font-display text-[17px] font-semibold text-ink">
+                {tenant.name}
+              </span>
+              <span className="text-xs text-ink-faint">Online booking</span>
             </span>
           </Link>
           <NavLink
@@ -32,7 +35,7 @@ export const Layout = () => {
             className={({ isActive }) =>
               `ml-auto flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-medium transition ${
                 isActive
-                  ? 'bg-brand-soft text-brand-ink'
+                  ? 'bg-navy text-white'
                   : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
               }`
             }
@@ -43,8 +46,10 @@ export const Layout = () => {
           <ThemeToggle />
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 pb-24 pt-6">
-        <Outlet />
+      <main className="mx-auto max-w-5xl px-4 pt-6 pb-24 sm:px-6">
+        <div key={location.pathname} className="animate-rise">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

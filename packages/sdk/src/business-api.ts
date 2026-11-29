@@ -3,6 +3,7 @@ import type {
   AppointmentStatus,
   Branding,
   Client,
+  ClientListItem,
   CreateAppointmentInput,
   IntegrationKind,
   IntegrationStatus,
@@ -102,7 +103,7 @@ export const createBusinessApi = (options: ClientOptions) => {
     setStatus: (id: string, status: AppointmentStatus) =>
       http.patch<Appointment>(`/v1/appointments/${id}/status`, { status }),
 
-    clients: (search?: string) => http.get<Client[]>('/v1/clients', { search }),
+    clients: (search?: string) => http.get<ClientListItem[]>('/v1/clients', { search }),
     client: (id: string) => http.get<Client & { appointments: Appointment[] }>(`/v1/clients/${id}`),
 
     liveUrl: (token: string) => http.socketUrl('/v1/realtime/dashboard', { token }),

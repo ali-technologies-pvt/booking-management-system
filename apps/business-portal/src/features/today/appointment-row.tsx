@@ -56,45 +56,68 @@ export const AppointmentRow = ({
 
   return (
     <li
-      className={`flex flex-wrap items-center gap-4 rounded-2xl p-4 transition ${
-        highlight ? 'bg-brand-soft ring-1 ring-brand/40' : 'hover:bg-surface-muted'
-      } ${faded ? 'opacity-60' : ''}`}
+      className={`relative flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl px-3 py-3 transition-colors ${
+        highlight ? 'bg-brand-soft' : 'hover:bg-surface-muted'
+      } ${faded ? 'opacity-55' : ''}`}
     >
-      <div className="w-20 shrink-0">
-        <p className="text-lg font-bold text-ink">
+      {highlight ? (
+        <span aria-hidden className="absolute inset-y-3 left-0 w-1 rounded-full bg-brand" />
+      ) : null}
+      <div className="w-16 shrink-0">
+        <p className="num text-lg leading-tight font-bold text-ink">
           {formatTime(appointment.startsAt, business.timezone, business.country)}
         </p>
-        <p className="text-xs text-ink-faint">
-          to {formatTime(appointment.endsAt, business.timezone, business.country)}
+        <p className="num text-xs text-ink-faint">
+          {formatTime(appointment.endsAt, business.timezone, business.country)}
         </p>
       </div>
       <Avatar name={appointment.client.name} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold text-ink">{appointment.client.name}</p>
-        <p className="truncate text-sm text-ink-muted">
-          {appointment.service.name} · {appointment.staff.displayName} ·{' '}
-          {formatMoney(appointment.priceMinor, appointment.currency)}
+      <div className="min-w-0 flex-1 basis-48">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+          <p className="truncate font-semibold text-ink">{appointment.client.name}</p>
+          <Badge tone={status.tone}>{status.label}</Badge>
+        </div>
+        <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-ink-muted">
+          <span>{appointment.service.name}</span>
+          <span className="text-ink-faint">with {appointment.staff.displayName}</span>
+          <span className="num font-semibold text-ink">
+            {formatMoney(appointment.priceMinor, appointment.currency)}
+          </span>
         </p>
         {appointment.notes ? (
           <p className="mt-1 truncate text-sm italic text-ink-faint">“{appointment.notes}”</p>
         ) : null}
       </div>
-      <Badge tone={status.tone}>{status.label}</Badge>
       {next.length > 0 ? (
-        <div className="flex gap-1">
-          {next.map(({ status: target, label, icon: Icon, variant }) => (
-            <Button
-              key={target}
-              size="sm"
-              variant={variant}
-              loading={change.isPending && change.variables === target}
-              disabled={change.isPending}
-              onClick={() => change.mutate(target)}
-              icon={<Icon className="size-3.5" />}
-            >
-              {label}
-            </Button>
-          ))}
+        <div className="ml-auto flex gap-1">
+          {next.map(({ status: target, label, icon: Icon, variant }) =>
+            variant === 'ghost' ? (
+              <Button
+                key={target}
+                size="sm"
+                variant="ghost"
+                className="w-8 px-0"
+                title={label}
+                aria-label={label}
+                loading={change.isPending && change.variables === target}
+                disabled={change.isPending}
+                onClick={() => change.mutate(target)}
+                icon={<Icon className="size-4" />}
+              />
+            ) : (
+              <Button
+                key={target}
+                size="sm"
+                variant={variant}
+                loading={change.isPending && change.variables === target}
+                disabled={change.isPending}
+                onClick={() => change.mutate(target)}
+                icon={<Icon className="size-3.5" />}
+              >
+                {label}
+              </Button>
+            ),
+          )}
         </div>
       ) : null}
     </li>

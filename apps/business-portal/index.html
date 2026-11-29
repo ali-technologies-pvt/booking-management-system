@@ -5,12 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#006ad7" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
     <script>
       try {
         document.documentElement.dataset.theme =
@@ -20,9 +14,78 @@
       }
     </script>
     <title>Business Portal</title>
+    <style>
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #f2f5fa;
+      }
+      [data-theme='dark'] .boot {
+        background: #0b0e33;
+      }
+      .boot-mark {
+        width: 72px;
+        height: 72px;
+        border-radius: 20px;
+        background: #21277b;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 16px;
+        box-shadow: 0 24px 60px -20px rgba(22, 26, 92, 0.55);
+      }
+      .boot-mark i {
+        display: block;
+        height: 8px;
+        border-radius: 4px;
+        transform-origin: left;
+        animation: boot-slot 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+      .boot-mark i:nth-child(1) {
+        width: 100%;
+        background: #9ad9ea;
+      }
+      .boot-mark i:nth-child(2) {
+        width: 66%;
+        background: #fff;
+        animation-delay: 0.15s;
+      }
+      .boot-mark i:nth-child(3) {
+        width: 84%;
+        background: #006ad7;
+        animation-delay: 0.3s;
+      }
+      @keyframes boot-slot {
+        0%,
+        10% {
+          transform: scaleX(0);
+        }
+        40%,
+        75% {
+          transform: scaleX(1);
+          opacity: 1;
+        }
+        100% {
+          transform: scaleX(1);
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-mark i {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-label="Loading">
+        <div class="boot-mark"><i></i><i></i><i></i></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

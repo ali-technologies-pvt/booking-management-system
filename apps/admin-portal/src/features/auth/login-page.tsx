@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Navigate, useLocation, useNavigate } from 'react-router';
-import { ShieldCheck } from 'lucide-react';
 import { ApiRequestError } from '@platform/sdk';
-import { Button, Card, Field, Input, Notice, ThemeToggle } from '@platform/ui';
+import { BrandMark, Button, Card, Field, Input, Notice, ThemeToggle } from '@platform/ui';
 import { useSession } from '../../app/session';
 
 export const LoginPage = () => {
@@ -29,14 +28,12 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="relative grid min-h-dvh place-items-center bg-gradient-navy px-4 py-10">
+    <div className="relative grid min-h-dvh place-items-center bg-navy-deep px-4 py-10">
       <ThemeToggle className="absolute right-4 top-4 text-white/70 hover:bg-white/10 hover:text-white" />
       <div className="w-full max-w-sm animate-rise">
         <div className="mb-6 text-center text-white">
-          <span className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl bg-gradient-brand shadow-lift">
-            <ShieldCheck className="size-5" />
-          </span>
-          <h1 className="text-2xl font-bold tracking-tight">Super Admin Portal</h1>
+          <BrandMark size={52} tone="blue" className="mx-auto mb-5 shadow-[var(--shadow-pop)]" />
+          <h1 className="text-[2rem] leading-tight font-bold">Super Admin</h1>
           <p className="mt-1 text-white/70">For the platform team only.</p>
         </div>
         <Card className="p-6 sm:p-8">

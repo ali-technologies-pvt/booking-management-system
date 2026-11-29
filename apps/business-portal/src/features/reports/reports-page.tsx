@@ -1,96 +1,64 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3 } from 'lucide-react';
-import type { Country, Report } from '@platform/contracts';
+import type { Report } from '@platform/contracts';
 import { addDaysTo, formatMoney, formatShortDate, todayIn } from '@platform/sdk';
-import { Button, Card, EmptyState, Field, Input, Notice, PageHeader, Skeleton } from '@platform/ui';
+import {
+  AreaChart,
+  BarChart,
+  Card,
+  ChartArt,
+  CountUp,
+  Donut,
+  EmptyState,
+  Input,
+  Notice,
+  PageHeader,
+  Panel,
+  RankBars,
+  Segmented,
+  Skeleton,
+} from '@platform/ui';
 import { useBusiness } from '../../app/business';
 import { useSignedIn } from '../../app/session';
+import { compactMoney, wholeMoney } from '../../lib/money';
 
-const PRESETS = [
-  { label: 'Last 7 days', days: 7 },
-  { label: 'Last 30 days', days: 30 },
-  { label: 'Last 90 days', days: 90 },
+type Preset = '7' | '30' | '90' | 'custom';
+
+const PRESETS: { value: Preset; label: string }[] = [
+  { value: '7', label: '7 days' },
+  { value: '30', label: '30 days' },
+  { value: '90', label: '90 days' },
+  { value: 'custom', label: 'Custom' },
 ];
 
-const Tile = ({ label, value, hint }: { label: string; value: string; hint?: string }) => (
-  <Card className="p-5">
-    <p className="text-sm text-ink-muted">{label}</p>
-    <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{value}</p>
-    {hint ? <p className="mt-1 text-xs text-ink-faint">{hint}</p> : null}
-  </Card>
-);
-
-/** One bar per day. Very long ranges are grouped by week so the bars stay readable. */
-const DailyBars = ({ report, country }: { report: Report; country: Country }) => {
+/** Long ranges are grouped by week so each bar or point stays readable. */
+const series = (
+  report: Report,
+  pick: (d: Report['daily'][number]) => number,
+  country: 'US' | 'GB' | 'PK',
+) => {
   const group = report.daily.length > 62 ? 7 : 1;
-  const bars: { label: string; bookings: number }[] = [];
+  const out: { label: string; value: number; note: string }[] = [];
   for (let i = 0; i < report.daily.length; i += group) {
     const slice = report.daily.slice(i, i + group);
-    bars.push({
-      label: slice[0] ? formatShortDate(slice[0].date, country) : '',
-      bookings: slice.reduce((sum, day) => sum + day.bookings, 0),
+    const visits = slice.reduce((sum, d) => sum + d.bookings, 0);
+    out.push({
+      label: `${group === 1 ? '' : 'Week of '}${slice[0] ? formatShortDate(slice[0].date, country) : ''}`,
+      value: slice.reduce((sum, d) => sum + pick(d), 0),
+      note: `${visits} ${visits === 1 ? 'visit' : 'visits'}`,
     });
   }
-  const max = Math.max(1, ...bars.map((bar) => bar.bookings));
-  return (
-    <div>
-      <div
-        className="flex h-40 items-end gap-px"
-        role="img"
-        aria-label={`Bookings per ${group === 1 ? 'day' : 'week'}`}
-      >
-        {bars.map((bar) => (
-          <div
-            key={bar.label}
-            title={`${group === 1 ? '' : 'Week of '}${bar.label}: ${bar.bookings} ${bar.bookings === 1 ? 'booking' : 'bookings'}`}
-            className="min-w-px flex-1 rounded-t bg-gradient-brand"
-            style={{ height: `${Math.max(bar.bookings > 0 ? 4 : 1, (bar.bookings / max) * 100)}%` }}
-          />
-        ))}
-      </div>
-      <div className="mt-2 flex justify-between text-xs text-ink-faint">
-        <span>{formatShortDate(report.from, country)}</span>
-        <span>{formatShortDate(report.to, country)}</span>
-      </div>
-    </div>
-  );
+  return out;
 };
 
-const Ranking = ({
-  title,
-  rows,
-  currency,
-}: {
-  title: string;
-  rows: { key: string; name: string; bookings: number; revenueMinor: number }[];
-  currency: Report['currency'];
-}) => (
-  <Card className="p-5">
-    <h2 className="mb-3 font-semibold text-ink">{title}</h2>
-    {rows.length === 0 ? (
-      <p className="text-sm text-ink-faint">Nothing in this period.</p>
-    ) : (
-      <ul className="divide-y divide-line">
-        {rows.map((row) => (
-          <li key={row.key} className="flex items-center justify-between gap-3 py-2 text-sm">
-            <span className="min-w-0 truncate text-ink">{row.name}</span>
-            <span className="shrink-0 text-ink-muted">
-              {row.bookings} · {formatMoney(row.revenueMinor, currency as 'USD' | 'GBP' | 'PKR')}
-            </span>
-          </li>
-        ))}
-      </ul>
-    )}
-  </Card>
-);
-
-/** How the business is doing: visits, money, busiest services and people. */
+/** How the business is doing: visits, money, busiest treatments and people. */
 export const ReportsPage = () => {
   const { api } = useSignedIn();
   const business = useBusiness();
   const [today] = useState(() => todayIn(business.timezone));
+  const [preset, setPreset] = useState<Preset>('30');
   const [range, setRange] = useState({ from: addDaysTo(today, -29), to: today });
+  const [measure, setMeasure] = useState<'money' | 'visits'>('money');
   const valid = range.from !== '' && range.to !== '' && range.from <= range.to;
   const report = useQuery({
     queryKey: ['report', range.from, range.to],
@@ -98,134 +66,191 @@ export const ReportsPage = () => {
     enabled: valid,
   });
   const data = report.data;
-  const money = (minor: number) => formatMoney(minor, business.currency);
-  const percent = (value: number | null) => (value === null ? '–' : `${value}%`);
+  const money = (minor: number) => wholeMoney(minor, business.currency);
+
+  const choose = (value: Preset) => {
+    setPreset(value);
+    if (value !== 'custom') setRange({ from: addDaysTo(today, -(Number(value) - 1)), to: today });
+  };
 
   return (
     <>
-      <PageHeader title="Reports" subtitle="Visits and money for the days you pick." />
+      <PageHeader
+        title="Reports"
+        subtitle={
+          data
+            ? `${formatShortDate(data.from, business.country)} to ${formatShortDate(data.to, business.country)}`
+            : 'Visits and money for the days you pick.'
+        }
+        actions={<Segmented label="Period" value={preset} onChange={choose} options={PRESETS} />}
+      />
 
-      <Card className="mb-6 flex flex-wrap items-end gap-3 p-4">
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map((preset) => (
-            <Button
-              key={preset.days}
-              size="sm"
-              variant="secondary"
-              onClick={() => setRange({ from: addDaysTo(today, -(preset.days - 1)), to: today })}
-            >
-              {preset.label}
-            </Button>
-          ))}
+      {preset === 'custom' ? (
+        <div className="mb-6 flex flex-wrap items-center gap-3 animate-fade">
+          <Input
+            type="date"
+            aria-label="From"
+            className="w-auto"
+            value={range.from}
+            max={range.to || undefined}
+            onChange={(e) => setRange({ ...range, from: e.target.value })}
+          />
+          <span className="text-sm text-ink-faint">to</span>
+          <Input
+            type="date"
+            aria-label="To"
+            className="w-auto"
+            value={range.to}
+            min={range.from || undefined}
+            onChange={(e) => setRange({ ...range, to: e.target.value })}
+          />
         </div>
-        <div className="ml-auto flex flex-wrap gap-3">
-          <Field label="From">
-            {(p) => (
-              <Input
-                {...p}
-                type="date"
-                value={range.from}
-                max={range.to || undefined}
-                onChange={(e) => setRange({ ...range, from: e.target.value })}
-              />
-            )}
-          </Field>
-          <Field label="To">
-            {(p) => (
-              <Input
-                {...p}
-                type="date"
-                value={range.to}
-                min={range.from || undefined}
-                onChange={(e) => setRange({ ...range, to: e.target.value })}
-              />
-            )}
-          </Field>
-        </div>
-      </Card>
+      ) : null}
 
       {!valid ? (
         <Notice>Pick a start day that is not after the end day.</Notice>
       ) : report.isError ? (
         <Notice>We could not load the report. Pick a range of up to a year and try again.</Notice>
       ) : report.isPending || !data ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-24" />
-          ))}
+        <div className="flex flex-col gap-6">
+          <Skeleton className="h-32" />
+          <Skeleton className="h-80" />
         </div>
       ) : data.totals.bookings === 0 && data.totals.cancelled === 0 && data.totals.noShows === 0 ? (
         <Card>
           <EmptyState
-            icon={<BarChart3 />}
+            art={<ChartArt />}
             title="No bookings in this period"
             body="Pick other days, or share your booking link to get your first bookings."
           />
         </Card>
       ) : (
         <div className="flex flex-col gap-6">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Tile
-              label="Bookings"
-              value={String(data.totals.bookings)}
-              hint={`${data.totals.completed} completed`}
-            />
-            <Tile
-              label="Money from visits done"
-              value={money(data.totals.earnedMinor)}
-              hint={`${money(data.totals.upcomingMinor)} still to come`}
-            />
-            <Tile
-              label="Missed visits"
-              value={percent(data.totals.noShowRate)}
-              hint={`${data.totals.noShows} missed, ${data.totals.cancelled} cancelled`}
-            />
-            <Tile
-              label="Booked online"
-              value={percent(data.totals.onlineShare)}
-              hint={`${data.totals.newClients} new clients`}
-            />
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] bg-navy lg:grid-cols-4">
+            {[
+              {
+                label: 'Takings',
+                value: <CountUp value={data.totals.earnedMinor} format={money} />,
+                note: `${money(data.totals.upcomingMinor)} still to come`,
+              },
+              {
+                label: 'Visits',
+                value: <CountUp value={data.totals.bookings} />,
+                note: `${data.totals.completed} done`,
+              },
+              {
+                label: 'Missed visits',
+                value:
+                  data.totals.noShowRate === null ? (
+                    '–'
+                  ) : (
+                    <CountUp value={data.totals.noShowRate} format={(n) => `${Math.round(n)}%`} />
+                  ),
+                note: `${data.totals.noShows} missed, ${data.totals.cancelled} cancelled`,
+              },
+              {
+                label: 'Booked online',
+                value:
+                  data.totals.onlineShare === null ? (
+                    '–'
+                  ) : (
+                    <CountUp value={data.totals.onlineShare} format={(n) => `${Math.round(n)}%`} />
+                  ),
+                note: `${data.totals.newClients} new clients`,
+              },
+            ].map((tile, i) => (
+              <div
+                key={tile.label}
+                className={`p-5 sm:p-6 ${i === 0 ? 'bg-blue text-white' : 'bg-navy text-white'}`}
+              >
+                <p className="text-sm text-white/75">{tile.label}</p>
+                <p className="mt-1 font-display text-[2rem] leading-none font-bold sm:text-[2.5rem]">
+                  {tile.value}
+                </p>
+                <p className="mt-2 text-xs text-sky">{tile.note}</p>
+              </div>
+            ))}
           </div>
 
-          <Card className="p-5">
-            <div className="mb-4 flex items-baseline justify-between">
-              <h2 className="font-semibold text-ink">Bookings over time</h2>
-              <p className="text-xs text-ink-faint">
-                {formatShortDate(data.from, business.country)} to{' '}
-                {formatShortDate(data.to, business.country)}
-              </p>
-            </div>
-            <DailyBars report={data} country={business.country} />
-          </Card>
+          <Panel
+            title={measure === 'money' ? 'Takings over time' : 'Visits over time'}
+            subtitle={
+              data.daily.length > 62 ? 'Grouped by week' : 'Per day, from visits that took place'
+            }
+            action={
+              <Segmented
+                label="Measure"
+                value={measure}
+                onChange={setMeasure}
+                options={[
+                  { value: 'money', label: 'Takings' },
+                  { value: 'visits', label: 'Visits' },
+                ]}
+              />
+            }
+          >
+            {measure === 'money' ? (
+              <AreaChart
+                key={`${data.from}-money`}
+                ariaLabel="Takings over time"
+                data={series(data, (d) => d.revenueMinor, business.country)}
+                format={(n) => formatMoney(Math.round(n), business.currency)}
+                height={260}
+              />
+            ) : (
+              <BarChart
+                key={`${data.from}-visits`}
+                ariaLabel="Visits over time"
+                data={series(data, (d) => d.bookings, business.country)}
+                format={(n) => String(Math.round(n))}
+                height={260}
+              />
+            )}
+          </Panel>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Ranking
-              title="Services"
-              currency={data.currency}
-              rows={data.services.map((s) => ({ ...s, key: s.serviceId }))}
-            />
-            <Ranking
-              title="Team"
-              currency={data.currency}
-              rows={data.team.map((s) => ({ ...s, key: s.staffId }))}
-            />
+            <Panel title="Treatments" subtitle="Share of takings">
+              {data.services.length === 0 ? (
+                <p className="text-sm text-ink-faint">Nothing in this period.</p>
+              ) : (
+                <Donut
+                  ariaLabel="Takings by treatment"
+                  data={data.services.map((s) => ({ label: s.name, value: s.revenueMinor }))}
+                  format={(n) => compactMoney(n, business.currency)}
+                  centre={<CountUp value={data.services.length} />}
+                  centreLabel="treatments"
+                />
+              )}
+            </Panel>
+            <Panel title="Team" subtitle="Takings per person">
+              {data.team.length === 0 ? (
+                <p className="text-sm text-ink-faint">Nothing in this period.</p>
+              ) : (
+                <RankBars
+                  format={money}
+                  rows={data.team.map((t) => ({
+                    key: t.staffId,
+                    label: t.name,
+                    value: t.revenueMinor,
+                    detail: `${t.bookings} ${t.bookings === 1 ? 'visit' : 'visits'}`,
+                  }))}
+                />
+              )}
+            </Panel>
           </div>
 
           {data.promos.length > 0 ? (
-            <Card className="p-5">
-              <h2 className="mb-3 font-semibold text-ink">Promo codes</h2>
-              <ul className="divide-y divide-line">
-                {data.promos.map((promo) => (
-                  <li key={promo.code} className="flex justify-between py-2 text-sm">
-                    <span className="font-semibold tracking-wide text-ink">{promo.code}</span>
-                    <span className="text-ink-muted">
-                      used {promo.uses} {promo.uses === 1 ? 'time' : 'times'} ·{' '}
-                      {money(promo.discountMinor)} off
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
+            <Panel title="Promo codes" subtitle="What each code was used for">
+              <RankBars
+                format={(n) => `${n} ${n === 1 ? 'use' : 'uses'}`}
+                rows={data.promos.map((p) => ({
+                  key: p.code,
+                  label: <span className="font-semibold tracking-wide">{p.code}</span>,
+                  value: p.uses,
+                  detail: `${money(p.discountMinor)} off`,
+                }))}
+              />
+            </Panel>
           ) : null}
         </div>
       )}

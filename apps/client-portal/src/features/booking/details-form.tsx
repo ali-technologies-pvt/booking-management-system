@@ -1,3 +1,4 @@
+import { Steps } from './steps';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import {
@@ -96,7 +97,7 @@ export const DetailsForm = ({
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5 animate-rise">
+    <form onSubmit={submit} className="mx-auto flex w-full max-w-2xl flex-col gap-5 animate-rise">
       <button
         type="button"
         onClick={onBack}
@@ -104,6 +105,7 @@ export const DetailsForm = ({
       >
         <ArrowLeft className="size-4" /> Choose another time
       </button>
+      <Steps current={2} />
 
       <Card className="flex items-center justify-between gap-4 p-5">
         <div>

@@ -1,25 +1,28 @@
 import clsx from 'clsx';
-import { Suspense } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { Suspense, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import {
   BarChart3,
   CalendarDays,
+  Check,
+  Copy,
   LogOut,
   Scissors,
   Settings,
-  Sun,
+  LayoutDashboard,
   Tag,
   Users,
   UserRound,
 } from 'lucide-react';
 import { can } from '@platform/contracts';
-import { Avatar, Skeleton, ThemeToggle } from '@platform/ui';
+import { Avatar, Preloader, ThemeToggle, TopProgress } from '@platform/ui';
+import { bookingLink } from '../lib/config';
 import { NotificationsToggle } from '../features/notifications/notifications-toggle';
 import { useBusiness } from './business';
 import { useSignedIn } from './session';
 
 const navigation = [
-  { to: '/', label: 'Today', icon: Sun, end: true, show: () => true },
+  { to: '/', label: 'Today', icon: LayoutDashboard, end: true, show: () => true },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays, end: false, show: () => true },
   {
     to: '/clients',
@@ -65,25 +68,47 @@ const navigation = [
   },
 ];
 
+/** Copies the booking link and says so for a moment. */
+const CopyLink = ({ slug }: { slug: string }) => {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void navigator.clipboard?.writeText(bookingLink(slug));
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      }}
+      className="flex w-full items-center gap-2 rounded-lg bg-white px-3 py-2 text-[13px] font-semibold text-navy transition hover:bg-sky active:scale-[0.98]"
+    >
+      {copied ? <Check className="size-4 text-blue" /> : <Copy className="size-4 text-blue" />}
+      {copied ? 'Link copied' : 'Copy booking link'}
+    </button>
+  );
+};
+
 /**
- * The Business Portal frame: sidebar on desktop; top bar and bottom tabs on phones.
- * Only shows what the signed-in role can use.
+ * The Business Portal frame: a solid navy rail on desktop; top bar and bottom tabs on
+ * phones. Only shows what the signed-in role can use. Each page fades in as it opens.
  */
 export const Shell = () => {
   const { session, signOut } = useSignedIn();
   const business = useBusiness();
+  const location = useLocation();
   const items = navigation.filter((item) => item.show(session.user.role));
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line/70 bg-surface px-4 py-6 lg:flex">
-        <div className="mb-8 flex items-center gap-3 px-2">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-brand text-lg font-bold text-white shadow-card">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr]">
+      <aside className="sticky top-0 hidden h-dvh flex-col bg-rail px-4 py-6 text-white lg:flex">
+        <div className="mb-9 flex items-center gap-3 px-2">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky font-display text-lg font-bold text-navy">
             {business.name.charAt(0)}
           </span>
           <div className="min-w-0">
-            <p className="truncate font-semibold text-ink">{business.name}</p>
-            <p className="text-xs text-ink-faint">Business Portal</p>
+            <p className="truncate font-display text-[17px] leading-tight font-semibold">
+              {business.name}
+            </p>
+            <p className="text-xs text-sky/80">Business Portal</p>
           </div>
         </div>
         <nav className="flex flex-1 flex-col gap-1">
@@ -94,68 +119,92 @@ export const Shell = () => {
               end={end}
               className={({ isActive }) =>
                 clsx(
-                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
+                  'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors',
                   isActive
-                    ? 'bg-brand-soft text-brand-ink'
-                    : 'text-ink-muted hover:bg-surface-muted hover:text-ink',
+                    ? 'bg-white text-navy'
+                    : 'text-white/70 hover:bg-white/10 hover:text-white',
                 )
               }
             >
-              <Icon className="size-4" /> {label}
+              {({ isActive }) => (
+                <>
+                  <Icon className={clsx('size-[18px]', isActive ? 'text-blue' : '')} />
+                  {label}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center gap-3 rounded-xl px-2 pt-2">
-          <Avatar name={session.user.name} size="sm" />
+        <div className="mb-4 rounded-2xl bg-white/8 p-3">
+          <p className="text-[13px] font-semibold">Your booking page</p>
+          <p className="mb-3 truncate text-xs text-sky/80">
+            {bookingLink(business.slug).replace(/^https?:\/\//, '')}
+          </p>
+          <CopyLink slug={business.slug} />
+        </div>
+        <div className="flex items-center gap-3 border-t border-white/10 px-1 pt-4">
+          <Avatar name={session.user.name} size="sm" className="ring-2 ring-white/20" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-ink">{session.user.name}</p>
-            <p className="text-xs capitalize text-ink-faint">{session.user.role}</p>
+            <p className="truncate text-sm font-semibold">{session.user.name}</p>
+            <p className="text-xs capitalize text-sky/80">{session.user.role}</p>
+          </div>
+          <div className="flex items-center [&_button]:text-white/70 [&_button:hover]:bg-white/10 [&_button:hover]:text-white">
+            <NotificationsToggle />
+            <ThemeToggle />
+            <button
+              onClick={signOut}
+              className="grid size-9 place-items-center rounded-xl"
+              title="Sign out"
+              aria-label="Sign out"
+            >
+              <LogOut className="size-4" />
+            </button>
           </div>
         </div>
-        <div className="flex items-center gap-1 px-1 pt-2">
+      </aside>
+
+      <header className="sticky top-0 z-20 flex items-center gap-3 bg-rail px-4 py-3 text-white lg:hidden">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-sky font-display text-base font-bold text-navy">
+          {business.name.charAt(0)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-display text-[15px] font-semibold">{business.name}</p>
+          <p className="text-[11px] text-sky/80">Business Portal</p>
+        </div>
+        <div className="flex items-center [&_button]:text-white/75 [&_button:hover]:bg-white/10 [&_button:hover]:text-white">
           <NotificationsToggle />
           <ThemeToggle />
           <button
             onClick={signOut}
-            className="rounded-lg p-2 text-ink-faint hover:bg-surface-muted hover:text-ink"
-            title="Sign out"
+            className="grid size-9 place-items-center rounded-xl"
             aria-label="Sign out"
           >
             <LogOut className="size-4" />
           </button>
         </div>
-      </aside>
-
-      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line/70 bg-surface/95 px-4 py-3 backdrop-blur lg:hidden">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-gradient-brand text-sm font-bold text-white">
-          {business.name.charAt(0)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-ink">{business.name}</p>
-          <p className="text-[11px] text-ink-faint">Business Portal</p>
-        </div>
-        <NotificationsToggle />
-        <ThemeToggle />
-        <button
-          onClick={signOut}
-          className="grid size-9 place-items-center rounded-xl text-ink-faint hover:bg-surface-muted hover:text-ink"
-          aria-label="Sign out"
-        >
-          <LogOut className="size-4" />
-        </button>
       </header>
 
-      <main className="px-4 pb-28 pt-6 sm:px-8 lg:pb-10 lg:pt-10">
-        <div className="mx-auto max-w-6xl">
-          <Suspense fallback={<Skeleton className="h-64" />}>
-            <Outlet />
+      <main className="min-w-0 px-4 pt-6 pb-28 sm:px-8 lg:px-10 lg:pt-10 lg:pb-12">
+        <div className="mx-auto max-w-7xl">
+          <Suspense
+            fallback={
+              <>
+                <TopProgress />
+                <Preloader />
+              </>
+            }
+          >
+            <div key={location.pathname} className="animate-rise">
+              <Outlet />
+            </div>
           </Suspense>
         </div>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line/70 bg-surface/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden">
         {items
           .filter((item) => item.to !== '/promotions')
+          .slice(0, 5)
           .map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -163,12 +212,24 @@ export const Shell = () => {
               end={end}
               className={({ isActive }) =>
                 clsx(
-                  'flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium',
-                  isActive ? 'text-brand-ink' : 'text-ink-faint',
+                  'flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-[11px] font-semibold',
+                  isActive ? 'text-ink' : 'text-ink-faint',
                 )
               }
             >
-              <Icon className="size-5" /> {label}
+              {({ isActive }) => (
+                <>
+                  <span
+                    className={clsx(
+                      'grid h-7 w-12 place-items-center rounded-full transition-colors',
+                      isActive ? 'bg-sky text-navy' : '',
+                    )}
+                  >
+                    <Icon className="size-[18px]" />
+                  </span>
+                  {label}
+                </>
+              )}
             </NavLink>
           ))}
       </nav>

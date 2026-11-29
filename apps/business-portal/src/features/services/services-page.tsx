@@ -84,38 +84,54 @@ export const ServicesPage = () => {
         <div className="flex flex-col gap-8">
           {[...groups].map(([category, items]) => (
             <section key={category}>
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-faint">
+              <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-ink">
                 {category}
+                <span className="num rounded-full bg-surface-muted px-2 py-0.5 text-xs text-ink-faint">
+                  {items.length}
+                </span>
               </h2>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {items.map((service) => (
                   <Card
                     key={service.id}
-                    className={`flex items-start gap-4 p-5 ${service.active ? '' : 'opacity-60'}`}
+                    className={`group flex flex-col p-5 transition-[border-color,box-shadow] hover:border-ink-faint/50 hover:shadow-[var(--shadow-lift)] ${service.active ? '' : 'opacity-60'}`}
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="truncate font-semibold text-ink">{service.name}</p>
-                        {!service.active ? <Badge>Hidden</Badge> : null}
-                      </div>
-                      <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-muted">
-                        <Clock className="size-3.5" /> {service.durationMin} min ·{' '}
-                        {formatMoney(service.priceMinor, service.currency)}
-                        {service.depositType !== 'none' ? ' · deposit' : ''}
-                      </p>
-                      {service.description ? (
-                        <p className="mt-2 line-clamp-2 text-sm text-ink-faint">
-                          {service.description}
+                    <div className="flex items-start gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <p className="truncate text-[15px] font-semibold text-ink">
+                            {service.name}
+                          </p>
+                          {!service.active ? <Badge>Hidden</Badge> : null}
+                        </div>
+                        <p className="mt-1 line-clamp-2 min-h-10 text-sm text-ink-faint">
+                          {service.description ?? 'No description yet.'}
                         </p>
-                      ) : null}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="w-8 px-0"
+                        aria-label={`Edit ${service.name}`}
+                        icon={<Pencil className="size-3.5" />}
+                        onClick={() => setEditing({ mode: 'edit', service })}
+                      />
                     </div>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      aria-label={`Edit ${service.name}`}
-                      icon={<Pencil className="size-3.5" />}
-                      onClick={() => setEditing({ mode: 'edit', service })}
-                    />
+                    <div className="mt-4 flex items-end justify-between gap-3 border-t border-line pt-4">
+                      <div className="flex items-center gap-2 text-sm text-ink-muted">
+                        <Clock className="size-4 text-brand" />
+                        <span className="num font-semibold text-ink">
+                          {service.durationMin}
+                        </span>{' '}
+                        min
+                        {service.depositType !== 'none' ? (
+                          <Badge tone="brand">Deposit</Badge>
+                        ) : null}
+                      </div>
+                      <p className="num text-xl font-bold text-ink">
+                        {formatMoney(service.priceMinor, service.currency)}
+                      </p>
+                    </div>
                   </Card>
                 ))}
               </div>

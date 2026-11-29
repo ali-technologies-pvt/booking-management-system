@@ -3,6 +3,7 @@ import { CalendarCog, CalendarPlus, Check } from 'lucide-react';
 import { formatDay, formatMoney, formatTime, type BookingConfirmation } from '@platform/sdk';
 import { Button, Card } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
+import { Steps } from './steps';
 import { manageLink } from '../../lib/saved-bookings';
 
 const icsDate = (iso: string) => iso.replace(/[-:]/g, '').replace(/\.\d{3}/, '');
@@ -29,8 +30,9 @@ const calendarFile = (booking: BookingConfirmation, businessName: string): strin
 export const Confirmation = ({ booking }: { booking: BookingConfirmation }) => {
   const { tenant } = useTenant();
   return (
-    <div className="flex flex-col items-center gap-6 py-6 text-center animate-rise">
-      <span className="grid size-20 place-items-center rounded-full bg-good text-canvas shadow-lift">
+    <div className="mx-auto flex max-w-2xl flex-col items-center gap-6 py-6 text-center animate-rise">
+      <Steps current={3} />
+      <span className="grid size-20 place-items-center rounded-full bg-good text-white shadow-[var(--shadow-lift)] animate-pop">
         <Check className="size-10" strokeWidth={3} />
       </span>
       <div>

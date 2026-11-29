@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Branding, Country, Currency, TenantSettings } from '@platform/contracts';
-import { applyBrand, Skeleton } from '@platform/ui';
+import { applyBrand, Preloader } from '@platform/ui';
 import { useSignedIn } from './session';
 
 export interface Business {
@@ -65,14 +65,7 @@ export const BusinessProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [api, session.accessToken, queryClient]);
 
-  if (!profile.data) {
-    return (
-      <div className="flex flex-col gap-4 p-8">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-32" />
-      </div>
-    );
-  }
+  if (!profile.data) return <Preloader label="Opening your dashboard" />;
   return <BusinessContext.Provider value={profile.data}>{children}</BusinessContext.Provider>;
 };
 

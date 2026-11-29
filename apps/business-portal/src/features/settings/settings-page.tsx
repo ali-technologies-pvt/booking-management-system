@@ -30,7 +30,7 @@ const ShareLinkCard = () => {
         Put it in your Instagram bio, WhatsApp status and Google profile.
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <code className="min-w-0 flex-1 truncate rounded-xl bg-surface-muted px-3.5 py-2.5 text-sm text-ink">
+        <code className="min-w-0 flex-1 truncate rounded-xl bg-surface-muted px-3.5 py-2.5 font-sans text-sm font-medium text-ink">
           {link}
         </code>
         <Button

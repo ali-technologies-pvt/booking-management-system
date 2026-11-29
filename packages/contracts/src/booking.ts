@@ -144,6 +144,16 @@ export const clientSchema = z.object({
 });
 export type Client = z.infer<typeof clientSchema>;
 
+/** A row in the client list: the client plus how they have been with you. */
+export const clientListItemSchema = clientSchema.extend({
+  /** Visits that took place (checked in or done). */
+  visits: z.number().int(),
+  spentMinor: z.number().int(),
+  lastVisitAt: instantSchema.nullable(),
+  nextVisitAt: instantSchema.nullable(),
+});
+export type ClientListItem = z.infer<typeof clientListItemSchema>;
+
 /* -------------------------------------------------------------------------- */
 /* Client self-service                                                        */
 /* -------------------------------------------------------------------------- */

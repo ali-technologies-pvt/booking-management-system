@@ -1,6 +1,6 @@
-import { and, desc, eq, like, or, sql } from 'drizzle-orm';
-import type { Client, ClientDetails } from '@platform/contracts';
-import { clients, type Database } from '@platform/db';
+import { and, count, desc, eq, gte, inArray, like, max, min, or, sql, sum } from 'drizzle-orm';
+import type { Client, ClientDetails, ClientListItem } from '@platform/contracts';
+import { appointments, clients, type Database } from '@platform/db';
 import { newId } from '../../lib/ids';
 
 const toClient = (row: typeof clients.$inferSelect): Client => ({
@@ -45,7 +45,8 @@ export const searchClients = async (
   db: Database,
   tenantId: string,
   search: string | undefined,
-): Promise<Client[]> => {
+  nowMs = Date.now(),
+): Promise<ClientListItem[]> => {
   const term = search?.trim();
   const filter = term
     ? and(
@@ -64,7 +65,46 @@ export const searchClients = async (
     .orderBy(desc(clients.createdAt))
     .limit(100)
     .all();
-  return rows.map(toClient);
+  if (rows.length === 0) return [];
+  const ids = rows.map((r) => r.id);
+  const visited = inArray(appointments.status, ['checked_in', 'completed']);
+  const [past, upcoming] = await Promise.all([
+    db
+      .select({
+        clientId: appointments.clientId,
+        visits: count(),
+        spent: sum(appointments.priceMinor),
+        last: max(appointments.startsAt),
+      })
+      .from(appointments)
+      .where(and(eq(appointments.tenantId, tenantId), inArray(appointments.clientId, ids), visited))
+      .groupBy(appointments.clientId)
+      .all(),
+    db
+      .select({ clientId: appointments.clientId, next: min(appointments.startsAt) })
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.tenantId, tenantId),
+          inArray(appointments.clientId, ids),
+          eq(appointments.status, 'confirmed'),
+          gte(appointments.startsAt, nowMs),
+        ),
+      )
+      .groupBy(appointments.clientId)
+      .all(),
+  ]);
+  return rows.map((row) => {
+    const p = past.find((x) => x.clientId === row.id);
+    const n = upcoming.find((x) => x.clientId === row.id);
+    return {
+      ...toClient(row),
+      visits: p?.visits ?? 0,
+      spentMinor: Number(p?.spent ?? 0),
+      lastVisitAt: p?.last ? new Date(p.last).toISOString() : null,
+      nextVisitAt: n?.next ? new Date(n.next).toISOString() : null,
+    };
+  });
 };
 
 export const findClient = async (

@@ -10,6 +10,7 @@ import { useTenant } from '../../app/tenant-context';
 import { formatDuration } from '../catalog/home-page';
 import { manageLink, saveBooking } from '../../lib/saved-bookings';
 import { Confirmation } from './confirmation';
+import { Steps } from './steps';
 import { DetailsForm, type DetailsValues } from './details-form';
 import { ANYONE, DateStrip, SlotGrid, StaffPicker } from './slot-picker';
 import { useLiveSlots } from './use-live-slots';
@@ -118,45 +119,91 @@ export const BookingPage = () => {
 
   const holdError = hold.error instanceof ApiRequestError ? hold.error.message : null;
 
+  const chosenStaff = staffId === ANYONE ? 'Anyone available' : staffName(staffId);
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="animate-rise">
-        <Link
-          to="/"
-          className="mb-3 flex w-fit items-center gap-1 text-sm font-medium text-ink-muted hover:text-ink"
-        >
-          <ArrowLeft className="size-4" /> All services
-        </Link>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">{service.name}</h1>
-        <p className="mt-1 text-ink-muted">
-          {formatDuration(service.durationMin)} ·{' '}
-          {formatMoney(service.priceMinor, service.currency)}
-        </p>
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="flex min-w-0 flex-col gap-8">
+        <div>
+          <Link
+            to="/"
+            className="mb-4 flex w-fit items-center gap-1 text-sm font-medium text-ink-muted hover:text-ink"
+          >
+            <ArrowLeft className="size-4" /> All treatments
+          </Link>
+          <Steps current={1} />
+          <h1 className="mt-5 text-[2rem] leading-tight font-bold text-ink sm:text-[2.5rem]">
+            {service.name}
+          </h1>
+          {service.description ? (
+            <p className="mt-2 max-w-xl text-ink-muted">{service.description}</p>
+          ) : null}
+        </div>
+
+        {team.length > 1 ? (
+          <section className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold text-ink">Who would you like to see?</h2>
+            <StaffPicker staff={team} value={staffId} onChange={setStaffId} />
+          </section>
+        ) : null}
+
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold text-ink">Pick a day</h2>
+          <DateStrip value={date} onChange={setDate} />
+        </section>
+
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold text-ink">Pick a time</h2>
+          {holdError ? <Notice>{holdError}</Notice> : null}
+          <SlotGrid
+            serviceId={service.id}
+            staffId={staffId}
+            date={date}
+            busySlot={pending}
+            onPick={(slot) => hold.mutate(slot)}
+          />
+        </section>
       </div>
 
-      {team.length > 1 ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="font-semibold text-ink">Who would you like to see?</h2>
-          <StaffPicker staff={team} value={staffId} onChange={setStaffId} />
-        </section>
-      ) : null}
-
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold text-ink">Pick a day</h2>
-        <DateStrip value={date} onChange={setDate} />
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold text-ink">Pick a time</h2>
-        {holdError ? <Notice>{holdError}</Notice> : null}
-        <SlotGrid
-          serviceId={service.id}
-          staffId={staffId}
-          date={date}
-          busySlot={pending}
-          onPick={(slot) => hold.mutate(slot)}
-        />
-      </section>
+      <aside className="lg:sticky lg:top-24 lg:self-start">
+        <div className="overflow-hidden rounded-[var(--radius-card)] bg-navy text-white">
+          <div className="p-6">
+            <p className="text-sm text-sky">Your booking</p>
+            <p className="mt-1 font-display text-xl font-semibold">{service.name}</p>
+            <dl className="mt-5 flex flex-col gap-3 text-sm">
+              <div className="flex justify-between gap-3">
+                <dt className="text-white/65">Length</dt>
+                <dd className="font-medium">{formatDuration(service.durationMin)}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-white/65">With</dt>
+                <dd className="truncate font-medium">{chosenStaff}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-white/65">Day</dt>
+                <dd className="font-medium">{longDay(date)}</dd>
+              </div>
+            </dl>
+          </div>
+          <div className="flex items-end justify-between border-t border-white/12 bg-white/[0.04] px-6 py-4">
+            <span className="text-sm text-white/65">Price</span>
+            <span className="num text-2xl font-bold">
+              {formatMoney(service.priceMinor, service.currency)}
+            </span>
+          </div>
+        </div>
+        <p className="mt-3 px-1 text-xs text-ink-faint">
+          Tap a time to hold it for you while you add your details.
+        </p>
+      </aside>
     </div>
   );
 };
+
+const longDay = (date: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(new Date(`${date}T00:00:00Z`));

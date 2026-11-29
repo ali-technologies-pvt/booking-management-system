@@ -1,8 +1,8 @@
 import clsx from 'clsx';
 import { Suspense } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
-import { Building2, LayoutGrid, LogOut, ShieldCheck } from 'lucide-react';
-import { Avatar, Skeleton, ThemeToggle } from '@platform/ui';
+import { Building2, LayoutGrid, LogOut } from 'lucide-react';
+import { Avatar, BrandMark, Preloader, ThemeToggle, TopProgress } from '@platform/ui';
 import { useSession } from './session';
 
 const navigation = [
@@ -17,15 +17,13 @@ export const Shell = () => {
   if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col bg-gradient-navy px-4 py-6 text-white lg:flex">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr]">
+      <aside className="sticky top-0 hidden h-dvh flex-col bg-navy-deep px-4 py-6 text-white lg:flex">
         <div className="mb-8 flex items-center gap-3 px-2">
-          <span className="grid size-10 place-items-center rounded-xl bg-gradient-brand shadow-card">
-            <ShieldCheck className="size-5" />
-          </span>
+          <BrandMark size={40} tone="blue" />
           <div>
-            <p className="font-semibold">Super Admin</p>
-            <p className="text-xs text-white/60">Platform portal</p>
+            <p className="font-display text-[17px] font-semibold">Super Admin</p>
+            <p className="text-xs text-sky/80">Platform control</p>
           </div>
         </div>
         <nav className="flex flex-1 flex-col gap-1">
@@ -36,21 +34,19 @@ export const Shell = () => {
               end={end}
               className={({ isActive }) =>
                 clsx(
-                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
+                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors',
                   isActive
-                    ? 'bg-white/15 text-white'
+                    ? 'bg-white text-navy [&_svg]:text-blue'
                     : 'text-white/70 hover:bg-white/10 hover:text-white',
                 )
               }
             >
-              <Icon className="size-4" /> {label}
+              <Icon className="size-[18px]" /> {label}
             </NavLink>
           ))}
         </nav>
         <div className="flex items-center gap-2 rounded-xl px-2 py-2">
-          <span className="rounded-full bg-white">
-            <Avatar name={session.admin.name} size="sm" />
-          </span>
+          <Avatar name={session.admin.name} size="sm" className="ring-2 ring-white/20" />
           <p className="min-w-0 flex-1 truncate text-sm font-semibold">{session.admin.name}</p>
           <ThemeToggle className="text-white/70 hover:bg-white/10 hover:text-white" />
           <button
@@ -64,8 +60,8 @@ export const Shell = () => {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 flex items-center gap-2 bg-gradient-navy px-4 py-3 text-white lg:hidden">
-        <ShieldCheck className="size-5" />
+      <header className="sticky top-0 z-20 flex items-center gap-2 bg-navy-deep px-4 py-3 text-white lg:hidden">
+        <BrandMark size={28} tone="blue" />
         <p className="flex-1 truncate font-semibold">Admin</p>
         {navigation.map(({ to, label, end }) => (
           <NavLink
@@ -89,10 +85,19 @@ export const Shell = () => {
         </button>
       </header>
 
-      <main className="px-4 pb-16 pt-6 sm:px-8 lg:pt-10">
-        <div className="mx-auto max-w-6xl">
-          <Suspense fallback={<Skeleton className="h-64" />}>
-            <Outlet />
+      <main className="min-w-0 px-4 pt-6 pb-16 sm:px-8 lg:px-10 lg:pt-10">
+        <div className="mx-auto max-w-7xl">
+          <Suspense
+            fallback={
+              <>
+                <TopProgress />
+                <Preloader />
+              </>
+            }
+          >
+            <div key={location.pathname} className="animate-rise">
+              <Outlet />
+            </div>
           </Suspense>
         </div>
       </main>

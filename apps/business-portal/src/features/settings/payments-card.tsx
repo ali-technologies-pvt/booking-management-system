@@ -23,7 +23,7 @@ const CopyField = ({ label, value }: { label: string; value: string }) => {
     <div>
       <p className="mb-1 text-sm font-medium text-ink">{label}</p>
       <div className="flex gap-2">
-        <code className="min-w-0 flex-1 truncate rounded-xl bg-surface-muted px-3.5 py-2.5 text-sm text-ink">
+        <code className="min-w-0 flex-1 truncate rounded-xl bg-surface-muted px-3.5 py-2.5 font-sans text-sm font-medium text-ink">
           {value}
         </code>
         <Button

@@ -1,41 +1,84 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { CalendarCheck2, Coins, Link2, UserCheck } from 'lucide-react';
-import { formatMoney, formatTime, greeting, todayIn } from '@platform/sdk';
-import { Button, Card, EmptyState, PageHeader, Skeleton } from '@platform/ui';
+import { CalendarPlus, Check, Copy } from 'lucide-react';
+import { can } from '@platform/contracts';
+import {
+  addDaysTo,
+  formatDay,
+  formatShortDate,
+  formatTime,
+  greeting,
+  todayIn,
+} from '@platform/sdk';
+import {
+  BarChart,
+  Button,
+  CalendarArt,
+  CountUp,
+  Donut,
+  EmptyState,
+  Panel,
+  Segmented,
+  Skeleton,
+  Sparkline,
+} from '@platform/ui';
 import { useBusiness } from '../../app/business';
 import { useSignedIn } from '../../app/session';
 import { bookingLink } from '../../lib/config';
+import { compactMoney, wholeMoney } from '../../lib/money';
 import { useNow } from '../../lib/use-now';
 import { AppointmentRow } from './appointment-row';
 import { dayRange } from './day-range';
+import { DayTimeline } from './day-timeline';
 
-const Stat = ({
-  icon,
+/** One number in the hero. The first one is bigger: it is the answer to "how busy are we". */
+const HeroStat = ({
   label,
-  value,
+  children,
   note,
+  trend,
 }: {
-  icon: React.ReactNode;
   label: string;
-  value: string;
+  children: React.ReactNode;
   note: string;
+  trend?: number[];
 }) => (
-  <Card className="flex flex-col gap-3 p-5 animate-rise">
-    <span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand-ink">
-      {icon}
-    </span>
-    <div>
-      <p className="text-sm text-ink-muted">{label}</p>
-      <p className="text-2xl font-bold tracking-tight text-ink">{value}</p>
-      <p className="text-xs text-ink-faint">{note}</p>
+  <div className="min-w-0 border-white/15 py-1 sm:border-l sm:pl-6 sm:first:border-l-0 sm:first:pl-0">
+    <p className="text-[13px] text-white/65">{label}</p>
+    <div className="mt-1 flex items-end gap-3">
+      <p className="font-display text-[2rem] leading-none font-bold tracking-tight sm:text-[2.5rem]">
+        {children}
+      </p>
+      {trend && trend.length > 1 ? (
+        <Sparkline values={trend} className="mb-1 hidden w-16 shrink-0 text-sky 2xl:block" />
+      ) : null}
     </div>
-  </Card>
+    <p className="mt-2 text-xs text-sky/85">{note}</p>
+  </div>
 );
 
+const CopyButton = ({ slug }: { slug: string }) => {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      variant="inverse"
+      icon={copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+      onClick={() => {
+        void navigator.clipboard?.writeText(bookingLink(slug));
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      }}
+    >
+      {copied ? 'Link copied' : 'Copy booking link'}
+    </Button>
+  );
+};
+
 /**
- * The first screen staff see: a greeting, how the day looks in plain words, and the list
- * of today's clients with one-tap check-in.
+ * The first screen staff see. A navy hero answers "how is today going" with the day's
+ * numbers and every visit laid out per practitioner; below it sit the visit list with
+ * one-tap check-in, the last two weeks of takings and what people are booking.
  */
 export const TodayPage = () => {
   const { api, session } = useSignedIn();
@@ -47,90 +90,187 @@ export const TodayPage = () => {
     queryFn: () => api.appointments(range.from, range.to),
     refetchInterval: 60_000,
   });
+  const seesMoney = can(session.user.role, 'viewReports');
+  const report = useQuery({
+    queryKey: ['report', addDaysTo(today, -13), today],
+    queryFn: () => api.report(addDaysTo(today, -13), today),
+    enabled: seesMoney,
+    staleTime: 5 * 60_000,
+  });
+  const [show, setShow] = useState<'next' | 'all'>('next');
 
   const now = useNow();
+  const money = (minor: number) => wholeMoney(minor, business.currency);
   const firstName = session.user.name.split(' ')[0];
   const list = appointments.data ?? [];
   const active = list.filter((a) => a.status !== 'cancelled' && a.status !== 'no_show');
-  const nextUp = active.find((a) => Date.parse(a.endsAt) > now && a.status !== 'completed');
+  const upcoming = active.filter((a) => Date.parse(a.endsAt) > now && a.status !== 'completed');
+  const nextUp = upcoming[0];
   const expected = active.reduce((sum, a) => sum + a.priceMinor, 0);
   const arrived = list.filter((a) => a.status === 'checked_in' || a.status === 'completed').length;
+  const shown = show === 'next' ? upcoming : list;
+
+  const daily = report.data?.daily ?? [];
+  const week = daily.slice(-7);
+  const weekRevenue = week.reduce((sum, d) => sum + d.revenueMinor, 0);
+
+  const serviceMix = new Map<string, number>();
+  for (const a of active) serviceMix.set(a.service.name, (serviceMix.get(a.service.name) ?? 0) + 1);
 
   const summary =
     active.length === 0
       ? 'Your calendar is clear today.'
-      : `${active.length} ${active.length === 1 ? 'client is' : 'clients are'} coming in today${
-          nextUp
-            ? `. Next up: ${nextUp.client.name} at ${formatTime(nextUp.startsAt, business.timezone, business.country)}`
-            : ''
-        }.`;
+      : upcoming.length === 0
+        ? 'Every visit today is done. Nice work.'
+        : `${upcoming.length} ${upcoming.length === 1 ? 'visit' : 'visits'} still to come${
+            nextUp
+              ? `. Next up: ${nextUp.client.name} at ${formatTime(nextUp.startsAt, business.timezone, business.country)}`
+              : ''
+          }.`;
 
   return (
     <>
-      <PageHeader title={`${greeting(business.timezone)}, ${firstName}`} subtitle={summary} />
-
-      <div className="mb-8 grid gap-4 sm:grid-cols-3">
-        <Stat
-          icon={<CalendarCheck2 className="size-5" />}
-          label="Bookings today"
-          value={String(active.length)}
-          note={`${list.length - active.length} cancelled or no-show`}
-        />
-        <Stat
-          icon={<UserCheck className="size-5" />}
-          label="Arrived"
-          value={`${arrived} of ${active.length}`}
-          note="Checked in or completed"
-        />
-        <Stat
-          icon={<Coins className="size-5" />}
-          label="Expected revenue"
-          value={formatMoney(expected, business.currency)}
-          note="From today’s active bookings"
-        />
-      </div>
-
-      <Card className="p-2 sm:p-4">
-        <div className="flex items-center justify-between px-3 py-2">
-          <h2 className="font-semibold text-ink">Today’s schedule</h2>
-          <Link to="/calendar">
-            <Button size="sm" variant="secondary">
-              Open calendar
-            </Button>
-          </Link>
-        </div>
-        {appointments.isPending ? (
-          <div className="flex flex-col gap-2 p-3">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-16" />
-            ))}
+      <section className="relative mb-6 overflow-hidden rounded-[var(--radius-panel)] bg-navy p-6 text-white shadow-[var(--shadow-pop)] sm:p-8">
+        <div className="relative">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-sky">
+                {formatDay(new Date(now).toISOString(), business.timezone, business.country)}
+              </p>
+              <h1 className="mt-2 text-[2.25rem] leading-[1.02] font-bold sm:text-[3rem]">
+                {greeting(business.timezone)}, {firstName}
+              </h1>
+              <p className="mt-2 text-[15px] text-white/75">{summary}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <CopyButton slug={business.slug} />
+              <Link to="/calendar">
+                <Button icon={<CalendarPlus className="size-4" />}>New booking</Button>
+              </Link>
+            </div>
           </div>
-        ) : list.length === 0 ? (
-          <EmptyState
-            icon={<Link2 />}
-            title="No bookings yet today"
-            body="Share your booking link on WhatsApp or Instagram and new bookings will appear here instantly."
-            action={
-              <Button
-                variant="secondary"
-                onClick={() => void navigator.clipboard?.writeText(bookingLink(business.slug))}
+
+          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 sm:gap-0">
+            <HeroStat
+              label="Visits today"
+              note={`${list.length - active.length} cancelled or missed`}
+            >
+              <CountUp value={active.length} />
+            </HeroStat>
+            <HeroStat label="Arrived" note="Checked in or done">
+              <CountUp value={arrived} />
+              <span className="text-xl text-white/50"> / {active.length}</span>
+            </HeroStat>
+            <HeroStat label="Expected today" note="From visits still on the books">
+              <CountUp value={expected} format={money} />
+            </HeroStat>
+            {seesMoney ? (
+              <HeroStat
+                label="Last 7 days"
+                note={`${week.reduce((s, d) => s + d.bookings, 0)} visits`}
+                trend={week.map((d) => d.revenueMinor)}
               >
-                Copy booking link
-              </Button>
-            }
-          />
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {list.map((appointment) => (
-              <AppointmentRow
-                key={appointment.id}
-                appointment={appointment}
-                highlight={appointment.id === nextUp?.id}
+                <CountUp value={weekRevenue} format={money} />
+              </HeroStat>
+            ) : null}
+          </div>
+
+          <div className="mt-8 border-t border-white/12 pt-6">
+            {appointments.isPending ? (
+              <div className="flex flex-col gap-3">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="sheen h-9 rounded-md bg-white/10" />
+                ))}
+              </div>
+            ) : (
+              <DayTimeline appointments={list} dayStartMs={Date.parse(range.from)} now={now} />
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <Panel
+          title="Visits"
+          subtitle={`${upcoming.length} to come, ${arrived} arrived`}
+          action={
+            <Segmented
+              label="Which visits"
+              value={show}
+              onChange={setShow}
+              options={[
+                { value: 'next', label: 'Still to come' },
+                { value: 'all', label: 'All today' },
+              ]}
+            />
+          }
+        >
+          {appointments.isPending ? (
+            <div className="flex flex-col gap-2">
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-[72px]" />
+              ))}
+            </div>
+          ) : shown.length === 0 ? (
+            <EmptyState
+              art={<CalendarArt />}
+              title={list.length === 0 ? 'No bookings yet today' : 'Nobody else is due today'}
+              body={
+                list.length === 0
+                  ? 'Share your booking link on WhatsApp or Instagram. New bookings appear here instantly.'
+                  : 'Switch to "All today" to see the visits that are done.'
+              }
+            />
+          ) : (
+            <ul className="-mx-2 flex flex-col">
+              {shown.map((appointment) => (
+                <AppointmentRow
+                  key={appointment.id}
+                  appointment={appointment}
+                  highlight={appointment.id === nextUp?.id}
+                />
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <div className="flex flex-col gap-6">
+          {seesMoney ? (
+            <Panel title="Takings" subtitle="Last 14 days, from visits that took place">
+              {report.isPending ? (
+                <Skeleton className="h-[220px]" />
+              ) : (
+                <BarChart
+                  ariaLabel="Takings per day for the last 14 days"
+                  data={daily.map((d) => ({
+                    label: formatShortDate(d.date, business.country),
+                    value: d.revenueMinor,
+                    note: `${d.bookings} ${d.bookings === 1 ? 'visit' : 'visits'}`,
+                  }))}
+                  emphasis={daily.length - 1}
+                  format={(n) => compactMoney(n, business.currency)}
+                  height={180}
+                  tickEvery={4}
+                />
+              )}
+            </Panel>
+          ) : null}
+          <Panel title="Today’s treatments" subtitle="What people booked">
+            {serviceMix.size === 0 ? (
+              <p className="text-sm text-ink-faint">Nothing booked yet.</p>
+            ) : (
+              <Donut
+                ariaLabel="Share of today's visits by treatment"
+                data={[...serviceMix.entries()].map(([label, value]) => ({ label, value }))}
+                centre={<CountUp value={active.length} />}
+                centreLabel="visits"
               />
-            ))}
-          </ul>
-        )}
-      </Card>
+            )}
+          </Panel>
+        </div>
+      </div>
     </>
   );
 };
+
+/** "£1.2k" style for chart axes, where full amounts would crowd the labels. */
