@@ -20,6 +20,14 @@ export const formatDay = (iso: string, timeZone: string, country: Country): stri
     month: 'long',
   }).format(new Date(iso));
 
+/** A calendar day (YYYY-MM-DD) as "31 Oct" (UK, PK) or "Oct 31" (US). */
+export const formatShortDate = (date: string, country: Country): string =>
+  new Intl.DateTimeFormat(localeByCountry[country], {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'short',
+  }).format(new Date(`${date}T00:00:00Z`));
+
 /** Today's date (YYYY-MM-DD) as the clock on the clinic's wall shows it. */
 export const todayIn = (timeZone: string, now = new Date()): string =>
   new Intl.DateTimeFormat('en-CA', {

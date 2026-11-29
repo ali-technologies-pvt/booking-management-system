@@ -1,5 +1,7 @@
 import {
+  discountFor,
   HOLD_MINUTES,
+  promotionProblem,
   type Appointment,
   type CreateBookingInput,
   type CreateHoldInput,
@@ -13,6 +15,12 @@ import { AppError, notFound } from '../../lib/errors';
 import { newId } from '../../lib/ids';
 import { findAppointment, findAppointmentByHold } from '../appointments/appointments.repository';
 import { findService } from '../catalog/catalog.repository';
+import { hasStripe } from '../payments/payments.repository';
+import {
+  findPromotionByCode,
+  redeemPromotion,
+  releasePromotion,
+} from '../promotions/promotions.repository';
 import { upsertClient } from '../clients/clients.repository';
 import { findStaff } from '../staff/staff.repository';
 import { findDefaultBranch } from '../tenants/tenants.repository';
@@ -109,23 +117,66 @@ export const confirmBooking = async (
     );
   }
 
+  // Card needs a connected payment account (and Stripe only serves USD and GBP).
+  // Bank transfer has no way to be confirmed yet, so it is not offered.
+  if (input.paymentMethod === 'bank_transfer') {
+    throw new AppError(
+      'VALIDATION_FAILED',
+      'Bank transfer is not available. Please pay by card or at the clinic.',
+    );
+  }
+  if (input.paymentMethod === 'card' && !(await hasStripe(db, tenant.id))) {
+    throw new AppError(
+      'VALIDATION_FAILED',
+      'Online payment is not available. Please pay at the clinic.',
+    );
+  }
+
   const branch = await findDefaultBranch(db, tenant.id);
   const clientId = await upsertClient(db, tenant.id, input.client);
 
-  const result = await calendar.confirmHold(input.holdId, {
-    id: newId(),
-    branchId: branch.id,
-    clientId,
-    serviceId: service.id,
-    // Card and bank transfer wait for the payment to arrive; pay-at-clinic is confirmed now.
-    status: input.paymentMethod === 'pay_at_clinic' ? 'confirmed' : 'pending_payment',
-    source: 'online',
-    priceMinor: service.priceMinor,
-    currency: tenant.currency,
-    paymentMethod: input.paymentMethod,
-    notes: input.notes,
-    actorUserId: null,
-  });
+  // A promo code is used up before the booking is made, in one atomic step, so two clients
+  // racing for the last use cannot both get it. It is given back if the booking does not happen.
+  let discountMinor = 0;
+  let redeemedId: string | null = null;
+  if (input.promoCode) {
+    const promo = await findPromotionByCode(db, tenant.id, input.promoCode);
+    if (!promo || promotionProblem(promo, Date.now())) {
+      throw new AppError('VALIDATION_FAILED', 'This promo code is not valid.');
+    }
+    if (!(await redeemPromotion(db, tenant.id, promo.id))) {
+      throw new AppError('VALIDATION_FAILED', 'This promo code is not valid.');
+    }
+    redeemedId = promo.id;
+    discountMinor = discountFor(service.priceMinor, promo);
+  }
+
+  let result: Awaited<ReturnType<typeof calendar.confirmHold>>;
+  try {
+    result = await calendar.confirmHold(input.holdId, {
+      id: newId(),
+      branchId: branch.id,
+      clientId,
+      serviceId: service.id,
+      // Card and bank transfer wait for the payment to arrive; pay-at-clinic is confirmed now.
+      status: input.paymentMethod === 'pay_at_clinic' ? 'confirmed' : 'pending_payment',
+      source: 'online',
+      priceMinor: service.priceMinor - discountMinor,
+      discountMinor,
+      promoCode: input.promoCode,
+      currency: tenant.currency,
+      paymentMethod: input.paymentMethod,
+      notes: input.notes,
+      actorUserId: null,
+    });
+  } catch (error) {
+    if (redeemedId) await releasePromotion(db, tenant.id, redeemedId);
+    throw error;
+  }
+  // A failed or repeated confirm did not use this code for a new booking.
+  if (redeemedId && (!result.ok || !result.created)) {
+    await releasePromotion(db, tenant.id, redeemedId);
+  }
 
   if (!result.ok) {
     throw result.reason === 'HOLD_EXPIRED'

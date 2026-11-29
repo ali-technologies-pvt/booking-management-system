@@ -8,6 +8,8 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
+      // Plain scripts served as-is, such as the push service worker.
+      'apps/*/public/**',
       '**/.wrangler/**',
       '**/node_modules/**',
       '**/.turbo/**',

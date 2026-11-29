@@ -1,7 +1,7 @@
 import { notificationJobSchema, type NotificationJob } from '@platform/contracts';
 import { createDb } from '@platform/db';
 import { dispatch, RetryLater } from './dispatch';
-import { dueReminders } from './reminders';
+import { dueReminders, releaseUnpaidBookings } from './reminders';
 
 export interface Env {
   DB: D1Database;
@@ -12,6 +12,10 @@ export interface Env {
   EMAIL_FROM?: string;
   /** Where Client Portals live, e.g. https://yourdomain.com. Used for "manage booking" links. */
   CLIENT_PORTAL_URL?: string;
+  /** Optional: without these, team notifications on phones and computers are skipped. */
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
 }
 
 export default {
@@ -36,6 +40,14 @@ export default {
           encryptionKey: env.ENCRYPTION_KEY,
           email,
           clientPortalUrl: env.CLIENT_PORTAL_URL,
+          vapid:
+            env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY
+              ? {
+                  publicKey: env.VAPID_PUBLIC_KEY,
+                  privateKey: env.VAPID_PRIVATE_KEY,
+                  subject: env.VAPID_SUBJECT ?? 'mailto:support@example.com',
+                }
+              : null,
         });
         message.ack();
       } catch (error) {
@@ -48,7 +60,9 @@ export default {
 
   /** Every 15 minutes: queue the 24-hour and 2-hour reminders that are now due. */
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
-    const jobs = await dueReminders(createDb(env.DB), controller.scheduledTime);
+    const db = createDb(env.DB);
+    await releaseUnpaidBookings(db, controller.scheduledTime);
+    const jobs = await dueReminders(db, controller.scheduledTime);
     if (jobs.length > 0) await env.NOTIFICATIONS.sendBatch(jobs.map((body) => ({ body })));
   },
 } satisfies ExportedHandler<Env>;

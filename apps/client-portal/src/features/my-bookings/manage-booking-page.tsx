@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router';
-import { ArrowLeft, CalendarClock, CalendarX2, Check, Info } from 'lucide-react';
+import { Link, useParams, useSearchParams } from 'react-router';
+import { ArrowLeft, CalendarClock, CalendarX2, Check, CreditCard, Info } from 'lucide-react';
 import type { ClientBooking, Slot } from '@platform/contracts';
-import { ApiRequestError, formatDay, formatTime, todayIn } from '@platform/sdk';
+import { ApiRequestError, formatDay, formatMoney, formatTime, todayIn } from '@platform/sdk';
 import { Button, Card, Dialog, EmptyState, Notice, Skeleton } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
 import { saveBooking } from '../../lib/saved-bookings';
@@ -62,9 +62,14 @@ export const ManageBookingPage = () => {
   // Read once per visit; the page does not need a ticking clock.
   const [nowMs] = useState(() => Date.now());
 
+  const [params] = useSearchParams();
+  const justPaid = params.get('paid') === '1';
+
   const query = useQuery({
     queryKey: ['my-booking', id],
     queryFn: () => api.myBooking(id, key),
+    // Right after paying, Stripe tells us a moment later. Keep checking until it has.
+    refetchInterval: (q) => (justPaid && q.state.data?.status === 'pending_payment' ? 2000 : false),
     retry: (count, error) =>
       !(error instanceof ApiRequestError && error.status === 404) && count < 1,
   });
@@ -82,6 +87,11 @@ export const ManageBookingPage = () => {
     setConfirmingCancel(false);
     setNotice(message);
   };
+
+  const pay = useMutation({
+    mutationFn: () => api.payBooking(id, key),
+    onSuccess: ({ url }) => window.location.assign(url),
+  });
 
   const cancel = useMutation({
     mutationFn: () => api.cancelBooking(id, key),
@@ -140,8 +150,43 @@ export const ManageBookingPage = () => {
         </div>
       ) : null}
 
+      {booking.status === 'pending_payment' && booking.payment ? (
+        <div className="mb-4">
+          {justPaid ? (
+            <Notice tone="good">
+              Thank you! We are confirming your payment. This page updates by itself.
+            </Notice>
+          ) : (
+            <Card className="flex flex-col gap-3 p-5">
+              <p className="font-semibold text-ink">
+                Pay {formatMoney(booking.payment.dueMinor, booking.currency)} to confirm your
+                booking
+              </p>
+              <p className="text-sm text-ink-muted">
+                Your time is kept for a short while. Payment is on a secure page and we never see
+                your card details.
+              </p>
+              {pay.error instanceof ApiRequestError ? <Notice>{pay.error.message}</Notice> : null}
+              <Button
+                icon={<CreditCard className="size-4" />}
+                loading={pay.isPending}
+                onClick={() => pay.mutate()}
+              >
+                Pay now
+              </Button>
+            </Card>
+          )}
+        </div>
+      ) : null}
+
       <Card className="p-6">
         <BookingSummary booking={booking} />
+        {booking.payment?.paid ? (
+          <p className="mt-4 flex items-center gap-2 text-sm font-medium text-good">
+            <Check className="size-4" /> Paid online:{' '}
+            {formatMoney(booking.payment.dueMinor, booking.currency)}
+          </p>
+        ) : null}
       </Card>
 
       {booking.canChange ? (
@@ -186,6 +231,9 @@ export const ManageBookingPage = () => {
             {booking.service.name} on {formatDay(booking.startsAt, tenant.timezone, tenant.country)}
             , {formatTime(booking.startsAt, tenant.timezone, tenant.country)}. The time will be
             given to someone else.
+            {booking.payment?.paid
+              ? ` You paid online, and ${tenant.name} will handle your refund.`
+              : ''}
           </p>
           {cancel.error instanceof ApiRequestError ? <Notice>{cancel.error.message}</Notice> : null}
           <div className="flex justify-end gap-2">

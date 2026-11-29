@@ -11,7 +11,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply booking-db --remote",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "admin:create": "node scripts/create-platform-admin.mjs"
+    "admin:create": "node scripts/create-platform-admin.mjs",
+    "vapid:generate": "node scripts/generate-vapid-keys.mjs"
   },
   "dependencies": {
     "@platform/contracts": "workspace:*",

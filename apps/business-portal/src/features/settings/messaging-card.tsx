@@ -165,7 +165,7 @@ const SmsForm = ({ onSaved }: { onSaved: () => void }) => {
 };
 
 const channels: Record<
-  IntegrationKind,
+  Exclude<IntegrationKind, 'stripe'>,
   { title: string; body: string; icon: typeof MessageCircle }
 > = {
   whatsapp: {
@@ -182,7 +182,11 @@ const channels: Record<
 
 const statusTone = { active: 'good', pending: 'warn', failed: 'bad' } as const;
 
-const ChannelRow = ({ status }: { status: IntegrationStatus }) => {
+const ChannelRow = ({
+  status,
+}: {
+  status: IntegrationStatus & { kind: Exclude<IntegrationKind, 'stripe'> };
+}) => {
   const { api } = useSignedIn();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
@@ -254,9 +258,14 @@ export const MessagingCard = () => {
         <Skeleton className="mt-4 h-32" />
       ) : (
         <ul className="divide-y divide-line/70">
-          {(integrations.data ?? []).map((status) => (
-            <ChannelRow key={status.kind} status={status} />
-          ))}
+          {(integrations.data ?? [])
+            .filter(
+              (s): s is IntegrationStatus & { kind: Exclude<IntegrationKind, 'stripe'> } =>
+                s.kind !== 'stripe',
+            )
+            .map((status) => (
+              <ChannelRow key={status.kind} status={status} />
+            ))}
         </ul>
       )}
     </Card>

@@ -1,9 +1,20 @@
 import clsx from 'clsx';
 import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router';
-import { CalendarDays, LogOut, Scissors, Settings, Sun, Users, UserRound } from 'lucide-react';
+import {
+  BarChart3,
+  CalendarDays,
+  LogOut,
+  Scissors,
+  Settings,
+  Sun,
+  Tag,
+  Users,
+  UserRound,
+} from 'lucide-react';
 import { can } from '@platform/contracts';
 import { Avatar, Skeleton, ThemeToggle } from '@platform/ui';
+import { NotificationsToggle } from '../features/notifications/notifications-toggle';
 import { useBusiness } from './business';
 import { useSignedIn } from './session';
 
@@ -23,6 +34,20 @@ const navigation = [
     icon: Scissors,
     end: false,
     show: (role: Parameters<typeof can>[0]) => can(role, 'manageCatalog'),
+  },
+  {
+    to: '/promotions',
+    label: 'Promo codes',
+    icon: Tag,
+    end: false,
+    show: (role: Parameters<typeof can>[0]) => can(role, 'manageCatalog'),
+  },
+  {
+    to: '/reports',
+    label: 'Reports',
+    icon: BarChart3,
+    end: false,
+    show: (role: Parameters<typeof can>[0]) => can(role, 'viewReports'),
   },
   {
     to: '/team',
@@ -80,12 +105,15 @@ export const Shell = () => {
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center gap-3 rounded-xl px-2 py-2">
+        <div className="flex items-center gap-3 rounded-xl px-2 pt-2">
           <Avatar name={session.user.name} size="sm" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-ink">{session.user.name}</p>
             <p className="text-xs capitalize text-ink-faint">{session.user.role}</p>
           </div>
+        </div>
+        <div className="flex items-center gap-1 px-1 pt-2">
+          <NotificationsToggle />
           <ThemeToggle />
           <button
             onClick={signOut}
@@ -106,6 +134,7 @@ export const Shell = () => {
           <p className="truncate text-sm font-semibold text-ink">{business.name}</p>
           <p className="text-[11px] text-ink-faint">Business Portal</p>
         </div>
+        <NotificationsToggle />
         <ThemeToggle />
         <button
           onClick={signOut}
@@ -125,21 +154,23 @@ export const Shell = () => {
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line/70 bg-surface/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        {items.map(({ to, label, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              clsx(
-                'flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium',
-                isActive ? 'text-brand-ink' : 'text-ink-faint',
-              )
-            }
-          >
-            <Icon className="size-5" /> {label}
-          </NavLink>
-        ))}
+        {items
+          .filter((item) => item.to !== '/promotions')
+          .map(({ to, label, icon: Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                clsx(
+                  'flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium',
+                  isActive ? 'text-brand-ink' : 'text-ink-faint',
+                )
+              }
+            >
+              <Icon className="size-5" /> {label}
+            </NavLink>
+          ))}
       </nav>
     </div>
   );

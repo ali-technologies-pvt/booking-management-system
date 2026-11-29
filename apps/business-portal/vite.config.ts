@@ -20,7 +20,12 @@ export default defineConfig({
         start_url: '/',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
-      workbox: { navigateFallback: '/index.html', runtimeCaching: [] },
+      workbox: {
+        navigateFallback: '/index.html',
+        runtimeCaching: [],
+        // Shows notifications from the notifications worker.
+        importScripts: ['push-sw.js'],
+      },
     }),
   ],
 });

@@ -20,6 +20,12 @@ const ClientsPage = lazy(() =>
 const ServicesPage = lazy(() =>
   import('./features/services/services-page').then((m) => ({ default: m.ServicesPage })),
 );
+const PromotionsPage = lazy(() =>
+  import('./features/promotions/promotions-page').then((m) => ({ default: m.PromotionsPage })),
+);
+const ReportsPage = lazy(() =>
+  import('./features/reports/reports-page').then((m) => ({ default: m.ReportsPage })),
+);
 const SettingsPage = lazy(() =>
   import('./features/settings/settings-page').then((m) => ({ default: m.SettingsPage })),
 );
@@ -71,6 +77,22 @@ const router = createBrowserRouter([
             element: (
               <RequirePermission permission="manageCatalog">
                 <ServicesPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'promotions',
+            element: (
+              <RequirePermission permission="manageCatalog">
+                <PromotionsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'reports',
+            element: (
+              <RequirePermission permission="viewReports">
+                <ReportsPage />
               </RequirePermission>
             ),
           },

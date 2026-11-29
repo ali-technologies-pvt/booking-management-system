@@ -235,6 +235,9 @@ export const appointments = sqliteTable(
     paymentMethod: text('payment_method', {
       enum: ['pay_at_clinic', 'card', 'bank_transfer'],
     }).notNull(),
+    /** What a promo code took off. `priceMinor` is already the discounted amount. */
+    discountMinor: integer('discount_minor').notNull().default(0),
+    promoCode: text('promo_code'),
     notes: text('notes'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -284,6 +287,26 @@ export const tenantIntegrations = sqliteTable(
   (t) => [uniqueIndex('tenant_integrations_kind_idx').on(t.tenantId, t.kind)],
 );
 
+/** One browser or phone where a team member turned on notifications. */
+export const pushSubscriptions = sqliteTable(
+  'push_subscriptions',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    endpoint: text('endpoint').notNull(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('push_subscriptions_endpoint_idx').on(t.endpoint),
+    index('push_subscriptions_tenant_idx').on(t.tenantId),
+  ],
+);
+
 /** Delivery log for every message we try to send. */
 export const notifications = sqliteTable(
   'notifications',
@@ -318,4 +341,50 @@ export const auditLogs = sqliteTable(
     at: createdAt(),
   },
   (t) => [index('audit_logs_tenant_idx').on(t.tenantId, t.at)],
+);
+
+/** One attempt to collect money for a booking through the business's own payment account. */
+export const payments = sqliteTable(
+  'payments',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    appointmentId: text('appointment_id')
+      .notNull()
+      .references(() => appointments.id, { onDelete: 'cascade' }),
+    provider: text('provider', { enum: ['stripe', 'safepay', 'payfast'] }).notNull(),
+    /** The gateway's id for this attempt, e.g. the Stripe Checkout Session id. */
+    providerRef: text('provider_ref').notNull(),
+    amountMinor: integer('amount_minor').notNull(),
+    currency: text('currency', { enum: ['USD', 'GBP', 'PKR'] }).notNull(),
+    status: text('status', { enum: ['pending', 'paid', 'expired', 'failed'] })
+      .notNull()
+      .default('pending'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('payments_provider_ref_idx').on(t.provider, t.providerRef),
+    index('payments_appointment_idx').on(t.appointmentId),
+  ],
+);
+
+/** Discount codes a business gives its clients. */
+export const promotions = sqliteTable(
+  'promotions',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    /** Always upper case. */
+    code: text('code').notNull(),
+    discountType: text('discount_type', { enum: ['percent', 'fixed'] }).notNull(),
+    value: integer('value').notNull(),
+    startsAt: integer('starts_at'),
+    endsAt: integer('ends_at'),
+    maxUses: integer('max_uses'),
+    usedCount: integer('used_count').notNull().default(0),
+    active: integer('active', { mode: 'boolean' }).notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('promotions_tenant_code_idx').on(t.tenantId, t.code)],
 );

@@ -2,8 +2,9 @@ import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createDb } from '@platform/db';
 import { encryptJson, signBookingLink } from '@platform/secrets';
+import { fromBase64Url, toBase64Url, type VapidKeys } from '../src/channels/webpush';
 import { dispatch, RetryLater } from '../src/dispatch';
-import { dueReminders } from '../src/reminders';
+import { dueReminders, releaseUnpaidBookings, UNPAID_GRACE_MS } from '../src/reminders';
 
 const START = Date.UTC(2026, 11, 1, 6, 0);
 let n = 0;
@@ -216,5 +217,237 @@ describe('reminders', () => {
     ]);
     const never = await dueReminders(db, START - 5 * 3_600_000);
     expect(never.filter((j) => j.appointmentId === appointmentId)).toEqual([]);
+  });
+});
+
+describe('unpaid card bookings', () => {
+  const makeUnpaid = async (ageMs: number, pendingPageAgeMs?: number) => {
+    const { tenantId, appointmentId } = await seed('pending_payment');
+    const now = Date.now();
+    await env.DB.prepare(
+      `UPDATE appointments SET payment_method = 'card', created_at = ? WHERE id = ?`,
+    )
+      .bind(now - ageMs, appointmentId)
+      .run();
+    if (pendingPageAgeMs !== undefined) {
+      await env.DB.prepare(
+        `INSERT INTO payments (id, tenant_id, appointment_id, provider, provider_ref, amount_minor, currency, status, created_at)
+         VALUES (?, ?, ?, 'stripe', ?, 100, 'PKR', 'pending', ?)`,
+      )
+        .bind(
+          `${appointmentId}P`,
+          tenantId,
+          appointmentId,
+          `cs_${appointmentId}`,
+          now - pendingPageAgeMs,
+        )
+        .run();
+    }
+    return { appointmentId, now };
+  };
+  const statusOf = (id: string) =>
+    env.DB.prepare('SELECT status FROM appointments WHERE id = ?')
+      .bind(id)
+      .first<{ status: string }>();
+
+  it('gives the time back when nobody paid', async () => {
+    const { appointmentId, now } = await makeUnpaid(UNPAID_GRACE_MS + 60_000);
+    expect(await releaseUnpaidBookings(createDb(env.DB), now)).toBeGreaterThanOrEqual(1);
+    expect((await statusOf(appointmentId))?.status).toBe('cancelled');
+  });
+
+  it('leaves a recent booking, and one whose payment page is still open', async () => {
+    const recent = await makeUnpaid(5 * 60_000);
+    const open = await makeUnpaid(UNPAID_GRACE_MS + 60_000, 10 * 60_000);
+    await releaseUnpaidBookings(createDb(env.DB), recent.now);
+    expect((await statusOf(recent.appointmentId))?.status).toBe('pending_payment');
+    expect((await statusOf(open.appointmentId))?.status).toBe('pending_payment');
+  });
+
+  it('never touches pay-at-clinic or paid bookings', async () => {
+    const { appointmentId } = await seed('confirmed');
+    await env.DB.prepare('UPDATE appointments SET created_at = 1 WHERE id = ?')
+      .bind(appointmentId)
+      .run();
+    await releaseUnpaidBookings(createDb(env.DB), Date.now());
+    expect((await statusOf(appointmentId))?.status).toBe('confirmed');
+  });
+});
+
+/** A browser's side of web push: its own key pair, so the test can open what we send. */
+const makeDevice = async () => {
+  const pair = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, [
+    'deriveBits',
+  ])) as CryptoKeyPair;
+  const publicRaw = new Uint8Array(
+    (await crypto.subtle.exportKey('raw', pair.publicKey)) as ArrayBuffer,
+  );
+  const auth = crypto.getRandomValues(new Uint8Array(16));
+  return { pair, publicRaw, auth, p256dh: toBase64Url(publicRaw), authText: toBase64Url(auth) };
+};
+
+const hkdf = async (secret: Uint8Array, salt: Uint8Array, info: Uint8Array, bytes: number) => {
+  const key = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(
+    await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, key, bytes * 8),
+  );
+};
+
+/** Opens a message the way a browser does (RFC 8291). */
+const openMessage = async (device: Awaited<ReturnType<typeof makeDevice>>, body: Uint8Array) => {
+  const salt = body.slice(0, 16);
+  const idLength = body[20] ?? 0;
+  const serverPublic = body.slice(21, 21 + idLength);
+  const cipher = body.slice(21 + idLength);
+  const serverKey = await crypto.subtle.importKey(
+    'raw',
+    serverPublic,
+    { name: 'ECDH', namedCurve: 'P-256' },
+    false,
+    [],
+  );
+  const shared = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: 'ECDH', public: serverKey } as unknown as SubtleCryptoDeriveKeyAlgorithm,
+      device.pair.privateKey,
+      256,
+    ),
+  );
+  const enc = new TextEncoder();
+  const info = new Uint8Array([
+    ...enc.encode('WebPush: info\0'),
+    ...device.publicRaw,
+    ...serverPublic,
+  ]);
+  const ikm = await hkdf(shared, device.auth, info, 32);
+  const cek = await hkdf(ikm, salt, enc.encode('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = await hkdf(ikm, salt, enc.encode('Content-Encoding: nonce\0'), 12);
+  const aes = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt']);
+  const plain = new Uint8Array(
+    await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, aes, cipher),
+  );
+  return JSON.parse(new TextDecoder().decode(plain.slice(0, plain.length - 1)));
+};
+
+const makeVapid = async (): Promise<VapidKeys> => {
+  const pair = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+    'sign',
+  ])) as CryptoKeyPair;
+  const jwk = (await crypto.subtle.exportKey('jwk', pair.privateKey)) as JsonWebKey;
+  const publicKey = toBase64Url(
+    new Uint8Array([4, ...fromBase64Url(jwk.x ?? ''), ...fromBase64Url(jwk.y ?? '')]),
+  );
+  return { publicKey, privateKey: jwk.d ?? '', subject: 'mailto:test@example.com' };
+};
+
+describe('team push notifications', () => {
+  beforeEach(() => {
+    n += 100;
+  });
+
+  const addMember = async (tenantId: string, userId: string, role: string) => {
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO users (id, email, name, password_hash) VALUES (?, ?, 'User', 'x')`,
+      ).bind(userId, `${userId}@example.com`),
+      env.DB.prepare(`INSERT INTO memberships (user_id, tenant_id, role) VALUES (?, ?, ?)`).bind(
+        userId,
+        tenantId,
+        role,
+      ),
+    ]);
+  };
+  const subscribe = async (
+    tenantId: string,
+    userId: string,
+    device: Awaited<ReturnType<typeof makeDevice>>,
+    endpoint: string,
+  ) =>
+    env.DB.prepare(
+      `INSERT INTO push_subscriptions (id, tenant_id, user_id, endpoint, p256dh, auth) VALUES (?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(`${endpoint}-id`, tenantId, userId, endpoint, device.p256dh, device.authText)
+      .run();
+
+  it('sends an encrypted notification to the front desk that the device can open', async () => {
+    const { tenantId, appointmentId } = await seed();
+    const device = await makeDevice();
+    await addMember(tenantId, `${tenantId}U1`, 'owner');
+    await subscribe(tenantId, `${tenantId}U1`, device, `https://push.example.com/${tenantId}`);
+    const seen: { url: string; headers: Headers; body: Uint8Array }[] = [];
+    const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      seen.push({
+        url: String(input),
+        headers: new Headers(init?.headers),
+        body: init?.body as Uint8Array,
+      });
+      return new Response(null, { status: 201 });
+    }) as typeof fetch;
+
+    await dispatch(
+      { type: 'appointment.confirmed', tenantId, appointmentId },
+      { ...deps(fetcher), vapid: await makeVapid() },
+    );
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.headers.get('authorization')).toMatch(/^vapid t=.+\..+\..+, k=.+$/);
+    const message = await openMessage(device, seen[0]?.body ?? new Uint8Array());
+    expect(message.title).toBe('New booking');
+    expect(message.body).toContain('Dr. Sara');
+    // No client name or treatment on a lock screen.
+    expect(JSON.stringify(message)).not.toContain('Fatima');
+    expect(JSON.stringify(message)).not.toContain('HydraFacial');
+    expect(await sentRows(appointmentId)).toEqual([
+      { channel: 'push', status: 'sent', template: 'confirmation' },
+    ]);
+
+    // Retrying the same job does not notify twice.
+    await dispatch(
+      { type: 'appointment.confirmed', tenantId, appointmentId },
+      { ...deps(fetcher), vapid: await makeVapid() },
+    );
+    expect(seen).toHaveLength(1);
+  });
+
+  it('forgets a device that has unsubscribed, and never notifies other businesses', async () => {
+    const a = await seed();
+    const b = await seed();
+    const device = await makeDevice();
+    await addMember(a.tenantId, `${a.tenantId}U1`, 'manager');
+    await addMember(b.tenantId, `${b.tenantId}U1`, 'owner');
+    await subscribe(a.tenantId, `${a.tenantId}U1`, device, 'https://push.example.com/gone');
+    await subscribe(b.tenantId, `${b.tenantId}U1`, device, 'https://push.example.com/other');
+    const urls: string[] = [];
+    const fetcher = (async (input: RequestInfo | URL) => {
+      urls.push(String(input));
+      return new Response(null, { status: 410 });
+    }) as typeof fetch;
+
+    await dispatch(
+      { type: 'appointment.confirmed', tenantId: a.tenantId, appointmentId: a.appointmentId },
+      { ...deps(fetcher), vapid: await makeVapid() },
+    );
+
+    expect(urls).toEqual(['https://push.example.com/gone']);
+    const left = await env.DB.prepare(
+      `SELECT endpoint FROM push_subscriptions WHERE endpoint LIKE '%/gone' OR endpoint LIKE '%/other'`,
+    ).all<{
+      endpoint: string;
+    }>();
+    expect(left.results.map((r) => r.endpoint)).toEqual(['https://push.example.com/other']);
+  });
+
+  it('asks the queue to retry when the push service is down', async () => {
+    const { tenantId, appointmentId } = await seed();
+    const device = await makeDevice();
+    await addMember(tenantId, `${tenantId}U1`, 'owner');
+    await subscribe(tenantId, `${tenantId}U1`, device, `https://push.example.com/${tenantId}`);
+    const fetcher = (async () => new Response('busy', { status: 503 })) as typeof fetch;
+    await expect(
+      dispatch(
+        { type: 'appointment.confirmed', tenantId, appointmentId },
+        { ...deps(fetcher), vapid: await makeVapid() },
+      ),
+    ).rejects.toBeInstanceOf(RetryLater);
   });
 });

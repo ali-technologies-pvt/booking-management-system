@@ -29,6 +29,27 @@
       "when": 1795896374557,
       "tag": "0003_platform_admins",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795903527697,
+      "tag": "0004_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1795904074651,
+      "tag": "0005_promotions",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1795904428483,
+      "tag": "0006_push_subscriptions",
+      "breakpoints": true
     }
   ]
 }

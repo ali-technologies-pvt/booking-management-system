@@ -1,6 +1,20 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { Hold } from '@platform/contracts';
-import { ApiRequestError, dialCode, formatDay, formatTime, toE164 } from '@platform/sdk';
+import { useMutation } from '@tanstack/react-query';
+import {
+  amountDueNow,
+  type Hold,
+  type PaymentMethod,
+  type PromoCheck,
+  type Service,
+} from '@platform/contracts';
+import {
+  ApiRequestError,
+  dialCode,
+  formatDay,
+  formatMoney,
+  formatTime,
+  toE164,
+} from '@platform/sdk';
 import { Button, Card, Field, Input, Notice, Textarea } from '@platform/ui';
 import { ArrowLeft, Timer } from 'lucide-react';
 import { useTenant } from '../../app/tenant-context';
@@ -11,6 +25,9 @@ export interface DetailsValues {
   phone: string;
   notes: string;
   marketingConsent: boolean;
+  paymentMethod: Extract<PaymentMethod, 'pay_at_clinic' | 'card'>;
+  /** A promo code the server confirmed is valid, or null. */
+  promoCode: string | null;
 }
 
 /** Counts down the 10-minute hold so the client knows how long the slot is kept. */
@@ -26,7 +43,7 @@ const useCountdown = (expiresAt: string) => {
 
 export const DetailsForm = ({
   hold,
-  serviceName,
+  service,
   staffName,
   submitting,
   error,
@@ -34,14 +51,14 @@ export const DetailsForm = ({
   onSubmit,
 }: {
   hold: Hold;
-  serviceName: string;
+  service: Service;
   staffName: string;
   submitting: boolean;
   error: unknown;
   onBack: () => void;
   onSubmit: (values: DetailsValues) => void;
 }) => {
-  const { tenant } = useTenant();
+  const { api, tenant } = useTenant();
   const countdown = useCountdown(hold.expiresAt);
   const [values, setValues] = useState<DetailsValues>({
     name: '',
@@ -49,13 +66,32 @@ export const DetailsForm = ({
     phone: '',
     notes: '',
     marketingConsent: false,
+    paymentMethod: 'pay_at_clinic',
+    promoCode: null,
   });
+  const [codeText, setCodeText] = useState('');
+  const [promo, setPromo] = useState<PromoCheck | null>(null);
+  const checkCode = useMutation({
+    mutationFn: () => api.checkPromo(service.id, codeText.trim()),
+    onSuccess: (result) => {
+      setPromo(result);
+      set('promoCode', result.valid ? codeText.trim().toUpperCase() : null);
+    },
+  });
+  const price = promo?.valid ? promo.finalPriceMinor : service.priceMinor;
+  const dueNowMinor = amountDueNow({ ...service, priceMinor: price });
   const apiError = error instanceof ApiRequestError ? error : null;
   const set = <K extends keyof DetailsValues>(key: K, value: DetailsValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    // A code typed but not applied yet is checked first, so the client sees the new price (or
+    // why the code did not work) before booking, instead of silently paying full price.
+    if (codeText.trim().length > 0 && !promo) {
+      checkCode.mutate();
+      return;
+    }
     onSubmit({ ...values, phone: toE164(values.phone, tenant.country) });
   };
 
@@ -71,7 +107,7 @@ export const DetailsForm = ({
 
       <Card className="flex items-center justify-between gap-4 p-5">
         <div>
-          <p className="font-semibold text-ink">{serviceName}</p>
+          <p className="font-semibold text-ink">{service.name}</p>
           <p className="text-sm text-ink-muted">
             {formatDay(hold.startsAt, tenant.timezone, tenant.country)} at{' '}
             {formatTime(hold.startsAt, tenant.timezone, tenant.country)} with {staffName}
@@ -156,12 +192,95 @@ export const DetailsForm = ({
         Send me offers and news from {tenant.name}. You can stop these at any time.
       </label>
 
-      <Button type="submit" size="lg" loading={submitting} disabled={countdown.seconds === 0}>
-        Confirm booking
+      <div className="flex flex-col gap-2">
+        <label htmlFor="promo" className="text-sm font-medium text-ink">
+          Promo code
+        </label>
+        <div className="flex gap-2">
+          <Input
+            id="promo"
+            placeholder="Optional"
+            autoCapitalize="characters"
+            autoComplete="off"
+            value={codeText}
+            onChange={(e) => {
+              setCodeText(e.target.value);
+              setPromo(null);
+              set('promoCode', null);
+            }}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            loading={checkCode.isPending}
+            disabled={codeText.trim().length < 3}
+            onClick={() => checkCode.mutate()}
+          >
+            Apply
+          </Button>
+        </div>
+        {promo?.valid ? (
+          <p className="text-sm font-medium text-good" role="status">
+            Code applied: {formatMoney(promo.discountMinor, tenant.currency)} off. You pay{' '}
+            {formatMoney(promo.finalPriceMinor, tenant.currency)}.
+          </p>
+        ) : promo ? (
+          <p className="text-sm text-bad" role="alert">
+            This code is not valid. It may have ended or been used up.
+          </p>
+        ) : null}
+      </div>
+
+      {tenant.onlinePayments ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-medium text-ink">How would you like to pay?</legend>
+          {(
+            [
+              [
+                'card',
+                `Pay ${formatMoney(dueNowMinor, tenant.currency)} now by card`,
+                'Secure payment page. Your booking is confirmed as soon as it goes through.',
+              ],
+              ['pay_at_clinic', 'Pay at the clinic', 'No card needed today.'],
+            ] as const
+          ).map(([method, title, hint]) => (
+            <label
+              key={method}
+              className={`flex cursor-pointer items-start gap-3 rounded-2xl p-4 ring-1 transition ${
+                values.paymentMethod === method
+                  ? 'bg-brand-soft ring-brand'
+                  : 'bg-surface ring-line'
+              }`}
+            >
+              <input
+                type="radio"
+                name="paymentMethod"
+                className="mt-1 size-4 accent-[var(--brand)]"
+                checked={values.paymentMethod === method}
+                onChange={() => set('paymentMethod', method)}
+              />
+              <span>
+                <span className="block font-semibold text-ink">{title}</span>
+                <span className="block text-sm text-ink-muted">{hint}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+
+      <Button
+        type="submit"
+        size="lg"
+        loading={submitting || checkCode.isPending}
+        disabled={countdown.seconds === 0}
+      >
+        {values.paymentMethod === 'card' ? 'Continue to payment' : 'Confirm booking'}
       </Button>
-      <p className="text-center text-xs text-ink-faint">
-        You pay at the clinic. No card needed today.
-      </p>
+      {tenant.onlinePayments ? null : (
+        <p className="text-center text-xs text-ink-faint">
+          You pay at the clinic. No card needed today.
+        </p>
+      )}
     </form>
   );
 };

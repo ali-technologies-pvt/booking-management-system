@@ -21,9 +21,12 @@ import { ulid } from 'ulid';
 import { sendEmail, type EmailSettings } from './channels/email';
 import { sendSms } from './channels/sms';
 import type { Fetcher, SendResult } from './channels/types';
+import type { VapidKeys } from './channels/webpush';
 import { sendWhatsappTemplate } from './channels/whatsapp';
+import { pushToTeam } from './team-push';
 import {
   emailSubject,
+  formatWhen,
   textMessage,
   whatsappParameters,
   type BookingDetails,
@@ -36,6 +39,8 @@ export interface DispatchDeps {
   email: EmailSettings | null;
   /** Where Client Portals live (CLIENT_PORTAL_URL). Without it, messages carry no manage link. */
   clientPortalUrl?: string;
+  /** Without keys, nobody on the team is notified on their devices. */
+  vapid?: VapidKeys | null;
   fetcher?: Fetcher;
 }
 
@@ -126,6 +131,33 @@ export const dispatch = async (job: NotificationJob, deps: DispatchDeps): Promis
     if (!result.ok && result.retryable) retry = true;
   }
 
+  // The team hears about online bookings on their own devices.
+  if (
+    deps.vapid &&
+    booking.source === 'online' &&
+    (kind === 'confirmation' || kind === 'cancellation') &&
+    !(await log.alreadySent('push'))
+  ) {
+    const pushed = await pushToTeam(deps.db, deps.vapid, {
+      tenantId: job.tenantId,
+      staffUserId: booking.staffUserId,
+      payload: {
+        title: kind === 'confirmation' ? 'New booking' : 'Booking cancelled',
+        // No client name or treatment: lock screens are visible to others (HIPAA, UK GDPR).
+        body: `${formatWhen(booking.details)} with ${booking.details.staffName}`,
+        url: '/calendar',
+      },
+      fetcher: deps.fetcher,
+    });
+    if (pushed.delivered > 0) {
+      await log.record('push', `${pushed.delivered} devices`, { ok: true, providerRef: null });
+    } else if (pushed.retry) {
+      retry = true;
+    } else if (pushed.failed > 0) {
+      await log.record('push', 'team devices', { ok: false, retryable: false, error: 'rejected' });
+    }
+  }
+
   if (retry) throw new RetryLater(`Temporary provider failure for ${job.appointmentId}`);
 };
 
@@ -143,6 +175,8 @@ const loadBooking = async (db: Database, tenantId: string, appointmentId: string
       clientEmail: clients.email,
       serviceName: services.name,
       staffName: staff.displayName,
+      source: appointments.source,
+      staffUserId: staff.userId,
     })
     .from(appointments)
     .innerJoin(tenants, eq(tenants.id, appointments.tenantId))
@@ -153,9 +187,9 @@ const loadBooking = async (db: Database, tenantId: string, appointmentId: string
     .where(and(eq(appointments.tenantId, tenantId), eq(appointments.id, appointmentId)))
     .get();
   if (!row) return null;
-  const { status, slug, ...rest } = row;
+  const { status, slug, source, staffUserId, ...rest } = row;
   const details: BookingDetails = rest;
-  return { status, slug, details };
+  return { status, slug, source, staffUserId, details };
 };
 
 const loadIntegrations = async (db: Database, key: string, tenantId: string) => {
@@ -174,7 +208,7 @@ const loadIntegrations = async (db: Database, key: string, tenantId: string) => 
   };
 };
 
-type Channel = 'whatsapp' | 'sms' | 'email';
+type Channel = 'whatsapp' | 'sms' | 'email' | 'push';
 
 const logger = (db: Database, tenantId: string, appointmentId: string, template: MessageKind) => ({
   alreadySent: async (channel: Channel) =>
@@ -206,7 +240,7 @@ const logger = (db: Database, tenantId: string, appointmentId: string, template:
       error: result.ok ? null : result.error,
     });
     // A rejected credential (not a temporary outage) is shown to the owner in settings.
-    if (!result.ok && !result.retryable && channel !== 'email') {
+    if (!result.ok && !result.retryable && (channel === 'whatsapp' || channel === 'sms')) {
       await db
         .update(tenantIntegrations)
         .set({ status: 'failed', updatedAt: Date.now() })

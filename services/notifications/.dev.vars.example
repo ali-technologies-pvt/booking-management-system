@@ -3,3 +3,5 @@
 ENCRYPTION_KEY=
 # Optional: emails are skipped when this is empty.
 RESEND_API_KEY=
+# Optional: team notifications on phones and computers (see docs/deploy.md).
+VAPID_PRIVATE_KEY=
