@@ -84,6 +84,20 @@ pnpm --filter @platform/api admin:create --email you@company.com --name "Your Na
 
 Then sign in at http://localhost:5175. Running the same command again resets that admin's password.
 
+## 8. Promo codes
+
+In the Business Portal open Promo codes and add a code such as WELCOME10: a percent or fixed amount
+off, optional start and end day, and an optional limit on uses. Clients type it on the booking form
+and see the new price before confirming. A card deposit is worked out from the discounted price.
+
+## 9. Reports
+
+Owners and managers see Reports in the Business Portal: bookings, money from visits already done and
+from confirmed visits still to come, missed and cancelled visits, the share booked online, new
+clients, the busiest services and team members, and promo code use. Days are the business's own
+days (its time zone), and a report covers up to a year. Cancelled, missed and unpaid-card bookings
+never count as bookings or money.
+
 ## Checks
 
 ```bash
@@ -92,17 +106,3 @@ pnpm check   # formatting, lint, typecheck, all tests
 
 API tests run inside the real Workers runtime with a fresh D1 database per run, so they need no
 setup.
-
-## 7. Promo codes
-
-In the Business Portal open Promo codes and add a code such as WELCOME10: a percent or fixed amount
-off, optional start and end day, and an optional limit on uses. Clients type it on the booking form
-and see the new price before confirming. A card deposit is worked out from the discounted price.
-
-## 8. Reports
-
-Owners and managers see Reports in the Business Portal: bookings, money from visits already done and
-from confirmed visits still to come, missed and cancelled visits, the share booked online, new
-clients, the busiest services and team members, and promo code use. Days are the business's own
-days (its time zone), and a report covers up to a year. Cancelled, missed and unpaid-card bookings
-never count as bookings or money.

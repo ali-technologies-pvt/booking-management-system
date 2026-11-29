@@ -14,10 +14,19 @@ const keyBytes = (text: string) => {
   return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
 };
 
-const currentSubscription = async () => {
-  const registration = await navigator.serviceWorker.ready;
-  return registration.pushManager.getSubscription();
-};
+/**
+ * The portal's service worker, or undefined when none gets installed (e.g. in local dev, where
+ * waiting on `serviceWorker.ready` would hang and leave the bell stuck).
+ */
+const registration = async (): Promise<ServiceWorkerRegistration | undefined> =>
+  (await navigator.serviceWorker.getRegistration()) ??
+  Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 5000)),
+  ]);
+
+const currentSubscription = async () =>
+  (await registration())?.pushManager.getSubscription() ?? null;
 
 /**
  * A bell in the portal frame: turns notifications about new and cancelled online bookings on or
@@ -29,7 +38,11 @@ export const NotificationsToggle = () => {
   const config = useQuery({ queryKey: ['push-config'], queryFn: () => api.pushConfig() });
   const device = useQuery({
     queryKey: ['push-device'],
-    queryFn: async () => (await currentSubscription()) !== null,
+    queryFn: async () => {
+      const worker = await registration();
+      if (!worker) return 'unavailable' as const;
+      return (await worker.pushManager.getSubscription()) ? ('on' as const) : ('off' as const);
+    },
     enabled: supported(),
   });
 
@@ -39,8 +52,9 @@ export const NotificationsToggle = () => {
         const publicKey = config.data?.publicKey;
         if (!publicKey) return;
         if ((await Notification.requestPermission()) !== 'granted') return;
-        const registration = await navigator.serviceWorker.ready;
-        const subscription = await registration.pushManager.subscribe({
+        const worker = await registration();
+        if (!worker) return;
+        const subscription = await worker.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: keyBytes(publicKey),
         });
@@ -60,8 +74,8 @@ export const NotificationsToggle = () => {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['push-device'] }),
   });
 
-  if (!supported() || !config.data?.publicKey) return null;
-  const on = device.data === true;
+  if (!supported() || !config.data?.publicKey || device.data === 'unavailable') return null;
+  const on = device.data === 'on';
   const blocked = Notification.permission === 'denied';
   const label = blocked
     ? 'Notifications are blocked in your browser settings'

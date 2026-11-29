@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart3 } from 'lucide-react';
-import type { Report } from '@platform/contracts';
-import { addDaysTo, formatMoney, todayIn } from '@platform/sdk';
+import type { Country, Report } from '@platform/contracts';
+import { addDaysTo, formatMoney, formatShortDate, todayIn } from '@platform/sdk';
 import { Button, Card, EmptyState, Field, Input, Notice, PageHeader, Skeleton } from '@platform/ui';
 import { useBusiness } from '../../app/business';
 import { useSignedIn } from '../../app/session';
@@ -22,31 +22,37 @@ const Tile = ({ label, value, hint }: { label: string; value: string; hint?: str
 );
 
 /** One bar per day. Very long ranges are grouped by week so the bars stay readable. */
-const DailyBars = ({ report }: { report: Report }) => {
+const DailyBars = ({ report, country }: { report: Report; country: Country }) => {
   const group = report.daily.length > 62 ? 7 : 1;
   const bars: { label: string; bookings: number }[] = [];
   for (let i = 0; i < report.daily.length; i += group) {
     const slice = report.daily.slice(i, i + group);
     bars.push({
-      label: slice[0]?.date ?? '',
+      label: slice[0] ? formatShortDate(slice[0].date, country) : '',
       bookings: slice.reduce((sum, day) => sum + day.bookings, 0),
     });
   }
   const max = Math.max(1, ...bars.map((bar) => bar.bookings));
   return (
-    <div
-      className="flex h-40 items-end gap-px"
-      role="img"
-      aria-label={`Bookings per ${group === 1 ? 'day' : 'week'}`}
-    >
-      {bars.map((bar) => (
-        <div
-          key={bar.label}
-          title={`${bar.label}: ${bar.bookings}`}
-          className="min-w-px flex-1 rounded-t bg-gradient-brand"
-          style={{ height: `${Math.max(bar.bookings > 0 ? 4 : 1, (bar.bookings / max) * 100)}%` }}
-        />
-      ))}
+    <div>
+      <div
+        className="flex h-40 items-end gap-px"
+        role="img"
+        aria-label={`Bookings per ${group === 1 ? 'day' : 'week'}`}
+      >
+        {bars.map((bar) => (
+          <div
+            key={bar.label}
+            title={`${group === 1 ? '' : 'Week of '}${bar.label}: ${bar.bookings} ${bar.bookings === 1 ? 'booking' : 'bookings'}`}
+            className="min-w-px flex-1 rounded-t bg-gradient-brand"
+            style={{ height: `${Math.max(bar.bookings > 0 ? 4 : 1, (bar.bookings / max) * 100)}%` }}
+          />
+        ))}
+      </div>
+      <div className="mt-2 flex justify-between text-xs text-ink-faint">
+        <span>{formatShortDate(report.from, country)}</span>
+        <span>{formatShortDate(report.to, country)}</span>
+      </div>
     </div>
   );
 };
@@ -185,10 +191,11 @@ export const ReportsPage = () => {
             <div className="mb-4 flex items-baseline justify-between">
               <h2 className="font-semibold text-ink">Bookings over time</h2>
               <p className="text-xs text-ink-faint">
-                {data.from} to {data.to}
+                {formatShortDate(data.from, business.country)} to{' '}
+                {formatShortDate(data.to, business.country)}
               </p>
             </div>
-            <DailyBars report={data} />
+            <DailyBars report={data} country={business.country} />
           </Card>
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -210,9 +217,10 @@ export const ReportsPage = () => {
               <ul className="divide-y divide-line">
                 {data.promos.map((promo) => (
                   <li key={promo.code} className="flex justify-between py-2 text-sm">
-                    <code className="text-ink">{promo.code}</code>
+                    <span className="font-semibold tracking-wide text-ink">{promo.code}</span>
                     <span className="text-ink-muted">
-                      used {promo.uses} times · {money(promo.discountMinor)} off
+                      used {promo.uses} {promo.uses === 1 ? 'time' : 'times'} ·{' '}
+                      {money(promo.discountMinor)} off
                     </span>
                   </li>
                 ))}

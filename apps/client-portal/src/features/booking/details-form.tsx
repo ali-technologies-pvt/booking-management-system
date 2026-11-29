@@ -86,6 +86,12 @@ export const DetailsForm = ({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    // A code typed but not applied yet is checked first, so the client sees the new price (or
+    // why the code did not work) before booking, instead of silently paying full price.
+    if (codeText.trim().length > 0 && !promo) {
+      checkCode.mutate();
+      return;
+    }
     onSubmit({ ...values, phone: toE164(values.phone, tenant.country) });
   };
 
@@ -220,7 +226,7 @@ export const DetailsForm = ({
           </p>
         ) : promo ? (
           <p className="text-sm text-bad" role="alert">
-            This code is not valid.
+            This code is not valid. It may have ended or been used up.
           </p>
         ) : null}
       </div>
@@ -262,7 +268,12 @@ export const DetailsForm = ({
         </fieldset>
       ) : null}
 
-      <Button type="submit" size="lg" loading={submitting} disabled={countdown.seconds === 0}>
+      <Button
+        type="submit"
+        size="lg"
+        loading={submitting || checkCode.isPending}
+        disabled={countdown.seconds === 0}
+      >
         {values.paymentMethod === 'card' ? 'Continue to payment' : 'Confirm booking'}
       </Button>
       {tenant.onlinePayments ? null : (
