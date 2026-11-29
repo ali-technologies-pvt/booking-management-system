@@ -6,6 +6,8 @@ import type {
   Appointment,
   AppointmentStatus,
   Branding,
+  BusinessProfile,
+  Media,
   Client,
   ClientListItem,
   CreateAppointmentInput,
@@ -52,9 +54,27 @@ export const createBusinessApi = (options: ClientOptions) => {
       }>('/v1/auth/me'),
 
     settings: () =>
-      http.get<{ profile: PublicTenant; branding: Branding; booking: TenantSettings }>(
-        '/v1/settings',
-      ),
+      http.get<{
+        profile: PublicTenant;
+        branding: Branding;
+        booking: TenantSettings;
+        business: BusinessProfile;
+      }>('/v1/settings'),
+    updateProfile: (input: BusinessProfile) =>
+      http.put<BusinessProfile>('/v1/settings/profile', input),
+    /** Photos for a service, or the business gallery when serviceId is null (first = cover). */
+    media: (serviceId: string | null) =>
+      http.get<Media[]>('/v1/settings/media', { serviceId: serviceId ?? undefined }),
+    uploadMedia: (file: File, serviceId: string | null, alt?: string) => {
+      const form = new FormData();
+      form.append('file', file);
+      if (serviceId) form.append('serviceId', serviceId);
+      if (alt) form.append('alt', alt);
+      return http.upload<Media[]>('/v1/settings/media', form);
+    },
+    orderMedia: (serviceId: string | null, ids: string[]) =>
+      http.put<Media[]>('/v1/settings/media/order', { serviceId, ids }),
+    deleteMedia: (id: string) => http.delete<undefined>(`/v1/settings/media/${id}`),
     updateBranding: (input: UpdateBrandingInput) =>
       http.patch<Branding>('/v1/settings/branding', input),
     updateBookingRules: (input: TenantSettings) =>

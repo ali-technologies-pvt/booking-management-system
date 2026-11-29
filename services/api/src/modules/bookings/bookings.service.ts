@@ -1,4 +1,5 @@
 import {
+  asBooked,
   discountFor,
   HOLD_MINUTES,
   promotionProblem,
@@ -46,6 +47,23 @@ export const loadServiceAndStaff = async (
   return { service, staff };
 };
 
+/**
+ * The service priced and timed as booked. A service with packages must be booked with one of
+ * its active packages; a service without them must not name one.
+ */
+export const bookedService = (service: Service, packageId: string | null | undefined) => {
+  const booked = asBooked(service, packageId);
+  if (!booked) {
+    throw new AppError(
+      'VALIDATION_FAILED',
+      packageId
+        ? 'This package is no longer available.'
+        : `Please choose a package for ${service.name}.`,
+    );
+  }
+  return booked;
+};
+
 /** Step 1 of online booking: keep the chosen slot for the client for HOLD_MINUTES. */
 export const holdSlot = async (
   db: Database,
@@ -54,12 +72,9 @@ export const holdSlot = async (
   input: CreateHoldInput,
 ): Promise<Hold> => {
   await assertCanTakeBooking(db, tenant.id, true);
-  const { service, staff } = await loadServiceAndStaff(
-    db,
-    tenant.id,
-    input.serviceId,
-    input.staffId,
-  );
+  const loaded = await loadServiceAndStaff(db, tenant.id, input.serviceId, input.staffId);
+  const { staff } = loaded;
+  const { service } = bookedService(loaded.service, input.packageId);
   const branch = await findDefaultBranch(db, tenant.id);
   const request = buildSlotRequest({
     tenantId: tenant.id,
@@ -111,8 +126,17 @@ export const confirmBooking = async (
     throw new AppError('HOLD_EXPIRED', 'Your 10 minutes ran out. Please pick the time again.');
   }
 
-  const service = await findService(db, tenant.id, hold.serviceId);
-  if (!service || hold.tenantId !== tenant.id) {
+  const found = await findService(db, tenant.id, hold.serviceId);
+  if (!found || hold.tenantId !== tenant.id) {
+    throw new AppError(
+      'HOLD_NOT_FOUND',
+      'This booking session has ended. Please pick the time again.',
+    );
+  }
+  // The hold only knows the service, so the package is sent again. Its length must match the
+  // time that was held, or a short package's hold could be booked as a long one.
+  const { service, package: chosen } = bookedService(found, input.packageId);
+  if (hold.endsAt - hold.startsAt !== service.durationMin * 60_000) {
     throw new AppError(
       'HOLD_NOT_FOUND',
       'This booking session has ended. Please pick the time again.',
@@ -163,6 +187,8 @@ export const confirmBooking = async (
       branchId: branch.id,
       clientId,
       serviceId: service.id,
+      packageId: chosen?.id ?? null,
+      packageName: chosen?.name ?? null,
       // Card and bank transfer wait for the payment to arrive; pay-at-clinic is confirmed now.
       status: input.paymentMethod === 'pay_at_clinic' ? 'confirmed' : 'pending_payment',
       source: 'online',

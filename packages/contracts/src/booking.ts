@@ -11,6 +11,8 @@ import { promoCodeSchema } from './promotions';
 
 export const availabilityQuerySchema = z.object({
   serviceId: idSchema,
+  /** The package picked inside the service; its length decides the free times. */
+  packageId: idSchema.optional(),
   date: localDateSchema,
   staffId: idSchema.optional(),
 });
@@ -35,6 +37,7 @@ export const HOLD_MINUTES = 10;
 
 export const createHoldInputSchema = z.object({
   serviceId: idSchema,
+  packageId: idSchema.optional(),
   staffId: idSchema,
   startsAt: instantSchema,
 });
@@ -69,6 +72,8 @@ export const createBookingInputSchema = z.object({
   paymentMethod: paymentMethodSchema.default('pay_at_clinic'),
   /** A promo code the client typed; checked again on the server. */
   promoCode: promoCodeSchema.nullable().default(null),
+  /** Required when the service has packages; must match the length that was held. */
+  packageId: idSchema.nullable().default(null),
 });
 export type CreateBookingInput = z.infer<typeof createBookingInputSchema>;
 
@@ -97,7 +102,7 @@ export const appointmentSchema = z.object({
   status: appointmentStatusSchema,
   startsAt: instantSchema,
   endsAt: instantSchema,
-  service: z.object({ id: idSchema, name: z.string() }),
+  service: z.object({ id: idSchema, name: z.string(), packageName: z.string().nullable() }),
   staff: z.object({ id: idSchema, displayName: z.string() }),
   client: z.object({ id: idSchema, name: z.string(), phone: z.string(), email: z.string() }),
   priceMinor: z.number().int(),
@@ -125,6 +130,7 @@ export type UpdateAppointmentStatusInput = z.infer<typeof updateAppointmentStatu
 /** Reception booking a phone call or walk-in straight from the dashboard. */
 export const createAppointmentInputSchema = z.object({
   serviceId: idSchema,
+  packageId: idSchema.nullable().default(null),
   staffId: idSchema,
   startsAt: instantSchema,
   client: clientDetailsSchema,

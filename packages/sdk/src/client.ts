@@ -46,6 +46,10 @@ export class HttpClient {
   patch<T>(path: string, body?: unknown) {
     return this.request<T>('PATCH', path, body);
   }
+  /** Sends a multipart form (file uploads). The browser sets the boundary header. */
+  upload<T>(path: string, form: FormData) {
+    return this.request<T>('POST', path, form);
+  }
   delete<T>(path: string, query?: Query) {
     return this.request<T>('DELETE', path, undefined, query);
   }
@@ -72,7 +76,8 @@ export class HttpClient {
     query?: Query,
   ): Promise<T> {
     const headers: Record<string, string> = {};
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
     if (this.options.tenant) headers['X-Tenant'] = this.options.tenant;
     const token = this.options.getToken?.();
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -82,7 +87,7 @@ export class HttpClient {
       response = await (this.options.fetcher ?? fetch)(this.url(path, query), {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       });
     } catch {
       throw new ApiRequestError(

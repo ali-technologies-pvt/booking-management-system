@@ -51,6 +51,8 @@ export interface AppointmentFields {
   /** What a promo code took off; `priceMinor` is already the discounted amount. */
   discountMinor?: number;
   promoCode?: string | null;
+  packageId?: string | null;
+  packageName?: string | null;
   notes: string | null;
   actorUserId: string | null;
 }

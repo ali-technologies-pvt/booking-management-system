@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import {
+  businessProfileSchema,
   signupInputSchema,
   tenantSettingsSchema,
   updateBrandingInputSchema,
@@ -8,8 +9,8 @@ import type { AppEnv } from '../../env';
 import { requireAuth, requirePermission } from '../../middleware/auth';
 import { resolvePublicTenant } from '../../middleware/tenant';
 import { parse, readJson } from '../../lib/validate';
-import { updateBranding, updateSettings } from './tenants.repository';
-import { signUpBusiness, toPublicTenant } from './tenants.service';
+import { readProfile, updateBranding, updateProfile, updateSettings } from './tenants.repository';
+import { publicProfile, signUpBusiness, toPublicTenant } from './tenants.service';
 
 /** Sign-up (anyone), public tenant profile (booking site), and settings (owner only). */
 export const tenantRoutes = new Hono<AppEnv>()
@@ -21,11 +22,22 @@ export const tenantRoutes = new Hono<AppEnv>()
   .get('/public/tenant', resolvePublicTenant, async (c) => {
     return c.json({ data: await toPublicTenant(c.var.db, c.var.tenant) });
   })
+  .get('/public/profile', resolvePublicTenant, async (c) => {
+    return c.json({ data: await publicProfile(c.var.db, c.var.tenant.id) });
+  })
   .get('/settings', requireAuth, async (c) => {
-    const profile = await toPublicTenant(c.var.db, c.var.tenant);
+    const [profile, business] = await Promise.all([
+      toPublicTenant(c.var.db, c.var.tenant),
+      readProfile(c.var.db, c.var.tenant.id),
+    ]);
     return c.json({
-      data: { profile, branding: profile.branding, booking: c.var.tenant.settings },
+      data: { profile, branding: profile.branding, booking: c.var.tenant.settings, business },
     });
+  })
+  .put('/settings/profile', requireAuth, requirePermission('manageSettings'), async (c) => {
+    const profile = parse(businessProfileSchema, await readJson(c.req.raw));
+    await updateProfile(c.var.db, c.var.auth.tenantId, profile);
+    return c.json({ data: profile });
   })
   .patch('/settings/branding', requireAuth, requirePermission('manageSettings'), async (c) => {
     const changes = parse(updateBrandingInputSchema, await readJson(c.req.raw));

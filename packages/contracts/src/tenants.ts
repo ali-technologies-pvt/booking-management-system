@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { mediaSchema } from './catalog';
 import {
   countrySchema,
   currencySchema,
@@ -37,6 +38,23 @@ export const signupInputSchema = z.object({
 export type SignupInput = z.infer<typeof signupInputSchema>;
 
 /** Safe-to-show tenant details used by the public booking site. */
+/** What the business shows on its public profile page. Every field is optional. */
+export const businessProfileSchema = z.object({
+  headline: z.string().trim().max(120).nullable().default(null),
+  about: z.string().trim().max(2000).nullable().default(null),
+  phone: z.string().trim().max(30).nullable().default(null),
+  whatsapp: z.string().trim().max(30).nullable().default(null),
+  email: z.email().trim().max(120).nullable().default(null),
+  address: z.string().trim().max(240).nullable().default(null),
+  mapUrl: z.url().max(500).nullable().default(null),
+  instagram: z.string().trim().max(120).nullable().default(null),
+  website: z.url().max(200).nullable().default(null),
+  /** Short trust points shown on the profile, e.g. "Doctor-led", "CQC registered". */
+  highlights: z.array(z.string().trim().min(1).max(40)).max(6).default([]),
+});
+export type BusinessProfile = z.infer<typeof businessProfileSchema>;
+export const emptyProfile: BusinessProfile = businessProfileSchema.parse({});
+
 export const publicTenantSchema = z.object({
   id: idSchema,
   slug: slugSchema,
@@ -77,3 +95,23 @@ export const defaultTenantSettings: TenantSettings = {
   bookingWindowDays: 60,
   cancellationHours: 24,
 };
+
+/** Everything the public profile page shows, in one call. */
+export const publicProfileSchema = z.object({
+  profile: businessProfileSchema,
+  /** Cover first, then the gallery. */
+  gallery: z.array(mediaSchema),
+  team: z.array(
+    z.object({
+      id: idSchema,
+      displayName: z.string(),
+      title: z.string().nullable(),
+      bio: z.string().nullable(),
+    }),
+  ),
+  /** Opening hours per weekday (0 = Sunday), from when anyone on the team works. */
+  hours: z.array(
+    z.object({ weekday: z.number().int(), startMin: z.number().int(), endMin: z.number().int() }),
+  ),
+});
+export type PublicProfile = z.infer<typeof publicProfileSchema>;

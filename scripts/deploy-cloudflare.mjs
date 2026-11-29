@@ -102,6 +102,21 @@ if (!databaseId) {
 if (!databaseId) fail('Could not create the booking-db database.');
 console.log(`booking-db: ${databaseId}`);
 
+step('Photo storage (KV)');
+const findKv = () => {
+  // The list is JSON, but some wrangler versions print a banner line before it.
+  const text = wrangler(['kv', 'namespace', 'list'], { quiet: true }) || '[]';
+  const list = JSON.parse(text.slice(text.indexOf('['), text.lastIndexOf(']') + 1) || '[]');
+  return list.find((ns) => ns.title === 'booking-media' || ns.title.endsWith('-booking-media'))?.id;
+};
+let mediaId = findKv();
+if (!mediaId) {
+  wrangler(['kv', 'namespace', 'create', 'booking-media'], { quiet: true });
+  mediaId = findKv();
+}
+if (!mediaId) fail('Could not create the booking-media photo storage.');
+console.log(`booking-media: ${mediaId}`);
+
 step('Queues');
 for (const queue of ['booking-notifications', 'booking-notifications-dlq']) {
   const out = wrangler(['queues', 'create', queue], { quiet: true, allowFail: true });
@@ -110,10 +125,9 @@ for (const queue of ['booking-notifications', 'booking-notifications-dlq']) {
 
 // Production copies of the worker configs, next to the originals so their paths still work.
 const productionConfig = (dir, vars) => {
-  let text = readFileSync(join(dir, 'wrangler.jsonc'), 'utf8').replace(
-    /"database_id":\s*"[^"]*"/,
-    `"database_id": "${databaseId}"`,
-  );
+  let text = readFileSync(join(dir, 'wrangler.jsonc'), 'utf8')
+    .replace(/"database_id":\s*"[^"]*"/, `"database_id": "${databaseId}"`)
+    .replace(/("binding":\s*"MEDIA",\s*"id":\s*)"[^"]*"/, `$1"${mediaId}"`);
   for (const [key, value] of Object.entries(vars)) {
     text = text.replace(new RegExp(`"${key}":\\s*"[^"]*"`), `"${key}": ${JSON.stringify(value)}`);
   }

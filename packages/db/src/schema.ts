@@ -45,6 +45,10 @@ export const tenants = sqliteTable('tenants', {
   branding: text('branding', { mode: 'json' }).notNull(),
   /** JSON: booking rules such as minimum notice and cancellation window. */
   settings: text('settings', { mode: 'json' }).notNull(),
+  /** JSON: the public profile (about, contact, address, cover and gallery images). */
+  profile: text('profile', { mode: 'json' })
+    .notNull()
+    .default(sql`'{}'`),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -238,6 +242,9 @@ export const appointments = sqliteTable(
     /** What a promo code took off. `priceMinor` is already the discounted amount. */
     discountMinor: integer('discount_minor').notNull().default(0),
     promoCode: text('promo_code'),
+    /** The package chosen, if the service has packages. The name is kept even if it changes. */
+    packageId: text('package_id'),
+    packageName: text('package_name'),
     notes: text('notes'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -492,4 +499,43 @@ export const supportMessages = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [index('support_messages_ticket_idx').on(t.ticketId, t.createdAt)],
+);
+
+/**
+ * Options inside one service, e.g. "1 area", "2 areas", "Forehead lines". Each has its own
+ * price and length. A service with packages is booked by picking one of them.
+ */
+export const servicePackages = sqliteTable(
+  'service_packages',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    serviceId: text('service_id')
+      .notNull()
+      .references(() => services.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    description: text('description'),
+    priceMinor: integer('price_minor').notNull(),
+    durationMin: integer('duration_min').notNull(),
+    sortOrder: integer('sort_order').notNull().default(0),
+    active: integer('active', { mode: 'boolean' }).notNull().default(true),
+  },
+  (t) => [index('service_packages_service_idx').on(t.serviceId, t.sortOrder)],
+);
+
+/** Photos stored in R2. `serviceId` null means a business photo (cover or gallery). */
+export const mediaAssets = sqliteTable(
+  'media_assets',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    serviceId: text('service_id').references(() => services.id, { onDelete: 'cascade' }),
+    key: text('key').notNull().unique(),
+    contentType: text('content_type').notNull(),
+    bytes: integer('bytes').notNull(),
+    alt: text('alt'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index('media_assets_tenant_idx').on(t.tenantId, t.serviceId, t.sortOrder)],
 );

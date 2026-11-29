@@ -45,6 +45,8 @@ const useCountdown = (expiresAt: string) => {
 export const DetailsForm = ({
   hold,
   service,
+  packageId,
+  packageName,
   staffName,
   submitting,
   error,
@@ -53,6 +55,9 @@ export const DetailsForm = ({
 }: {
   hold: Hold;
   service: Service;
+  /** The package being booked; its price is already in `service`. */
+  packageId?: string;
+  packageName?: string;
   staffName: string;
   submitting: boolean;
   error: unknown;
@@ -73,7 +78,7 @@ export const DetailsForm = ({
   const [codeText, setCodeText] = useState('');
   const [promo, setPromo] = useState<PromoCheck | null>(null);
   const checkCode = useMutation({
-    mutationFn: () => api.checkPromo(service.id, codeText.trim()),
+    mutationFn: () => api.checkPromo(service.id, codeText.trim(), packageId),
     onSuccess: (result) => {
       setPromo(result);
       set('promoCode', result.valid ? codeText.trim().toUpperCase() : null);
@@ -109,7 +114,10 @@ export const DetailsForm = ({
 
       <Card className="flex items-center justify-between gap-4 p-5">
         <div>
-          <p className="font-semibold text-ink">{service.name}</p>
+          <p className="font-semibold text-ink">
+            {service.name}
+            {packageName ? <span className="text-ink-muted">, {packageName}</span> : null}
+          </p>
           <p className="text-sm text-ink-muted">
             {formatDay(hold.startsAt, tenant.timezone, tenant.country)} at{' '}
             {formatTime(hold.startsAt, tenant.timezone, tenant.country)} with {staffName}

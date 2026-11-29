@@ -25,6 +25,7 @@ const appointmentColumns = {
   createdAt: appointments.createdAt,
   serviceId: services.id,
   serviceName: services.name,
+  packageName: appointments.packageName,
   staffName: staff.displayName,
   clientId: clients.id,
   clientName: clients.name,
@@ -39,7 +40,7 @@ const toAppointment = (row: AppointmentRow): Appointment => ({
   status: row.status,
   startsAt: new Date(row.startsAt).toISOString(),
   endsAt: new Date(row.endsAt).toISOString(),
-  service: { id: row.serviceId, name: row.serviceName },
+  service: { id: row.serviceId, name: row.serviceName, packageName: row.packageName },
   staff: { id: row.staffId, displayName: row.staffName },
   client: {
     id: row.clientId,

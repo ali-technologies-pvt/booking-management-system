@@ -1,10 +1,13 @@
 import { and, eq } from 'drizzle-orm';
 import {
+  businessProfileSchema,
+  emptyProfile,
   brandingSchema,
   defaultBranding,
   defaultTenantSettings,
   tenantSettingsSchema,
   type Branding,
+  type BusinessProfile,
   type TenantSettings,
 } from '@platform/contracts';
 import { branches, tenants, type Database } from '@platform/db';
@@ -68,4 +71,21 @@ export const updateSettings = async (
   settings: TenantSettings,
 ): Promise<void> => {
   await db.update(tenants).set({ settings, updatedAt: Date.now() }).where(eq(tenants.id, tenantId));
+};
+
+export const readProfile = async (db: Database, tenantId: string): Promise<BusinessProfile> => {
+  const row = await db
+    .select({ profile: tenants.profile })
+    .from(tenants)
+    .where(eq(tenants.id, tenantId))
+    .get();
+  return businessProfileSchema.catch(emptyProfile).parse(row?.profile ?? {});
+};
+
+export const updateProfile = async (
+  db: Database,
+  tenantId: string,
+  profile: BusinessProfile,
+): Promise<void> => {
+  await db.update(tenants).set({ profile, updatedAt: Date.now() }).where(eq(tenants.id, tenantId));
 };

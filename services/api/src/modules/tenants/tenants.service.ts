@@ -3,6 +3,7 @@ import {
   currencyByCountry,
   defaultBranding,
   defaultTenantSettings,
+  type PublicProfile,
   type PublicTenant,
   type Session,
   type SignupInput,
@@ -13,7 +14,14 @@ import { takesOnlinePayments } from '../payments/payments.repository';
 import { newId } from '../../lib/ids';
 import { hashPassword } from '../../lib/password';
 import { issueAccessToken } from '../../lib/tokens';
-import { findDefaultBranch, findTenantBySlug, type TenantRecord } from './tenants.repository';
+import {
+  findDefaultBranch,
+  findTenantBySlug,
+  readProfile,
+  type TenantRecord,
+} from './tenants.repository';
+import { listMedia, toMedia } from '../catalog/catalog.repository';
+import { listStaff } from '../staff/staff.repository';
 import { readSettings } from '../console/entitlements';
 import { startSubscription } from '../console/console.service';
 import { plans } from '@platform/db';
@@ -113,5 +121,35 @@ export const toPublicTenant = async (db: Database, tenant: TenantRecord): Promis
     timezone: branch.timezone,
     branding: tenant.branding,
     onlinePayments: await takesOnlinePayments(db, tenant.id, tenant.currency),
+  };
+};
+
+/**
+ * What the booking site shows about the business: its story, gallery, team and opening hours.
+ * Opening hours are worked out from the team's hours, from the earliest start to the latest end.
+ */
+export const publicProfile = async (db: Database, tenantId: string): Promise<PublicProfile> => {
+  const [profile, gallery, team] = await Promise.all([
+    readProfile(db, tenantId),
+    listMedia(db, tenantId, null),
+    listStaff(db, tenantId, { activeOnly: true }),
+  ]);
+  const hours = new Map<number, { startMin: number; endMin: number }>();
+  for (const member of team) {
+    for (const h of member.workingHours) {
+      const day = hours.get(h.weekday);
+      hours.set(h.weekday, {
+        startMin: Math.min(day?.startMin ?? h.startMin, h.startMin),
+        endMin: Math.max(day?.endMin ?? h.endMin, h.endMin),
+      });
+    }
+  }
+  return {
+    profile,
+    gallery: gallery.map(toMedia),
+    team: team.map((m) => ({ id: m.id, displayName: m.displayName, title: m.title, bio: m.bio })),
+    hours: [...hours.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([weekday, h]) => ({ weekday, ...h })),
   };
 };

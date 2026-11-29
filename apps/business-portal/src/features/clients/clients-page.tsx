@@ -83,7 +83,10 @@ const ClientDetail = ({ id }: { id: string }) => {
             {history.map((a) => (
               <li key={a.id} className="flex items-center gap-3 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-ink">{a.service.name}</p>
+                  <p className="truncate text-sm font-medium text-ink">
+                    {a.service.name}
+                    {a.service.packageName ? `, ${a.service.packageName}` : null}
+                  </p>
                   <p className="text-xs text-ink-faint">
                     {formatDay(a.startsAt, business.timezone, business.country)},{' '}
                     {formatTime(a.startsAt, business.timezone, business.country)}, with{' '}

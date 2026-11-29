@@ -25,6 +25,8 @@
       "migrations_dir": "../../packages/db/migrations",
     },
   ],
+  // Photos for services and business profiles, served by GET /v1/media/<key>.
+  "kv_namespaces": [{ "binding": "MEDIA", "id": "00000000000000000000000000000000" }],
   "durable_objects": {
     "bindings": [
       { "name": "CALENDAR", "class_name": "CalendarDO" },

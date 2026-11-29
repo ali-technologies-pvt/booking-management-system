@@ -12,6 +12,7 @@ import { reportRoutes } from './modules/reports/reports.routes';
 import { pushRoutes } from './modules/push/push.routes';
 import { promotionRoutes } from './modules/promotions/promotions.routes';
 import { clientBookingRoutes } from './modules/client-bookings/client-bookings.routes';
+import { mediaRoutes } from './modules/media/media.routes';
 import { catalogRoutes } from './modules/catalog/catalog.routes';
 import { clientRoutes } from './modules/clients/clients.routes';
 import { integrationRoutes } from './modules/integrations/integrations.routes';
@@ -37,6 +38,7 @@ export const createApp = () => {
     .route('/', tenantRoutes)
     .route('/auth', authRoutes)
     .route('/', catalogRoutes)
+    .route('/', mediaRoutes)
     .route('/', staffRoutes)
     .route('/', bookingRoutes)
     .route('/', clientBookingRoutes)
@@ -55,7 +57,13 @@ export const createApp = () => {
 
   const app = new Hono<AppEnv>();
   app.use('*', requestContext);
-  app.use('*', secureHeaders());
+  app.use(
+    '*',
+    secureHeaders({
+      // Photos under /v1/media are shown by the portals, which may live on other origins.
+      crossOriginResourcePolicy: 'cross-origin',
+    }),
+  );
   app.use(
     '*',
     cors({

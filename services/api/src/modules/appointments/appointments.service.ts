@@ -10,7 +10,7 @@ import type { AuthContext, Env, TenantContext } from '../../env';
 import { AppError, notFound } from '../../lib/errors';
 import { newId } from '../../lib/ids';
 import { buildSlotRequest, calendarFor } from '../bookings/calendar';
-import { loadServiceAndStaff } from '../bookings/bookings.service';
+import { bookedService, loadServiceAndStaff } from '../bookings/bookings.service';
 import { upsertClient } from '../clients/clients.repository';
 import { findDefaultBranch } from '../tenants/tenants.repository';
 import { changeStatus, findAppointment } from './appointments.repository';
@@ -24,12 +24,9 @@ export const createAppointment = async (
   input: CreateAppointmentInput,
 ): Promise<Appointment> => {
   await assertCanTakeBooking(db, tenant.id, false);
-  const { service, staff } = await loadServiceAndStaff(
-    db,
-    tenant.id,
-    input.serviceId,
-    input.staffId,
-  );
+  const loaded = await loadServiceAndStaff(db, tenant.id, input.serviceId, input.staffId);
+  const { staff } = loaded;
+  const { service, package: chosen } = bookedService(loaded.service, input.packageId);
   const branch = await findDefaultBranch(db, tenant.id);
   const request = buildSlotRequest({
     tenantId: tenant.id,
@@ -49,6 +46,8 @@ export const createAppointment = async (
       branchId: branch.id,
       clientId,
       serviceId: service.id,
+      packageId: chosen?.id ?? null,
+      packageName: chosen?.name ?? null,
       status: 'confirmed',
       source: 'dashboard',
       priceMinor: service.priceMinor,

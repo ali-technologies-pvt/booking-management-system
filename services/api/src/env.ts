@@ -15,6 +15,8 @@ export interface Env {
   CALENDAR: DurableObjectNamespace<CalendarDO>;
   EVENTS: DurableObjectNamespace<TenantEventsDO>;
   NOTIFICATIONS: Queue<NotificationJob>;
+  /** Service and business photos. */
+  MEDIA: KVNamespace;
   /** Secret used to sign access tokens. Set with `wrangler secret put JWT_SECRET`. */
   JWT_SECRET: string;
   /** 32 random bytes (base64) used to encrypt tenant credentials. `openssl rand -base64 32`. */

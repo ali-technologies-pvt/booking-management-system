@@ -128,12 +128,14 @@ const uniqueByTime = (slots: Slot[]) => {
 /** Free times for the chosen day, grouped into morning, afternoon and evening. */
 export const SlotGrid = ({
   serviceId,
+  packageId,
   staffId,
   date,
   busySlot,
   onPick,
 }: {
   serviceId: string;
+  packageId?: string;
   staffId: string;
   date: string;
   busySlot: string | null;
@@ -141,8 +143,9 @@ export const SlotGrid = ({
 }) => {
   const { api, tenant } = useTenant();
   const availability = useQuery({
-    queryKey: ['availability', serviceId, staffId, date],
-    queryFn: () => api.availability(serviceId, date, staffId === ANYONE ? undefined : staffId),
+    queryKey: ['availability', serviceId, packageId ?? '', staffId, date],
+    queryFn: () =>
+      api.availability(serviceId, date, staffId === ANYONE ? undefined : staffId, packageId),
   });
 
   if (availability.isPending) {

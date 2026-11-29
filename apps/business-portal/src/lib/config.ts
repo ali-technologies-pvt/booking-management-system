@@ -8,3 +8,6 @@ export const config = {
 
 /** The public booking link for a business, ready to share on Instagram or WhatsApp. */
 export const bookingLink = (slug: string): string => clientPortalUrl(config.bookingUrl, slug);
+
+/** Full address of a stored photo; the API gives paths like /v1/media/<key>. */
+export const mediaUrl = (path: string): string => `${config.apiUrl.replace(/\/+$/, '')}${path}`;

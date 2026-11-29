@@ -11,6 +11,7 @@ import {
   LogOut,
   Scissors,
   Settings,
+  Store,
   LayoutDashboard,
   Tag,
   Users,
@@ -40,6 +41,13 @@ const navigation = [
     icon: Scissors,
     end: false,
     show: (role: Parameters<typeof can>[0]) => can(role, 'manageCatalog'),
+  },
+  {
+    to: '/profile',
+    label: 'Profile',
+    icon: Store,
+    end: false,
+    show: (role: Parameters<typeof can>[0]) => can(role, 'manageSettings'),
   },
   {
     to: '/promotions',

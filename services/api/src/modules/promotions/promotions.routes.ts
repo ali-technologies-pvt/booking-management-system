@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import {
+  asBooked,
   checkPromoQuerySchema,
   discountFor,
   idSchema,
@@ -67,11 +68,12 @@ export const promotionRoutes = new Hono<AppEnv>()
    * cannot be used to find out which codes exist. Add a Cloudflare rate-limit rule on it.
    */
   .get('/public/promotions/check', resolvePublicTenant, async (c) => {
-    const { serviceId, code } = parse(checkPromoQuerySchema, c.req.query());
-    const [promo, service] = await Promise.all([
+    const { serviceId, packageId, code } = parse(checkPromoQuerySchema, c.req.query());
+    const [promo, found] = await Promise.all([
       findPromotionByCode(c.var.db, c.var.tenant.id, code),
       findService(c.var.db, c.var.tenant.id, serviceId),
     ]);
+    const service = found ? asBooked(found, packageId)?.service : undefined;
     const invalid: PromoCheck = {
       valid: false,
       discountMinor: 0,

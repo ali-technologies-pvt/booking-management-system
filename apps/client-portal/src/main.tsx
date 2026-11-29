@@ -8,6 +8,7 @@ import { Layout } from './app/layout';
 import { TenantProvider } from './app/tenant-context';
 import { BookingPage } from './features/booking/booking-page';
 import { HomePage } from './features/catalog/home-page';
+import { ServicePage } from './features/catalog/service-page';
 import { ManageBookingPage } from './features/my-bookings/manage-booking-page';
 import { MyBookingsPage } from './features/my-bookings/my-bookings-page';
 import { createApi } from './lib/api';
@@ -23,7 +24,7 @@ const queryClient = new QueryClient({
 /** Short shareable link for one service: /s/<serviceId>. */
 const ServiceLink = () => {
   const { serviceId } = useParams();
-  return <Navigate to={`/book/${serviceId}`} replace />;
+  return <Navigate to={`/services/${serviceId}`} replace />;
 };
 
 const tenant = detectTenant();
@@ -37,6 +38,7 @@ const router = createBrowserRouter(
           element: <Layout />,
           children: [
             { index: true, element: <HomePage /> },
+            { path: 'services/:serviceId', element: <ServicePage /> },
             { path: 'book/:serviceId', element: <BookingPage /> },
             { path: 's/:serviceId', element: <ServiceLink /> },
             { path: 'bookings', element: <MyBookingsPage /> },

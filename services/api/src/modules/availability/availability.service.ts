@@ -1,5 +1,5 @@
 import { and, eq, gt, inArray, lt, ne } from 'drizzle-orm';
-import type { Availability, AvailabilityQuery } from '@platform/contracts';
+import { asBooked, type Availability, type AvailabilityQuery } from '@platform/contracts';
 import { appointments, type Database } from '@platform/db';
 import {
   addDays,
@@ -32,8 +32,11 @@ export const getAvailability = async (
   const branch = await findDefaultBranch(db, tenant.id);
   const empty: Availability = { date: query.date, timezone: branch.timezone, slots: [] };
 
-  const service = await findService(db, tenant.id, query.serviceId);
-  if (!service || !service.active) throw notFound('Service');
+  const found = await findService(db, tenant.id, query.serviceId);
+  if (!found || !found.active) throw notFound('Service');
+  const asked = asBooked(found, query.packageId);
+  if (!asked) throw new AppError('VALIDATION_FAILED', 'Please choose a package');
+  const { service } = asked;
 
   const today = localDateAt(nowMs, branch.timezone);
   const lastBookableDay = addDays(today, tenant.settings.bookingWindowDays);

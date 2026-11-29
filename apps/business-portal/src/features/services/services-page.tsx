@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
-import { Clock, Pencil, Plus, Scissors } from 'lucide-react';
-import type { Service } from '@platform/contracts';
+import { Clock, Images, Layers, Pencil, Plus, Scissors } from 'lucide-react';
+import { fromPrice, type Service } from '@platform/contracts';
 import { formatMoney } from '@platform/sdk';
 import {
   Badge,
@@ -15,6 +15,7 @@ import {
   Skeleton,
 } from '@platform/ui';
 import { useSignedIn } from '../../app/session';
+import { mediaUrl } from '../../lib/config';
 import { ServiceForm } from './service-form';
 
 type Editing = { mode: 'new' } | { mode: 'edit'; service: Service } | null;
@@ -94,8 +95,24 @@ export const ServicesPage = () => {
                 {items.map((service) => (
                   <Card
                     key={service.id}
-                    className={`group flex flex-col p-5 transition-[border-color,box-shadow] hover:border-ink-faint/50 hover:shadow-[var(--shadow-lift)] ${service.active ? '' : 'opacity-60'}`}
+                    className={`group flex flex-col overflow-hidden p-5 transition-[border-color,box-shadow] hover:border-ink-faint/50 hover:shadow-[var(--shadow-lift)] ${service.active ? '' : 'opacity-60'}`}
                   >
+                    {service.images[0] ? (
+                      <div className="relative -mx-5 -mt-5 mb-4 aspect-[16/7] overflow-hidden bg-surface-muted">
+                        <img
+                          src={mediaUrl(service.images[0].path)}
+                          alt={service.images[0].alt ?? service.name}
+                          loading="lazy"
+                          className="size-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                        />
+                        {service.images.length > 1 ? (
+                          <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-md bg-navy px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                            <Images className="size-3" />
+                            {service.images.length}
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
                     <div className="flex items-start gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
@@ -127,9 +144,19 @@ export const ServicesPage = () => {
                         {service.depositType !== 'none' ? (
                           <Badge tone="brand">Deposit</Badge>
                         ) : null}
+                        {service.packages.length ? (
+                          <span className="flex items-center gap-1 text-xs font-medium text-brand-ink">
+                            <Layers className="size-3.5" />
+                            {service.packages.length} package
+                            {service.packages.length === 1 ? '' : 's'}
+                          </span>
+                        ) : null}
                       </div>
-                      <p className="num text-xl font-bold text-ink">
-                        {formatMoney(service.priceMinor, service.currency)}
+                      <p className="num text-right text-xl font-bold text-ink">
+                        {service.packages.length ? (
+                          <span className="mr-1 text-xs font-medium text-ink-faint">from</span>
+                        ) : null}
+                        {formatMoney(fromPrice(service), service.currency)}
                       </p>
                     </div>
                   </Card>

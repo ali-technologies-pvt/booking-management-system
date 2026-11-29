@@ -57,6 +57,13 @@
       "when": 1795975316486,
       "tag": "0007_platform_console",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1795982586486,
+      "tag": "0008_services_packages_media",
+      "breakpoints": true
     }
   ]
 }

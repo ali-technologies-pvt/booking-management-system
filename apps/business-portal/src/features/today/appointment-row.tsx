@@ -78,7 +78,10 @@ export const AppointmentRow = ({
           <Badge tone={status.tone}>{status.label}</Badge>
         </div>
         <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-ink-muted">
-          <span>{appointment.service.name}</span>
+          <span>
+            {appointment.service.name}
+            {appointment.service.packageName ? `, ${appointment.service.packageName}` : null}
+          </span>
           <span className="text-ink-faint">with {appointment.staff.displayName}</span>
           <span className="num font-semibold text-ink">
             {formatMoney(appointment.priceMinor, appointment.currency)}

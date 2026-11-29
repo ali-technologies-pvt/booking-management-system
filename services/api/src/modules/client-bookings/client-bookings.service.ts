@@ -123,9 +123,11 @@ export const rescheduleByClient = async (
     appointment.staff.id,
   );
   const branch = await findDefaultBranch(db, tenant.id);
+  // The visit keeps its own length, which a package may have set.
+  const lengthMin = (Date.parse(appointment.endsAt) - Date.parse(appointment.startsAt)) / 60_000;
   const request = buildSlotRequest({
     tenantId: tenant.id,
-    service,
+    service: { ...service, durationMin: lengthMin },
     staff,
     startsAt: Date.parse(startsAt),
     timeZone: branch.timezone,

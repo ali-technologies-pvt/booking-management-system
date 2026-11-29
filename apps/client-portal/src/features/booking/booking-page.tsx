@@ -1,13 +1,14 @@
 import { goToCheckout } from '../../lib/checkout';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
-import type { Hold, Slot } from '@platform/contracts';
+import { asBooked, type Hold, type Slot } from '@platform/contracts';
 import { ApiRequestError, formatMoney, todayIn, type BookingConfirmation } from '@platform/sdk';
 import { EmptyState, Notice, Skeleton } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
-import { formatDuration } from '../catalog/home-page';
+import { formatDuration } from '../catalog/format';
+import { PackageCards } from '../catalog/package-cards';
 import { manageLink, saveBooking } from '../../lib/saved-bookings';
 import { Confirmation } from './confirmation';
 import { Steps } from './steps';
@@ -39,10 +40,22 @@ export const BookingPage = () => {
   const [date, setDate] = useState(() => todayIn(tenant.timezone));
   const [step, setStep] = useState<Step>({ name: 'pick' });
   const [pending, setPending] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+
+  const service = services.data?.find((s) => s.id === serviceId);
+  const activePackages = service?.packages.filter((p) => p.active) ?? [];
+  const chosenPackage =
+    activePackages.find((p) => p.id === params.get('package')) ??
+    (activePackages.length === 1 ? activePackages[0] : undefined);
+  const packageId = chosenPackage?.id;
+  const choosePackage = (id: string) => {
+    setParams({ package: id }, { replace: true });
+    hold.reset();
+  };
 
   const hold = useMutation({
     mutationFn: (slot: Slot) =>
-      api.hold({ serviceId, staffId: slot.staffId, startsAt: slot.startsAt }),
+      api.hold({ serviceId, packageId, staffId: slot.staffId, startsAt: slot.startsAt }),
     onMutate: (slot) => setPending(slot.startsAt),
     onSettled: () => setPending(null),
     onSuccess: (result) => setStep({ name: 'details', hold: result }),
@@ -54,6 +67,7 @@ export const BookingPage = () => {
       api.book({
         holdId: held.holdId,
         staffId: held.staffId,
+        packageId: packageId ?? null,
         client: {
           name: values.name,
           email: values.email,
@@ -82,7 +96,6 @@ export const BookingPage = () => {
     },
   });
 
-  const service = services.data?.find((s) => s.id === serviceId);
   if (services.isPending || staff.isPending) return <Skeleton className="h-64" />;
   if (!service) {
     return (
@@ -94,6 +107,9 @@ export const BookingPage = () => {
     );
   }
   if (step.name === 'done') return <Confirmation booking={step.booking} />;
+  // Without a chosen package the service cannot be priced yet; show it at its starting price.
+  const booked = asBooked(service, packageId)?.service;
+  const shown = booked ?? service;
 
   const team = (staff.data ?? []).filter((person) => service.staffIds.includes(person.id));
   const staffName = (id: string) =>
@@ -103,7 +119,9 @@ export const BookingPage = () => {
     return (
       <DetailsForm
         hold={step.hold}
-        service={service}
+        service={shown}
+        packageId={packageId}
+        packageName={chosenPackage?.name}
         staffName={staffName(step.hold.staffId)}
         submitting={book.isPending}
         error={book.error}
@@ -126,10 +144,10 @@ export const BookingPage = () => {
       <div className="flex min-w-0 flex-col gap-8">
         <div>
           <Link
-            to="/"
+            to={`/services/${service.id}`}
             className="mb-4 flex w-fit items-center gap-1 text-sm font-medium text-ink-muted hover:text-ink"
           >
-            <ArrowLeft className="size-4" /> All treatments
+            <ArrowLeft className="size-4" /> About this treatment
           </Link>
           <Steps current={1} />
           <h1 className="mt-5 text-[2rem] leading-tight font-bold text-ink sm:text-[2.5rem]">
@@ -139,6 +157,13 @@ export const BookingPage = () => {
             <p className="mt-2 max-w-xl text-ink-muted">{service.description}</p>
           ) : null}
         </div>
+
+        {activePackages.length > 1 ? (
+          <section className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold text-ink">Choose your package</h2>
+            <PackageCards service={service} value={packageId ?? null} onChange={choosePackage} />
+          </section>
+        ) : null}
 
         {team.length > 1 ? (
           <section className="flex flex-col gap-3">
@@ -155,13 +180,20 @@ export const BookingPage = () => {
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold text-ink">Pick a time</h2>
           {holdError ? <Notice>{holdError}</Notice> : null}
-          <SlotGrid
-            serviceId={service.id}
-            staffId={staffId}
-            date={date}
-            busySlot={pending}
-            onPick={(slot) => hold.mutate(slot)}
-          />
+          {!booked ? (
+            <p className="rounded-[var(--radius-card)] border-2 border-dashed border-line px-5 py-8 text-center text-ink-muted">
+              Choose a package above to see free times.
+            </p>
+          ) : (
+            <SlotGrid
+              serviceId={service.id}
+              packageId={packageId}
+              staffId={staffId}
+              date={date}
+              busySlot={pending}
+              onPick={(slot) => hold.mutate(slot)}
+            />
+          )}
         </section>
       </div>
 
@@ -170,10 +202,13 @@ export const BookingPage = () => {
           <div className="p-6">
             <p className="text-sm text-sky">Your booking</p>
             <p className="mt-1 font-display text-xl font-semibold">{service.name}</p>
+            {chosenPackage ? <p className="text-sm text-white/75">{chosenPackage.name}</p> : null}
             <dl className="mt-5 flex flex-col gap-3 text-sm">
               <div className="flex justify-between gap-3">
                 <dt className="text-white/65">Length</dt>
-                <dd className="font-medium">{formatDuration(service.durationMin)}</dd>
+                <dd className="font-medium">
+                  {booked ? formatDuration(shown.durationMin) : 'Depends on package'}
+                </dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-white/65">With</dt>
@@ -186,9 +221,12 @@ export const BookingPage = () => {
             </dl>
           </div>
           <div className="flex items-end justify-between border-t border-white/12 bg-white/[0.04] px-6 py-4">
-            <span className="text-sm text-white/65">Price</span>
+            <span className="text-sm text-white/65">{booked ? 'Price' : 'From'}</span>
             <span className="num text-2xl font-bold">
-              {formatMoney(service.priceMinor, service.currency)}
+              {formatMoney(
+                booked ? shown.priceMinor : Math.min(...activePackages.map((p) => p.priceMinor)),
+                service.currency,
+              )}
             </span>
           </div>
         </div>
