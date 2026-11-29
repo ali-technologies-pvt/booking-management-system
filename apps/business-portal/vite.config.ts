@@ -26,6 +26,10 @@ export default defineConfig({
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
       workbox: {
+        // A new release takes over at once and old files are cleared.
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         navigateFallback: `${base}index.html`,
         // The other portals and the API share this domain: never answer them with this app.
         navigateFallbackDenylist: [/^\/admin(\/|$)/, /^\/b(\/|$)/, /^\/api\//],

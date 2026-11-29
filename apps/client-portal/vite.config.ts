@@ -26,6 +26,10 @@ export default defineConfig({
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
       workbox: {
+        // A new release takes over at once and old files are cleared.
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         // API data is always fetched fresh; only the app shell is cached for offline start.
         navigateFallback: `${base}index.html`,
         runtimeCaching: [],

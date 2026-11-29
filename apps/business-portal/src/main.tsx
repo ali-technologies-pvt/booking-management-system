@@ -2,7 +2,8 @@ import { lazy, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import { EmptyState } from '@platform/ui';
+import { EmptyState, installReleaseRecovery } from '@platform/ui';
+import { RouteError } from './app/route-error';
 import { RedirectIfSignedIn, RequirePermission, RequireSession } from './app/guards';
 import { SessionProvider } from './app/session';
 import { Shell } from './app/shell';
@@ -42,82 +43,87 @@ const queryClient = new QueryClient({
 const router = createBrowserRouter(
   [
     {
-      path: '/login',
-      element: (
-        <RedirectIfSignedIn>
-          <LoginPage />
-        </RedirectIfSignedIn>
-      ),
-    },
-    {
-      path: '/signup',
-      element: (
-        <RedirectIfSignedIn>
-          <SignupPage />
-        </RedirectIfSignedIn>
-      ),
-    },
-    {
-      element: <RequireSession />,
+      errorElement: <RouteError />,
       children: [
         {
-          element: <Shell />,
+          path: '/login',
+          element: (
+            <RedirectIfSignedIn>
+              <LoginPage />
+            </RedirectIfSignedIn>
+          ),
+        },
+        {
+          path: '/signup',
+          element: (
+            <RedirectIfSignedIn>
+              <SignupPage />
+            </RedirectIfSignedIn>
+          ),
+        },
+        {
+          element: <RequireSession />,
           children: [
-            { index: true, element: <TodayPage /> },
-            { path: 'calendar', element: <CalendarPage /> },
             {
-              path: 'clients',
-              element: (
-                <RequirePermission permission="manageBookings">
-                  <ClientsPage />
-                </RequirePermission>
-              ),
-            },
-            {
-              path: 'services',
-              element: (
-                <RequirePermission permission="manageCatalog">
-                  <ServicesPage />
-                </RequirePermission>
-              ),
-            },
-            {
-              path: 'promotions',
-              element: (
-                <RequirePermission permission="manageCatalog">
-                  <PromotionsPage />
-                </RequirePermission>
-              ),
-            },
-            {
-              path: 'reports',
-              element: (
-                <RequirePermission permission="viewReports">
-                  <ReportsPage />
-                </RequirePermission>
-              ),
-            },
-            {
-              path: 'team',
-              element: (
-                <RequirePermission permission="manageStaff">
-                  <TeamPage />
-                </RequirePermission>
-              ),
-            },
-            {
-              path: 'settings',
-              element: (
-                <RequirePermission permission="manageSettings">
-                  <SettingsPage />
-                </RequirePermission>
-              ),
-            },
-            {
-              path: '*',
-              element: (
-                <EmptyState title="Page not found" body="Use the menu to get back on track." />
-              ),
+              element: <Shell />,
+              children: [
+                { index: true, element: <TodayPage /> },
+                { path: 'calendar', element: <CalendarPage /> },
+                {
+                  path: 'clients',
+                  element: (
+                    <RequirePermission permission="manageBookings">
+                      <ClientsPage />
+                    </RequirePermission>
+                  ),
+                },
+                {
+                  path: 'services',
+                  element: (
+                    <RequirePermission permission="manageCatalog">
+                      <ServicesPage />
+                    </RequirePermission>
+                  ),
+                },
+                {
+                  path: 'promotions',
+                  element: (
+                    <RequirePermission permission="manageCatalog">
+                      <PromotionsPage />
+                    </RequirePermission>
+                  ),
+                },
+                {
+                  path: 'reports',
+                  element: (
+                    <RequirePermission permission="viewReports">
+                      <ReportsPage />
+                    </RequirePermission>
+                  ),
+                },
+                {
+                  path: 'team',
+                  element: (
+                    <RequirePermission permission="manageStaff">
+                      <TeamPage />
+                    </RequirePermission>
+                  ),
+                },
+                {
+                  path: 'settings',
+                  element: (
+                    <RequirePermission permission="manageSettings">
+                      <SettingsPage />
+                    </RequirePermission>
+                  ),
+                },
+                {
+                  path: '*',
+                  element: (
+                    <EmptyState title="Page not found" body="Use the menu to get back on track." />
+                  ),
+                },
+              ],
             },
           ],
         },
@@ -129,6 +135,8 @@ const router = createBrowserRouter(
     basename: import.meta.env.BASE_URL.replace(/\/+$/, '') || undefined,
   },
 );
+
+installReleaseRecovery();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');

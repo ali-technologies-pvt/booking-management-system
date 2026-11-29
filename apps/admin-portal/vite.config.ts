@@ -25,7 +25,14 @@ export default defineConfig({
         scope: base,
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
-      workbox: { navigateFallback: `${base}index.html`, runtimeCaching: [] },
+      workbox: {
+        navigateFallback: `${base}index.html`,
+        runtimeCaching: [],
+        // A new release takes over at once and old files are cleared.
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
+      },
     }),
   ],
 });

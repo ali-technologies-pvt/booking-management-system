@@ -2,7 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, Navigate, RouterProvider, useParams } from 'react-router';
-import { EmptyState } from '@platform/ui';
+import { EmptyState, installReleaseRecovery } from '@platform/ui';
+import { RouteError } from './app/route-error';
 import { Layout } from './app/layout';
 import { TenantProvider } from './app/tenant-context';
 import { BookingPage } from './features/booking/booking-page';
@@ -30,16 +31,23 @@ const tenant = detectTenant();
 const router = createBrowserRouter(
   [
     {
-      element: <Layout />,
+      errorElement: <RouteError />,
       children: [
-        { index: true, element: <HomePage /> },
-        { path: 'book/:serviceId', element: <BookingPage /> },
-        { path: 's/:serviceId', element: <ServiceLink /> },
-        { path: 'bookings', element: <MyBookingsPage /> },
-        { path: 'bookings/:id/:key', element: <ManageBookingPage /> },
         {
-          path: '*',
-          element: <EmptyState title="Page not found" body="This link does not lead anywhere." />,
+          element: <Layout />,
+          children: [
+            { index: true, element: <HomePage /> },
+            { path: 'book/:serviceId', element: <BookingPage /> },
+            { path: 's/:serviceId', element: <ServiceLink /> },
+            { path: 'bookings', element: <MyBookingsPage /> },
+            { path: 'bookings/:id/:key', element: <ManageBookingPage /> },
+            {
+              path: '*',
+              element: (
+                <EmptyState title="Page not found" body="This link does not lead anywhere." />
+              ),
+            },
+          ],
         },
       ],
     },
@@ -49,6 +57,8 @@ const router = createBrowserRouter(
     basename: pathPrefix && tenant ? `${pathPrefix}/${tenant}` : undefined,
   },
 );
+
+installReleaseRecovery();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');

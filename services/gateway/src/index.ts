@@ -34,6 +34,15 @@ export default {
       return new Response('Method not allowed', { status: 405 });
     }
 
+    // A file that is not there (e.g. a script from an earlier release) is a real 404. Answering
+    // it with a page would hand the browser HTML where it expects a script.
+    if (/\.[a-z0-9]{1,8}$/i.test(url.pathname)) {
+      return new Response('Not found', {
+        status: 404,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+      });
+    }
+
     const app = appFor(url.pathname);
     const page = await env.ASSETS.fetch(new Request(new URL(app, url), request));
     const headers = new Headers(page.headers);
