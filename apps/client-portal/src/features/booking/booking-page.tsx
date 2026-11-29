@@ -1,3 +1,4 @@
+import { goToCheckout } from '../../lib/checkout';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -68,8 +69,7 @@ export const BookingPage = () => {
         // Card booking: go straight to the secure payment page. If it cannot open, the manage
         // page has a "Pay now" button, so the client is never stuck.
         try {
-          const { url } = await api.payBooking(booking.id, booking.linkKey);
-          window.location.assign(url);
+          goToCheckout(await api.payBooking(booking.id, booking.linkKey));
           return;
         } catch {
           void navigate(manageLink(booking), { replace: true });

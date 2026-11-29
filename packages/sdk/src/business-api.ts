@@ -19,6 +19,7 @@ import type {
   PushSubscriptionInput,
   PromotionInput,
   SmsConfig,
+  PayfastConfig,
   StripeConfig,
   Staff,
   StaffInput,
@@ -60,6 +61,8 @@ export const createBusinessApi = (options: ClientOptions) => {
       http.put<IntegrationStatus>('/v1/settings/integrations/sms', config),
     connectStripe: (config: StripeConfig) =>
       http.put<IntegrationStatus>('/v1/settings/integrations/stripe', config),
+    connectPayfast: (config: PayfastConfig) =>
+      http.put<IntegrationStatus>('/v1/settings/integrations/payfast', config),
     disconnect: (kind: IntegrationKind) =>
       http.delete<undefined>(`/v1/settings/integrations/${kind}`),
 

@@ -238,8 +238,12 @@ export const DetailsForm = ({
             [
               [
                 'card',
-                `Pay ${formatMoney(dueNowMinor, tenant.currency)} now by card`,
-                'Secure payment page. Your booking is confirmed as soon as it goes through.',
+                tenant.currency === 'PKR'
+                  ? `Pay ${formatMoney(dueNowMinor, tenant.currency)} now online`
+                  : `Pay ${formatMoney(dueNowMinor, tenant.currency)} now by card`,
+                tenant.currency === 'PKR'
+                  ? 'Card, bank account, JazzCash or Easypaisa on PayFast. Your booking is confirmed as soon as it goes through.'
+                  : 'Secure payment page. Your booking is confirmed as soon as it goes through.',
               ],
               ['pay_at_clinic', 'Pay at the clinic', 'No card needed today.'],
             ] as const

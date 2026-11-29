@@ -1,3 +1,4 @@
+import { goToCheckout } from '../../lib/checkout';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -64,11 +65,12 @@ export const ManageBookingPage = () => {
 
   const [params] = useSearchParams();
   const justPaid = params.get('paid') === '1';
+  const paymentFailed = params.get('payment') === 'failed';
 
   const query = useQuery({
     queryKey: ['my-booking', id],
     queryFn: () => api.myBooking(id, key),
-    // Right after paying, Stripe tells us a moment later. Keep checking until it has.
+    // Right after paying, the gateway may tell us a moment later. Keep checking until it has.
     refetchInterval: (q) => (justPaid && q.state.data?.status === 'pending_payment' ? 2000 : false),
     retry: (count, error) =>
       !(error instanceof ApiRequestError && error.status === 404) && count < 1,
@@ -90,7 +92,7 @@ export const ManageBookingPage = () => {
 
   const pay = useMutation({
     mutationFn: () => api.payBooking(id, key),
-    onSuccess: ({ url }) => window.location.assign(url),
+    onSuccess: goToCheckout,
   });
 
   const cancel = useMutation({
@@ -166,6 +168,9 @@ export const ManageBookingPage = () => {
                 Your time is kept for a short while. Payment is on a secure page and we never see
                 your card details.
               </p>
+              {paymentFailed && !pay.isPending ? (
+                <Notice>The payment did not go through. You can try again.</Notice>
+              ) : null}
               {pay.error instanceof ApiRequestError ? <Notice>{pay.error.message}</Notice> : null}
               <Button
                 icon={<CreditCard className="size-4" />}

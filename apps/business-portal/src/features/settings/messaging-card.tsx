@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MessageCircle, MessageSquareText } from 'lucide-react';
-import type { IntegrationKind, IntegrationStatus } from '@platform/contracts';
+import type { IntegrationStatus } from '@platform/contracts';
 import { ApiRequestError } from '@platform/sdk';
 import { Badge, Button, Card, Field, Input, Notice, Skeleton } from '@platform/ui';
 import { useSignedIn } from '../../app/session';
@@ -165,7 +165,7 @@ const SmsForm = ({ onSaved }: { onSaved: () => void }) => {
 };
 
 const channels: Record<
-  Exclude<IntegrationKind, 'stripe'>,
+  'whatsapp' | 'sms',
   { title: string; body: string; icon: typeof MessageCircle }
 > = {
   whatsapp: {
@@ -182,11 +182,7 @@ const channels: Record<
 
 const statusTone = { active: 'good', pending: 'warn', failed: 'bad' } as const;
 
-const ChannelRow = ({
-  status,
-}: {
-  status: IntegrationStatus & { kind: Exclude<IntegrationKind, 'stripe'> };
-}) => {
+const ChannelRow = ({ status }: { status: IntegrationStatus & { kind: 'whatsapp' | 'sms' } }) => {
   const { api } = useSignedIn();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
@@ -260,8 +256,8 @@ export const MessagingCard = () => {
         <ul className="divide-y divide-line/70">
           {(integrations.data ?? [])
             .filter(
-              (s): s is IntegrationStatus & { kind: Exclude<IntegrationKind, 'stripe'> } =>
-                s.kind !== 'stripe',
+              (s): s is IntegrationStatus & { kind: 'whatsapp' | 'sms' } =>
+                s.kind === 'whatsapp' || s.kind === 'sms',
             )
             .map((status) => (
               <ChannelRow key={status.kind} status={status} />

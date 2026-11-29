@@ -44,7 +44,7 @@ export const smsConfigSchema = z.object({
 });
 export type SmsConfig = z.infer<typeof smsConfigSchema>;
 
-export const integrationKindSchema = z.enum(['whatsapp', 'sms', 'stripe']);
+export const integrationKindSchema = z.enum(['whatsapp', 'sms', 'stripe', 'payfast']);
 export type IntegrationKind = z.infer<typeof integrationKindSchema>;
 
 /** What the settings screen shows: never the secret itself. */

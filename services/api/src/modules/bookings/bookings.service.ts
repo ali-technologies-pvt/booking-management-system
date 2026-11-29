@@ -15,7 +15,7 @@ import { AppError, notFound } from '../../lib/errors';
 import { newId } from '../../lib/ids';
 import { findAppointment, findAppointmentByHold } from '../appointments/appointments.repository';
 import { findService } from '../catalog/catalog.repository';
-import { hasStripe } from '../payments/payments.repository';
+import { takesOnlinePayments } from '../payments/payments.repository';
 import {
   findPromotionByCode,
   redeemPromotion,
@@ -117,7 +117,7 @@ export const confirmBooking = async (
     );
   }
 
-  // Card needs a connected payment account (and Stripe only serves USD and GBP).
+  // Card needs a connected payment account: Stripe for USD and GBP, PayFast for PKR.
   // Bank transfer has no way to be confirmed yet, so it is not offered.
   if (input.paymentMethod === 'bank_transfer') {
     throw new AppError(
@@ -125,7 +125,10 @@ export const confirmBooking = async (
       'Bank transfer is not available. Please pay by card or at the clinic.',
     );
   }
-  if (input.paymentMethod === 'card' && !(await hasStripe(db, tenant.id))) {
+  if (
+    input.paymentMethod === 'card' &&
+    !(await takesOnlinePayments(db, tenant.id, tenant.currency))
+  ) {
     throw new AppError(
       'VALIDATION_FAILED',
       'Online payment is not available. Please pay at the clinic.',

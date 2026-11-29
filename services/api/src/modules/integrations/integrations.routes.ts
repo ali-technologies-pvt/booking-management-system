@@ -2,12 +2,15 @@ import { Hono } from 'hono';
 import { and, eq } from 'drizzle-orm';
 import {
   integrationKindSchema,
+  payfastConfigSchema,
+  payfastCurrencies,
   smsConfigSchema,
   stripeConfigSchema,
   stripeCurrencies,
   whatsappConfigSchema,
   type IntegrationKind,
   type IntegrationStatus,
+  type PayfastConfig,
   type SmsConfig,
   type StripeConfig,
   type WhatsappConfig,
@@ -24,13 +27,17 @@ const configSchemas = {
   whatsapp: whatsappConfigSchema,
   sms: smsConfigSchema,
   stripe: stripeConfigSchema,
+  payfast: payfastConfigSchema,
 } as const;
 
+type AnyConfig = WhatsappConfig | SmsConfig | StripeConfig | PayfastConfig;
+
 /** A short, safe description of a saved connection for the settings screen. */
-const summarise = (
-  kind: IntegrationKind,
-  config: WhatsappConfig | SmsConfig | StripeConfig,
-): string => {
+const summarise = (kind: IntegrationKind, config: AnyConfig): string => {
+  if (kind === 'payfast') {
+    const payfast = config as PayfastConfig;
+    return `${payfast.testMode ? 'Test mode' : 'Live'}, merchant ${payfast.merchantId}, key ${maskSecret(payfast.securedKey)}`;
+  }
   if (kind === 'sms') return `Twilio, sender ${(config as SmsConfig).from}`;
   if (kind === 'stripe') {
     const key = (config as StripeConfig).secretKey;
@@ -56,10 +63,7 @@ export const integrationRoutes = new Hono<AppEnv>()
       integrationKindSchema.options.map(async (kind) => {
         const row = rows.find((r) => r.kind === kind);
         if (!row) return { kind, connected: false, status: null, summary: null };
-        const config = await decryptJson<WhatsappConfig | SmsConfig | StripeConfig>(
-          row.configEncrypted,
-          c.env.ENCRYPTION_KEY,
-        );
+        const config = await decryptJson<AnyConfig>(row.configEncrypted, c.env.ENCRYPTION_KEY);
         return { kind, connected: true, status: row.status, summary: summarise(kind, config) };
       }),
     );
@@ -71,8 +75,11 @@ export const integrationRoutes = new Hono<AppEnv>()
     if (kind === 'stripe' && !stripeCurrencies.includes(c.var.tenant.currency)) {
       throw new AppError(
         'VALIDATION_FAILED',
-        'Stripe is for US and UK businesses. Pakistan will use a local payment gateway.',
+        'Stripe is for US and UK businesses. Pakistan businesses connect PayFast.',
       );
+    }
+    if (kind === 'payfast' && !payfastCurrencies.includes(c.var.tenant.currency)) {
+      throw new AppError('VALIDATION_FAILED', 'PayFast is for Pakistan businesses.');
     }
     const configEncrypted = await encryptJson(config, c.env.ENCRYPTION_KEY);
     const tenantId = c.var.auth.tenantId;

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, CreditCard } from 'lucide-react';
-import { stripeCurrencies } from '@platform/contracts';
+import { paymentProviderFor } from '@platform/contracts';
 import { ApiRequestError } from '@platform/sdk';
 import { Badge, Button, Card, Field, Input, Notice, Skeleton } from '@platform/ui';
 import { useBusiness } from '../../app/business';
@@ -118,9 +118,100 @@ const StripeForm = ({ onSaved }: { onSaved: () => void }) => {
   );
 };
 
+const PayfastForm = ({ onSaved }: { onSaved: () => void }) => {
+  const { api } = useSignedIn();
+  const business = useBusiness();
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState({
+    merchantId: '',
+    merchantName: business.name,
+    securedKey: '',
+    testMode: false,
+  });
+  const save = useMutation({
+    mutationFn: () => api.connectPayfast(form),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['integrations'] });
+      onSaved();
+    },
+  });
+  const error = save.error instanceof ApiRequestError ? save.error : null;
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    save.mutate();
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-4 flex flex-col gap-4">
+      {error && error.fields.length === 0 ? <Notice>{error.message}</Notice> : null}
+      <p className="text-sm text-ink-muted">
+        From your PayFast merchant portal (gopayfast.com), copy your Merchant ID and Secured Key.
+        Clients then pay on PayFast&apos;s own page by card, bank account, JazzCash or Easypaisa.
+      </p>
+      <Field label="Merchant ID" error={error?.fieldError('merchantId')}>
+        {(p) => (
+          <Input
+            {...p}
+            required
+            inputMode="numeric"
+            autoComplete="off"
+            value={form.merchantId}
+            onChange={(e) => setForm({ ...form, merchantId: e.target.value })}
+          />
+        )}
+      </Field>
+      <Field
+        label="Merchant name"
+        hint="As registered with PayFast. Clients see it on the payment page."
+        error={error?.fieldError('merchantName')}
+      >
+        {(p) => (
+          <Input
+            {...p}
+            required
+            value={form.merchantName}
+            onChange={(e) => setForm({ ...form, merchantName: e.target.value })}
+          />
+        )}
+      </Field>
+      <Field
+        label="Secured key"
+        hint="Stored encrypted. We never show it again."
+        error={error?.fieldError('securedKey')}
+      >
+        {(p) => (
+          <Input
+            {...p}
+            required
+            type="password"
+            autoComplete="off"
+            value={form.securedKey}
+            onChange={(e) => setForm({ ...form, securedKey: e.target.value })}
+          />
+        )}
+      </Field>
+      <label className="flex items-start gap-2 text-sm text-ink-muted">
+        <input
+          type="checkbox"
+          className="mt-0.5 size-4 accent-[var(--brand)]"
+          checked={form.testMode}
+          onChange={(e) => setForm({ ...form, testMode: e.target.checked })}
+        />
+        These are PayFast test (UAT) details. Leave unticked for live payments.
+      </label>
+      <div>
+        <Button type="submit" loading={save.isPending}>
+          Connect PayFast
+        </Button>
+      </div>
+    </form>
+  );
+};
+
 /**
- * Online card payments. Clients pay on Stripe's own page, straight into the business's Stripe
- * account; card details never reach this platform. The deposit comes from each service's settings.
+ * Online payments. Clients pay on the gateway's own page, straight into the business's own
+ * account: Stripe in the USA and UK, PayFast in Pakistan. Card details never reach this platform.
+ * The deposit comes from each service's settings.
  */
 export const PaymentsCard = () => {
   const { api } = useSignedIn();
@@ -128,12 +219,13 @@ export const PaymentsCard = () => {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const integrations = useQuery({ queryKey: ['integrations'], queryFn: () => api.integrations() });
+  const provider = paymentProviderFor(business.currency);
+  const providerName = provider === 'payfast' ? 'PayFast' : 'Stripe';
   const disconnect = useMutation({
-    mutationFn: () => api.disconnect('stripe'),
+    mutationFn: () => api.disconnect(provider),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['integrations'] }),
   });
-  const supported = stripeCurrencies.includes(business.currency);
-  const stripe = integrations.data?.find((s) => s.kind === 'stripe');
+  const status = integrations.data?.find((s) => s.kind === provider);
 
   return (
     <Card className="p-6">
@@ -144,47 +236,49 @@ export const PaymentsCard = () => {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h2 className="font-semibold text-ink">Online payments</h2>
-            {supported ? (
-              stripe?.connected ? (
-                <Badge tone="good">Connected</Badge>
-              ) : (
-                <Badge>Not connected</Badge>
-              )
+            {status?.connected ? (
+              <Badge tone="good">Connected</Badge>
             ) : (
-              <Badge tone="warn">Coming soon</Badge>
+              <Badge>Not connected</Badge>
             )}
           </div>
           <p className="text-sm text-ink-muted">
-            {supported
-              ? (stripe?.summary ??
-                'Let clients pay a deposit or the full price by card when they book. Money goes straight to your Stripe account.')
-              : 'Online payment for Pakistan is being set up with a local payment gateway. Until then clients pay at the clinic.'}
+            {status?.summary
+              ? `${providerName}: ${status.summary}`
+              : `Let clients pay a deposit or the full price online when they book. Money goes straight to your ${providerName} account.`}
           </p>
         </div>
-        {supported ? (
-          <div className="flex shrink-0 gap-1">
-            {stripe?.connected ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                loading={disconnect.isPending}
-                onClick={() => disconnect.mutate()}
-              >
-                Disconnect
-              </Button>
-            ) : null}
-            <Button size="sm" variant="secondary" onClick={() => setEditing(!editing)}>
-              {editing ? 'Close' : stripe?.connected ? 'Update' : 'Connect'}
+        <div className="flex shrink-0 gap-1">
+          {status?.connected ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              loading={disconnect.isPending}
+              onClick={() => disconnect.mutate()}
+            >
+              Disconnect
             </Button>
-          </div>
-        ) : null}
+          ) : null}
+          <Button size="sm" variant="secondary" onClick={() => setEditing(!editing)}>
+            {editing ? 'Close' : status?.connected ? 'Update' : 'Connect'}
+          </Button>
+        </div>
       </div>
-      {integrations.isPending && supported ? <Skeleton className="mt-4 h-16" /> : null}
-      {supported && editing ? <StripeForm onSaved={() => setEditing(false)} /> : null}
-      {supported && stripe?.connected ? (
+      {integrations.isPending ? <Skeleton className="mt-4 h-16" /> : null}
+      {editing ? (
+        provider === 'payfast' ? (
+          <PayfastForm onSaved={() => setEditing(false)} />
+        ) : (
+          <StripeForm onSaved={() => setEditing(false)} />
+        )
+      ) : null}
+      {status?.connected ? (
         <p className="mt-3 text-sm text-ink-faint">
-          Set a deposit for each service under Services. With no deposit, clients who pay by card
-          pay the full price. Refunds are made from your Stripe dashboard.
+          Set a deposit for each service under Services. With no deposit, clients who pay online pay
+          the full price. Clients can still choose to pay at the clinic.{' '}
+          {provider === 'payfast'
+            ? 'Refunds are made from your PayFast merchant portal.'
+            : 'Refunds are made from your Stripe dashboard.'}
         </p>
       ) : null}
     </Card>

@@ -70,8 +70,22 @@ book. They pay on Stripe's own page; card details never reach this platform.
 - Locally, Stripe cannot call `localhost`. Use the Stripe CLI to try it:
   `stripe listen --forward-to localhost:8787/v1/webhooks/stripe/<business id>` and paste the
   `whsec_` secret it prints, with a `sk_test_` key, into the Business Portal.
-- Refunds are made from the Stripe dashboard. Pakistan businesses show "Coming soon" until the
-  local gateway is added.
+- Refunds are made from the Stripe dashboard.
+
+### Online payments in Pakistan (PayFast)
+
+Pakistan businesses connect their own PayFast merchant account under Settings, Online payments:
+Merchant ID, merchant name and Secured Key from the PayFast merchant portal. Clients then see
+"Pay now online" and pay on PayFast's page by card, bank account, JazzCash or Easypaisa.
+
+- The booking waits as "Awaiting payment". PayFast sends the client back to the API
+  (`/v1/payfast/return/<business id>`) and also notifies it (`/v1/webhooks/payfast/<business id>`).
+  Both carry a `validation_hash` made with the Secured Key, which is checked before anything is
+  trusted.
+- To try it locally, tick "test (UAT) details" and use PayFast's public demo merchant
+  (Merchant ID `102`, Secured Key `zWHjBp2AlttNu1sK`). The browser returns to `localhost` fine;
+  PayFast's server notification cannot reach `localhost`, so the return page confirms it.
+- Refunds are made from the PayFast merchant portal. Clients can always choose to pay at the clinic.
 
 ## 7. Super Admin Portal
 

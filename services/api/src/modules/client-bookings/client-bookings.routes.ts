@@ -40,7 +40,16 @@ export const clientBookingRoutes = new Hono<AppEnv>()
     const id = parse(idSchema, c.req.param('id'));
     const { key } = parse(payInputSchema, await readJson(c.req.raw));
     const appointment = await openBookingLink(c.var.db, c.env, c.var.tenant, id, key);
-    const checkout = await startCheckout(c.var.db, c.env, c.var.tenant, appointment, key);
+    const checkout = await startCheckout(
+      c.var.db,
+      c.env,
+      c.var.tenant,
+      appointment,
+      key,
+      fetch,
+      Date.now(),
+      new URL(c.req.url).origin,
+    );
     return c.json({ data: checkout });
   })
   .post('/public/my-bookings/:id/reschedule', async (c) => {
