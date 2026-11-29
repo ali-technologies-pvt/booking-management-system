@@ -10,7 +10,7 @@ import { HomePage } from './features/catalog/home-page';
 import { ManageBookingPage } from './features/my-bookings/manage-booking-page';
 import { MyBookingsPage } from './features/my-bookings/my-bookings-page';
 import { createApi } from './lib/api';
-import { detectTenant } from './lib/tenant';
+import { detectTenant, pathPrefix } from './lib/tenant';
 import './index.css';
 
 const queryClient = new QueryClient({
@@ -25,27 +25,33 @@ const ServiceLink = () => {
   return <Navigate to={`/book/${serviceId}`} replace />;
 };
 
-const router = createBrowserRouter([
+const tenant = detectTenant();
+
+const router = createBrowserRouter(
+  [
+    {
+      element: <Layout />,
+      children: [
+        { index: true, element: <HomePage /> },
+        { path: 'book/:serviceId', element: <BookingPage /> },
+        { path: 's/:serviceId', element: <ServiceLink /> },
+        { path: 'bookings', element: <MyBookingsPage /> },
+        { path: 'bookings/:id/:key', element: <ManageBookingPage /> },
+        {
+          path: '*',
+          element: <EmptyState title="Page not found" body="This link does not lead anywhere." />,
+        },
+      ],
+    },
+  ],
   {
-    element: <Layout />,
-    children: [
-      { index: true, element: <HomePage /> },
-      { path: 'book/:serviceId', element: <BookingPage /> },
-      { path: 's/:serviceId', element: <ServiceLink /> },
-      { path: 'bookings', element: <MyBookingsPage /> },
-      { path: 'bookings/:id/:key', element: <ManageBookingPage /> },
-      {
-        path: '*',
-        element: <EmptyState title="Page not found" body="This link does not lead anywhere." />,
-      },
-    ],
+    // Under a shared domain every link stays inside this business: /b/<slug>/...
+    basename: pathPrefix && tenant ? `${pathPrefix}/${tenant}` : undefined,
   },
-]);
+);
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
-
-const tenant = detectTenant();
 
 createRoot(root).render(
   <StrictMode>

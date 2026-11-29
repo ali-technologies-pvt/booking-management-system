@@ -48,7 +48,7 @@ export const clientBookingRoutes = new Hono<AppEnv>()
       key,
       fetch,
       Date.now(),
-      new URL(c.req.url).origin,
+      c.env.API_PUBLIC_URL || new URL(c.req.url).origin,
     );
     return c.json({ data: checkout });
   })

@@ -1,4 +1,4 @@
-import { tenantInQuery } from '@platform/contracts';
+import { clientPortalUrl } from '@platform/contracts';
 
 /** Build-time settings from .env files (see .env.example). */
 export const config = {
@@ -7,12 +7,5 @@ export const config = {
 };
 
 /** A business's Client Portal address, e.g. https://glow.example.com. */
-export const clientPortalLink = (slug: string): string => {
-  const url = new URL(config.clientPortalUrl);
-  if (tenantInQuery(url.hostname)) {
-    url.searchParams.set('tenant', slug);
-    return url.toString();
-  }
-  url.hostname = `${slug}.${url.hostname}`;
-  return url.toString();
-};
+export const clientPortalLink = (slug: string): string =>
+  clientPortalUrl(config.clientPortalUrl, slug);

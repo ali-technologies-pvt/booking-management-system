@@ -57,7 +57,8 @@ export class HttpClient {
   }
 
   private url(path: string, query?: Query): string {
-    const url = new URL(path, this.options.baseUrl);
+    // Joined as text so a base with a path (https://example.com/api) keeps it.
+    const url = new URL(`${this.options.baseUrl.replace(/\/+$/, '')}${path}`);
     for (const [key, value] of Object.entries(query ?? {})) {
       if (value !== undefined && value !== '') url.searchParams.set(key, String(value));
     }

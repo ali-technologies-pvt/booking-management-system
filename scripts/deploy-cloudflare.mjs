@@ -3,7 +3,12 @@
  * Puts the whole platform live on the Cloudflare account wrangler is signed in to.
  *
  *   npx wrangler login        (once, opens the browser)
- *   pnpm deploy:cloudflare
+ *   pnpm deploy:cloudflare --domain booking.example.com
+ *
+ * With --domain everything lives on that one address (it must be on this Cloudflare account):
+ *   /           Business Portal          /admin     Super Admin Portal
+ *   /b/<name>   each business's booking  /api       API
+ * Without it, each portal gets its own workers.dev address.
  *
  * Safe to run again: it reuses the database, queues and secrets it already made, applies new
  * migrations and redeploys everything. Without a custom domain the portals live on the
@@ -16,10 +21,22 @@
  */
 import { execFileSync } from 'node:child_process';
 import { randomBytes, webcrypto } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const { values: args } = parseArgs({ options: { domain: { type: 'string' } } });
+const domain = args.domain
+  ?.trim()
+  .toLowerCase()
+  .replace(/^https?:\/\//, '')
+  .replace(/\/.*$/, '');
+if (domain !== undefined && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) {
+  console.error('Give --domain like booking.example.com');
+  process.exit(1);
+}
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const apiDir = join(root, 'services', 'api');
@@ -161,10 +178,11 @@ const match = workersUrl(out);
 if (!match) fail(`Could not find the workers.dev address in:\n${out}`);
 const sub = match[1];
 const at = (name) => `https://${name}.${sub}.workers.dev`;
-const api = at('booking-api');
-const clientPortal = at('booking-client');
-const businessPortal = at('booking-business');
-const adminPortal = at('booking-admin');
+const site = domain ? `https://${domain}` : null;
+const api = site ? `${site}/api` : at('booking-api');
+const clientPortal = site ? `${site}/b` : at('booking-client');
+const businessPortal = site ?? at('booking-business');
+const adminPortal = site ? `${site}/admin` : at('booking-admin');
 
 step('Secrets');
 for (const name of ['JWT_SECRET', 'ENCRYPTION_KEY']) {
@@ -186,11 +204,19 @@ wrangler([
 ]);
 
 step('API worker');
-urls.apiVars = {
-  ROOT_DOMAIN: new URL(clientPortal).hostname,
-  CLIENT_PORTAL_URL: clientPortal,
-  ALLOWED_ORIGINS: [clientPortal, businessPortal, adminPortal].join(','),
-};
+urls.apiVars = site
+  ? {
+      ROOT_DOMAIN: domain,
+      CLIENT_PORTAL_URL: clientPortal,
+      ALLOWED_ORIGINS: site,
+      API_PUBLIC_URL: api,
+    }
+  : {
+      ROOT_DOMAIN: new URL(clientPortal).hostname,
+      CLIENT_PORTAL_URL: clientPortal,
+      ALLOWED_ORIGINS: [clientPortal, businessPortal, adminPortal].join(','),
+      API_PUBLIC_URL: '',
+    };
 out = wrangler(['deploy', '--config', apiConfig()], { quiet: true });
 
 step('Notifications worker');
@@ -207,24 +233,49 @@ for (const name of ['ENCRYPTION_KEY', 'VAPID_PRIVATE_KEY']) {
   });
 }
 
-step('Building the three portals');
-pnpm(['--filter', './apps/*', 'build'], {
+const portalEnv = {
   VITE_API_URL: api,
-  VITE_ROOT_DOMAIN: new URL(clientPortal).hostname,
+  VITE_ROOT_DOMAIN: site ? domain : new URL(clientPortal).hostname,
   VITE_BOOKING_URL: clientPortal,
   VITE_CLIENT_PORTAL_URL: clientPortal,
-});
+};
 
-step('Portals');
-for (const app of ['client-portal', 'business-portal', 'admin-portal']) {
-  wrangler(['deploy'], { cwd: join(root, 'apps', app), quiet: true });
-  console.log(`${app}: deployed`);
+if (site) {
+  step('Building the three portals for one domain');
+  const bases = { 'business-portal': '/', 'admin-portal': '/admin/', 'client-portal': '/b/' };
+  const gatewayDir = join(root, 'services', 'gateway');
+  const dist = join(gatewayDir, 'dist');
+  rmSync(dist, { recursive: true, force: true });
+  for (const [app, base] of Object.entries(bases)) {
+    pnpm(['--filter', `./apps/${app}`, 'build'], { ...portalEnv, PORTAL_BASE: base });
+    cpSync(join(root, 'apps', app, 'dist'), join(dist, base), { recursive: true });
+  }
+
+  step(`Putting it all on ${domain}`);
+  const config = join(gatewayDir, 'wrangler.production.jsonc');
+  writeFileSync(
+    config,
+    readFileSync(join(gatewayDir, 'wrangler.jsonc'), 'utf8').replace(
+      /\}\s*$/,
+      `  "routes": [{ "pattern": "${domain}", "custom_domain": true }],\n}\n`,
+    ),
+  );
+  wrangler(['deploy', '--config', config], { cwd: gatewayDir });
+} else {
+  step('Building the three portals');
+  pnpm(['--filter', './apps/*', 'build'], portalEnv);
+
+  step('Portals');
+  for (const app of ['client-portal', 'business-portal', 'admin-portal']) {
+    wrangler(['deploy'], { cwd: join(root, 'apps', app), quiet: true });
+    console.log(`${app}: deployed`);
+  }
 }
 
 console.log(`
 Live:
   Business Portal     ${businessPortal}/signup
-  Client Portal       ${clientPortal}/?tenant=<booking link name>
+  Client Portal       ${site ? `${clientPortal}/<booking link name>` : `${clientPortal}/?tenant=<booking link name>`}
   Super Admin Portal  ${adminPortal}
   API                 ${api}/health
 

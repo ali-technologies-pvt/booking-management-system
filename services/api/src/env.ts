@@ -25,6 +25,11 @@ export interface Env {
   ROOT_DOMAIN: string;
   /** Where Client Portals live, e.g. https://yourdomain.com. Used for payment return links. */
   CLIENT_PORTAL_URL: string;
+  /**
+   * This API's public address when it sits behind the one-domain gateway, e.g.
+   * https://booking.example.com/api. Empty means the address the request came in on.
+   */
+  API_PUBLIC_URL?: string;
   /** Public VAPID key for browser notifications. Empty turns notifications off. */
   VAPID_PUBLIC_KEY: string;
   APP_ENV: 'development' | 'test' | 'staging' | 'production';

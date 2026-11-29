@@ -299,6 +299,15 @@ importers:
         specifier: ^4.169.0
         version: 4.169.0(@cloudflare/workers-types@4.20260702.1)(vitest@4.1.12(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)))
 
+  services/gateway:
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: ^4.20260702.1
+        version: 4.20260702.1
+      wrangler:
+        specifier: ^4.169.0
+        version: 4.169.0(@cloudflare/workers-types@4.20260702.1)(vitest@4.1.12(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)))
+
   services/notifications:
     dependencies:
       '@platform/contracts':

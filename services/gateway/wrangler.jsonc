@@ -1,0 +1,9 @@
+// One domain for the whole platform. scripts/deploy-cloudflare.mjs --domain fills dist and the route.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "booking-web",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "none" },
+  "services": [{ "binding": "API", "service": "booking-api" }],
+}

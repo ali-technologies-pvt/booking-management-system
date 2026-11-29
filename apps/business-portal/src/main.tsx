@@ -39,90 +39,96 @@ const queryClient = new QueryClient({
   },
 });
 
-const router = createBrowserRouter([
+const router = createBrowserRouter(
+  [
+    {
+      path: '/login',
+      element: (
+        <RedirectIfSignedIn>
+          <LoginPage />
+        </RedirectIfSignedIn>
+      ),
+    },
+    {
+      path: '/signup',
+      element: (
+        <RedirectIfSignedIn>
+          <SignupPage />
+        </RedirectIfSignedIn>
+      ),
+    },
+    {
+      element: <RequireSession />,
+      children: [
+        {
+          element: <Shell />,
+          children: [
+            { index: true, element: <TodayPage /> },
+            { path: 'calendar', element: <CalendarPage /> },
+            {
+              path: 'clients',
+              element: (
+                <RequirePermission permission="manageBookings">
+                  <ClientsPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: 'services',
+              element: (
+                <RequirePermission permission="manageCatalog">
+                  <ServicesPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: 'promotions',
+              element: (
+                <RequirePermission permission="manageCatalog">
+                  <PromotionsPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: 'reports',
+              element: (
+                <RequirePermission permission="viewReports">
+                  <ReportsPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: 'team',
+              element: (
+                <RequirePermission permission="manageStaff">
+                  <TeamPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: 'settings',
+              element: (
+                <RequirePermission permission="manageSettings">
+                  <SettingsPage />
+                </RequirePermission>
+              ),
+            },
+            {
+              path: '*',
+              element: (
+                <EmptyState title="Page not found" body="Use the menu to get back on track." />
+              ),
+            },
+          ],
+        },
+      ],
+    },
+  ],
   {
-    path: '/login',
-    element: (
-      <RedirectIfSignedIn>
-        <LoginPage />
-      </RedirectIfSignedIn>
-    ),
+    // '/admin' when served under the shared domain; nothing at the root.
+    basename: import.meta.env.BASE_URL.replace(/\/+$/, '') || undefined,
   },
-  {
-    path: '/signup',
-    element: (
-      <RedirectIfSignedIn>
-        <SignupPage />
-      </RedirectIfSignedIn>
-    ),
-  },
-  {
-    element: <RequireSession />,
-    children: [
-      {
-        element: <Shell />,
-        children: [
-          { index: true, element: <TodayPage /> },
-          { path: 'calendar', element: <CalendarPage /> },
-          {
-            path: 'clients',
-            element: (
-              <RequirePermission permission="manageBookings">
-                <ClientsPage />
-              </RequirePermission>
-            ),
-          },
-          {
-            path: 'services',
-            element: (
-              <RequirePermission permission="manageCatalog">
-                <ServicesPage />
-              </RequirePermission>
-            ),
-          },
-          {
-            path: 'promotions',
-            element: (
-              <RequirePermission permission="manageCatalog">
-                <PromotionsPage />
-              </RequirePermission>
-            ),
-          },
-          {
-            path: 'reports',
-            element: (
-              <RequirePermission permission="viewReports">
-                <ReportsPage />
-              </RequirePermission>
-            ),
-          },
-          {
-            path: 'team',
-            element: (
-              <RequirePermission permission="manageStaff">
-                <TeamPage />
-              </RequirePermission>
-            ),
-          },
-          {
-            path: 'settings',
-            element: (
-              <RequirePermission permission="manageSettings">
-                <SettingsPage />
-              </RequirePermission>
-            ),
-          },
-          {
-            path: '*',
-            element: (
-              <EmptyState title="Page not found" body="Use the menu to get back on track." />
-            ),
-          },
-        ],
-      },
-    ],
-  },
-]);
+);
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
