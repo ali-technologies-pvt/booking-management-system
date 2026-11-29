@@ -9,6 +9,12 @@ import type { LiveEvent, RealtimeEnv } from './types';
  * The API worker checks who is connecting before forwarding the upgrade request here.
  */
 export class TenantEventsDO extends DurableObject<RealtimeEnv> {
+  constructor(ctx: DurableObjectState, env: RealtimeEnv) {
+    super(ctx, env);
+    // Answers keep-alive pings without waking the object, so idle screens stay cheap.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+  }
+
   override async fetch(request: Request): Promise<Response> {
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response('Expected a WebSocket upgrade', { status: 426 });
@@ -21,22 +27,24 @@ export class TenantEventsDO extends DurableObject<RealtimeEnv> {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  /** Sends an event to every connected screen. Public pages only get slot changes, never booking ids. */
+  /**
+   * Sends an event to every connected screen. Staff screens get the full event. Public booking
+   * pages only learn that a person's free times changed, never which booking or client.
+   */
   async broadcast(event: LiveEvent): Promise<number> {
     const message = JSON.stringify(event);
-    const isPublicSafe =
-      event.type === 'slot.held' ||
-      event.type === 'slot.released' ||
-      event.type === 'appointment.created';
-    const publicMessage =
-      event.type === 'appointment.created'
-        ? JSON.stringify({ type: 'slot.held', staffId: event.staffId, startsAt: event.startsAt })
-        : message;
+    const publicMessage = JSON.stringify(
+      event.type === 'slot.held' || event.type === 'slot.released'
+        ? event
+        : event.type === 'appointment.created'
+          ? { type: 'slot.held', staffId: event.staffId, startsAt: event.startsAt }
+          : // A cancelled, moved or finished booking, or new hours: times may have opened up.
+            { type: 'slots.changed', staffId: event.staffId },
+    );
 
     let delivered = 0;
     for (const socket of this.ctx.getWebSockets()) {
       const isStaff = this.ctx.getTags(socket).includes('staff');
-      if (!isStaff && !isPublicSafe) continue;
       try {
         socket.send(isStaff ? message : publicMessage);
         delivered += 1;

@@ -1,11 +1,18 @@
 import { goToCheckout } from '../../lib/checkout';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Sparkles, Zap } from 'lucide-react';
 import { asBooked, type Hold, type Slot } from '@platform/contracts';
-import { ApiRequestError, formatMoney, todayIn, type BookingConfirmation } from '@platform/sdk';
-import { EmptyState, Notice, Skeleton } from '@platform/ui';
+import {
+  ApiRequestError,
+  formatMoney,
+  formatTime,
+  todayIn,
+  type BookingConfirmation,
+} from '@platform/sdk';
+import { Button, EmptyState, Notice, Skeleton } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
 import { formatDuration } from '../catalog/format';
 import { PackageCards } from '../catalog/package-cards';
@@ -13,8 +20,7 @@ import { manageLink, saveBooking } from '../../lib/saved-bookings';
 import { Confirmation } from './confirmation';
 import { Steps } from './steps';
 import { DetailsForm, type DetailsValues } from './details-form';
-import { ANYONE, DateStrip, SlotGrid, StaffPicker } from './slot-picker';
-import { useLiveSlots } from './use-live-slots';
+import { ANYONE, DateStrip, SlotGrid, StaffPicker, nextFreeLabel } from './slot-picker';
 
 type Step =
   | { name: 'pick' }
@@ -31,13 +37,13 @@ export const BookingPage = () => {
   const { api, tenant } = useTenant();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  useLiveSlots();
 
   const services = useQuery({ queryKey: ['services'], queryFn: api.services });
   const staff = useQuery({ queryKey: ['staff'], queryFn: api.staff });
 
   const [staffId, setStaffId] = useState(ANYONE);
-  const [date, setDate] = useState(() => todayIn(tenant.timezone));
+  // The day the client tapped, or null to follow the first day that has a free time.
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [step, setStep] = useState<Step>({ name: 'pick' });
   const [pending, setPending] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
@@ -48,13 +54,30 @@ export const BookingPage = () => {
     activePackages.find((p) => p.id === params.get('package')) ??
     (activePackages.length === 1 ? activePackages[0] : undefined);
   const packageId = chosenPackage?.id;
+  const priced = service ? asBooked(service, packageId) !== null : false;
+
+  // Free times per day, so the strip can mark days and we can jump to the next free time.
+  const days = useQuery({
+    queryKey: ['availability', 'days', serviceId, packageId ?? '', staffId],
+    queryFn: () =>
+      api.availabilityDays(serviceId, staffId === ANYONE ? undefined : staffId, packageId),
+    enabled: priced,
+  });
+  const freeByDay = days.data ? new Map(days.data.days.map((d) => [d.date, d.free])) : undefined;
+  const nextFree = days.data?.nextFree;
+
+  const today = todayIn(tenant.timezone);
+  const date =
+    pickedDate ??
+    ((freeByDay?.get(today) ?? 0) === 0 && days.data?.nextFree ? days.data.nextFree.date : today);
+  const pickDay = (day: string) => setPickedDate(day);
   const choosePackage = (id: string) => {
     setParams({ package: id }, { replace: true });
     hold.reset();
   };
 
   const hold = useMutation({
-    mutationFn: (slot: Slot) =>
+    mutationFn: (slot: Pick<Slot, 'staffId' | 'startsAt'>) =>
       api.hold({ serviceId, packageId, staffId: slot.staffId, startsAt: slot.startsAt }),
     onMutate: (slot) => setPending(slot.startsAt),
     onSettled: () => setPending(null),
@@ -138,9 +161,17 @@ export const BookingPage = () => {
   const holdError = hold.error instanceof ApiRequestError ? hold.error.message : null;
 
   const chosenStaff = staffId === ANYONE ? 'Anyone available' : staffName(staffId);
+  const priceMinor = booked
+    ? shown.priceMinor
+    : Math.min(...activePackages.map((p) => p.priceMinor));
+  const nextLabel = nextFree
+    ? nextFreeLabel(nextFree.startsAt, tenant.timezone, tenant.country)
+    : null;
+  const bookNext = () =>
+    nextFree ? hold.mutate({ staffId: nextFree.staffId, startsAt: nextFree.startsAt }) : undefined;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid gap-8 pb-28 lg:grid-cols-[minmax(0,1fr)_300px] lg:pb-0 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="flex min-w-0 flex-col gap-8">
         <div>
           <Link
@@ -168,13 +199,58 @@ export const BookingPage = () => {
         {team.length > 1 ? (
           <section className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold text-ink">Who would you like to see?</h2>
-            <StaffPicker staff={team} value={staffId} onChange={setStaffId} />
+            <StaffPicker
+              staff={team}
+              value={staffId}
+              onChange={(id) => {
+                setStaffId(id);
+                setPickedDate(null);
+              }}
+            />
           </section>
         ) : null}
 
+        {nextFree && nextLabel ? (
+          <button
+            type="button"
+            onClick={bookNext}
+            disabled={pending !== null}
+            className="group flex items-center gap-4 rounded-[var(--radius-card)] bg-navy p-4 text-left text-white transition hover:bg-navy-deep disabled:opacity-70 sm:p-5"
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-sky text-navy">
+              <Zap className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm text-sky">Next free time</span>
+              <span className="block truncate font-display text-lg font-semibold">{nextLabel}</span>
+              {staffId === ANYONE && team.length > 1 ? (
+                <span className="block truncate text-sm text-white/70">
+                  With {staffName(nextFree.staffId)}
+                </span>
+              ) : null}
+            </span>
+            <span className="hidden items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-navy transition group-hover:gap-2.5 sm:flex">
+              Book it <ArrowRight className="size-4" />
+            </span>
+            <ArrowRight className="size-5 text-sky sm:hidden" />
+          </button>
+        ) : null}
+
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold text-ink">Pick a day</h2>
-          <DateStrip value={date} onChange={setDate} />
+          <div className="flex items-end justify-between gap-3">
+            <h2 className="text-lg font-semibold text-ink">Pick a day</h2>
+            {freeByDay ? (
+              <p className="flex items-center gap-3 text-xs text-ink-faint">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-1.5 w-5 rounded-full bg-brand" /> Plenty
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-1.5 w-3 rounded-full bg-slate" /> A few left
+                </span>
+              </p>
+            ) : null}
+          </div>
+          <DateStrip value={date} onChange={pickDay} freeByDay={freeByDay} />
         </section>
 
         <section className="flex flex-col gap-3">
@@ -192,12 +268,14 @@ export const BookingPage = () => {
               date={date}
               busySlot={pending}
               onPick={(slot) => hold.mutate(slot)}
+              nextFree={days.isSuccess ? nextFree : undefined}
+              onJump={pickDay}
             />
           )}
         </section>
       </div>
 
-      <aside className="lg:sticky lg:top-24 lg:self-start">
+      <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
         <div className="overflow-hidden rounded-[var(--radius-card)] bg-navy text-white">
           <div className="p-6">
             <p className="text-sm text-sky">Your booking</p>
@@ -211,7 +289,7 @@ export const BookingPage = () => {
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-white/65">With</dt>
+                <dt className="shrink-0 text-white/65">With</dt>
                 <dd className="truncate font-medium">{chosenStaff}</dd>
               </div>
               <div className="flex justify-between gap-3">
@@ -223,17 +301,46 @@ export const BookingPage = () => {
           <div className="flex items-end justify-between border-t border-white/12 bg-white/[0.04] px-6 py-4">
             <span className="text-sm text-white/65">{booked ? 'Price' : 'From'}</span>
             <span className="num text-2xl font-bold">
-              {formatMoney(
-                booked ? shown.priceMinor : Math.min(...activePackages.map((p) => p.priceMinor)),
-                service.currency,
-              )}
+              {formatMoney(priceMinor, service.currency)}
             </span>
           </div>
         </div>
-        <p className="mt-3 px-1 text-xs text-ink-faint">
-          Tap a time to hold it for you while you add your details.
+        <p className="mt-3 flex gap-2 px-1 text-xs text-ink-faint">
+          <Sparkles className="size-3.5 shrink-0 text-brand" />
+          Tap a time and we hold it for you for 10 minutes while you add your details.
         </p>
       </aside>
+
+      {/* On phones the summary rides along the bottom, with the fastest way to book. It is
+          portalled to the body so the page's entrance animation cannot pin it in place. */}
+      {createPortal(
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+          <div className="mx-auto flex max-w-2xl items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-ink">
+                {service.name}
+                {chosenPackage ? `, ${chosenPackage.name}` : ''}
+              </p>
+              <p className="truncate text-xs text-ink-muted">
+                {booked ? '' : 'From '}
+                <span className="num font-semibold text-ink">
+                  {formatMoney(priceMinor, service.currency)}
+                </span>
+                {booked ? `, ${formatDuration(shown.durationMin)}` : ''}
+              </p>
+            </div>
+            {nextFree ? (
+              <Button onClick={bookNext} loading={pending === nextFree.startsAt}>
+                Book {formatTime(nextFree.startsAt, tenant.timezone, tenant.country)}
+                {nextFree.date === todayIn(tenant.timezone) ? ' today' : ''}
+              </Button>
+            ) : (
+              <span className="text-xs text-ink-faint">Pick a time above</span>
+            )}
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 };

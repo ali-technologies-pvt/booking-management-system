@@ -1,6 +1,6 @@
 import { Steps } from './steps';
 import { useEffect, useState, type FormEvent } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   amountDueNow,
   type Hold,
@@ -67,6 +67,8 @@ export const DetailsForm = ({
 }) => {
   const { api, tenant } = useTenant();
   const countdown = useCountdown(hold.expiresAt);
+  const profile = useQuery({ queryKey: ['profile'], queryFn: api.profile, staleTime: 60_000 });
+  const cancellationHours = profile.data?.cancellationHours ?? 24;
   const account = useCustomerSession(tenant.slug)?.customer;
   const [values, setValues] = useState<DetailsValues>({
     // A signed-in client's details are filled in for them.
@@ -115,7 +117,7 @@ export const DetailsForm = ({
       </button>
       <Steps current={2} />
 
-      <Card className="flex items-center justify-between gap-4 p-5">
+      <Card className="flex flex-col items-start justify-between gap-3 p-5 sm:flex-row sm:items-center sm:gap-4">
         <div>
           <p className="font-semibold text-ink">
             {service.name}
@@ -131,7 +133,7 @@ export const DetailsForm = ({
           aria-live="polite"
           title="We are keeping this time for you"
         >
-          <Timer className="size-4" /> {countdown.label}
+          <Timer className="size-4" /> Held for you, {countdown.label}
         </span>
       </Card>
 
@@ -251,14 +253,22 @@ export const DetailsForm = ({
             [
               [
                 'card',
-                tenant.currency === 'PKR'
-                  ? `Pay ${formatMoney(dueNowMinor, tenant.currency)} now online`
-                  : `Pay ${formatMoney(dueNowMinor, tenant.currency)} now by card`,
-                tenant.currency === 'PKR'
-                  ? 'Card, bank account, JazzCash or Easypaisa on PayFast. Your booking is confirmed as soon as it goes through.'
-                  : 'Secure payment page. Your booking is confirmed as soon as it goes through.',
+                `Pay ${dueNowMinor < price ? `a ${formatMoney(dueNowMinor, tenant.currency)} deposit` : formatMoney(dueNowMinor, tenant.currency)} now ${tenant.currency === 'PKR' ? 'online' : 'by card'}`,
+                `${
+                  tenant.currency === 'PKR'
+                    ? 'Card, bank account, JazzCash or Easypaisa on PayFast.'
+                    : 'Secure payment page.'
+                }${
+                  dueNowMinor < price
+                    ? ` The rest, ${formatMoney(price - dueNowMinor, tenant.currency)}, is paid on the day.`
+                    : ''
+                } Your booking is confirmed as soon as it goes through.`,
               ],
-              ['pay_at_clinic', 'Pay at the clinic', 'No card needed today.'],
+              [
+                'pay_at_clinic',
+                'Pay on the day',
+                `Pay at ${tenant.name} after your visit. No card needed today.`,
+              ],
             ] as const
           ).map(([method, title, hint]) => (
             <label
@@ -285,6 +295,28 @@ export const DetailsForm = ({
         </fieldset>
       ) : null}
 
+      <div className="rounded-[var(--radius-card)] bg-surface-muted p-5 text-sm">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-ink-muted">Total</span>
+          <span className="num text-lg font-bold text-ink">
+            {formatMoney(price, tenant.currency)}
+          </span>
+        </div>
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <span className="text-ink-muted">To pay now</span>
+          <span className="num font-semibold text-ink">
+            {values.paymentMethod === 'card'
+              ? formatMoney(dueNowMinor, tenant.currency)
+              : 'Nothing to pay now'}
+          </span>
+        </div>
+        <p className="mt-3 border-t border-line pt-3 text-ink-muted">
+          {cancellationHours === 0
+            ? 'You can change or cancel online any time before your visit.'
+            : `Free to change or cancel online up to ${cancellationHours === 24 ? '24 hours' : cancellationHours % 24 === 0 ? `${cancellationHours / 24} days` : `${cancellationHours} hours`} before your visit.`}
+        </p>
+      </div>
+
       <Button
         type="submit"
         size="lg"
@@ -293,9 +325,9 @@ export const DetailsForm = ({
       >
         {values.paymentMethod === 'card' ? 'Continue to payment' : 'Confirm booking'}
       </Button>
-      {tenant.onlinePayments ? null : (
+      {values.paymentMethod === 'card' ? null : (
         <p className="text-center text-xs text-ink-faint">
-          You pay at the clinic. No card needed today.
+          You pay at {tenant.name} on the day. No card needed today.
         </p>
       )}
     </form>

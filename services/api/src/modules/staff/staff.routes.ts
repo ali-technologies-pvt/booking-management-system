@@ -19,6 +19,7 @@ import {
   replaceWorkingHours,
   updateStaff,
 } from './staff.repository';
+import { publishLive } from '../../lib/live';
 
 /** The two blocks of one weekday must not overlap, or slots would be counted twice. */
 const assertNoOverlappingHours = (
@@ -59,6 +60,7 @@ export const staffRoutes = new Hono<AppEnv>()
     if (!(await findStaff(c.var.db, c.var.auth.tenantId, id))) throw notFound('Staff member');
     const input = parse(staffInputSchema, await readJson(c.req.raw));
     await updateStaff(c.var.db, c.var.auth.tenantId, id, input);
+    await publishLive(c.env, c.var.auth.tenantId, { type: 'schedule.changed', staffId: id });
     return c.json({ data: await findStaff(c.var.db, c.var.auth.tenantId, id) });
   })
   .put('/staff/:id/hours', requireAuth, requirePermission('manageStaff'), async (c) => {
@@ -67,6 +69,7 @@ export const staffRoutes = new Hono<AppEnv>()
     const { hours } = parse(setWorkingHoursInputSchema, await readJson(c.req.raw));
     assertNoOverlappingHours(hours);
     await replaceWorkingHours(c.var.db, c.var.auth.tenantId, id, hours);
+    await publishLive(c.env, c.var.auth.tenantId, { type: 'schedule.changed', staffId: id });
     return c.json({ data: await findStaff(c.var.db, c.var.auth.tenantId, id) });
   })
   .post('/staff/:id/time-off', requireAuth, requirePermission('manageStaff'), async (c) => {
@@ -74,5 +77,6 @@ export const staffRoutes = new Hono<AppEnv>()
     if (!(await findStaff(c.var.db, c.var.auth.tenantId, id))) throw notFound('Staff member');
     const input = parse(timeOffInputSchema, await readJson(c.req.raw));
     const timeOffId = await addTimeOff(c.var.db, c.var.auth.tenantId, id, input);
+    await publishLive(c.env, c.var.auth.tenantId, { type: 'schedule.changed', staffId: id });
     return c.json({ data: { id: timeOffId } }, 201);
   });

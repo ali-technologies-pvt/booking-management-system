@@ -6,10 +6,10 @@ import { ArrowLeft, CalendarClock, CalendarX2, Check, CreditCard, Info } from 'l
 import type { ClientBooking, Slot } from '@platform/contracts';
 import { ApiRequestError, formatDay, formatMoney, formatTime, todayIn } from '@platform/sdk';
 import { Button, Card, Dialog, EmptyState, Notice, Skeleton } from '@platform/ui';
+import { AddToCalendar } from '../booking/add-to-calendar';
 import { useTenant } from '../../app/tenant-context';
 import { saveBooking } from '../../lib/saved-bookings';
 import { DateStrip, SlotGrid } from '../booking/slot-picker';
-import { useLiveSlots } from '../booking/use-live-slots';
 import { BookingSummary, StatusBadge } from './booking-summary';
 
 /** Pick another time with the same person. Only free times are shown. */
@@ -30,7 +30,6 @@ const RescheduleDialog = ({
     mutationFn: (slot: Slot) => api.rescheduleBooking(booking.id, booking.linkKey, slot.startsAt),
     onSuccess: onMoved,
   });
-  useLiveSlots();
 
   return (
     <Dialog open={open} title="Choose a new time" onClose={onClose}>
@@ -193,6 +192,12 @@ export const ManageBookingPage = () => {
           </p>
         ) : null}
       </Card>
+
+      {booking.status === 'confirmed' || booking.status === 'pending_payment' ? (
+        <div className="mt-4">
+          <AddToCalendar booking={booking} />
+        </div>
+      ) : null}
 
       {booking.canChange ? (
         <>

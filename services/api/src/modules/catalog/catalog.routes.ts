@@ -7,6 +7,7 @@ import { notFound } from '../../lib/errors';
 import { newId } from '../../lib/ids';
 import { parse, readJson } from '../../lib/validate';
 import { findService, listServices, saveService } from './catalog.repository';
+import { publishLive } from '../../lib/live';
 
 /** Services the business offers. Staff manage them; the booking site lists the active ones. */
 export const catalogRoutes = new Hono<AppEnv>()
@@ -29,5 +30,6 @@ export const catalogRoutes = new Hono<AppEnv>()
     if (!(await findService(c.var.db, c.var.auth.tenantId, id))) throw notFound('Service');
     const input = parse(serviceInputSchema, await readJson(c.req.raw));
     await saveService(c.var.db, c.var.auth.tenantId, id, input, c.var.tenant.currency, 'update');
+    await publishLive(c.env, c.var.auth.tenantId, { type: 'schedule.changed', staffId: null });
     return c.json({ data: await findService(c.var.db, c.var.auth.tenantId, id) });
   });

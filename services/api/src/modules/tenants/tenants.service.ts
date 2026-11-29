@@ -7,6 +7,7 @@ import {
   type PublicTenant,
   type Session,
   type SignupInput,
+  type TenantSettings,
 } from '@platform/contracts';
 import { auditLogs, branches, memberships, tenants, users, type Database } from '@platform/db';
 import { AppError } from '../../lib/errors';
@@ -128,7 +129,11 @@ export const toPublicTenant = async (db: Database, tenant: TenantRecord): Promis
  * What the booking site shows about the business: its story, gallery, team and opening hours.
  * Opening hours are worked out from the team's hours, from the earliest start to the latest end.
  */
-export const publicProfile = async (db: Database, tenantId: string): Promise<PublicProfile> => {
+export const publicProfile = async (
+  db: Database,
+  tenantId: string,
+  settings?: TenantSettings,
+): Promise<PublicProfile> => {
   const [profile, gallery, team] = await Promise.all([
     readProfile(db, tenantId),
     listMedia(db, tenantId, null),
@@ -151,5 +156,6 @@ export const publicProfile = async (db: Database, tenantId: string): Promise<Pub
     hours: [...hours.entries()]
       .sort(([a], [b]) => a - b)
       .map(([weekday, h]) => ({ weekday, ...h })),
+    cancellationHours: (settings ?? defaultTenantSettings).cancellationHours,
   };
 };

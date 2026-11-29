@@ -66,6 +66,17 @@ export const createApp = () => {
       crossOriginResourcePolicy: 'cross-origin',
     }),
   );
+  // Bookings change by the second, so no browser, phone or proxy may keep an old answer.
+  // Routes that are safe to cache (photos, the app manifest) set their own header.
+  app.use('*', async (c, next) => {
+    await next();
+    if (c.res.status === 101 || c.res.headers.has('Cache-Control')) return;
+    try {
+      c.res.headers.set('Cache-Control', 'no-store');
+    } catch {
+      // Responses passed through from another fetch can have locked headers; leave them.
+    }
+  });
   app.use(
     '*',
     cors({

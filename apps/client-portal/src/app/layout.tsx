@@ -3,12 +3,14 @@ import { CalendarDays, UserRound } from 'lucide-react';
 import { InstallAppButton, ThemeToggle } from '@platform/ui';
 import { useCustomerSession } from '../lib/customer-session';
 import { useTenant } from './tenant-context';
+import { useLiveSlots } from '../features/booking/use-live-slots';
 
 /** The Client Portal frame: the business's name, the theme switch, and a phone-first column. */
 export const Layout = () => {
   const { tenant } = useTenant();
   const location = useLocation();
   const customer = useCustomerSession(tenant.slug);
+  useLiveSlots();
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-10 border-b border-line bg-surface">

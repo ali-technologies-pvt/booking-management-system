@@ -5,6 +5,7 @@ import type {
   CustomerSession,
   CustomerSignupInput,
   Availability,
+  AvailabilityDays,
   ClientDetails,
   Hold,
   PaymentMethod,
@@ -35,6 +36,8 @@ export const createPublicApi = (options: ClientOptions & { tenant: string }) => 
     staff: () => http.get<PublicStaff[]>('/v1/public/staff'),
     availability: (serviceId: string, date: string, staffId?: string, packageId?: string) =>
       http.get<Availability>('/v1/public/availability', { serviceId, date, staffId, packageId }),
+    availabilityDays: (serviceId: string, staffId?: string, packageId?: string) =>
+      http.get<AvailabilityDays>('/v1/public/availability/days', { serviceId, staffId, packageId }),
     hold: (input: { serviceId: string; packageId?: string; staffId: string; startsAt: string }) =>
       http.post<Hold>('/v1/public/holds', input),
     releaseHold: (holdId: string, staffId: string) =>
@@ -61,6 +64,9 @@ export const createPublicApi = (options: ClientOptions & { tenant: string }) => 
       http.post<Checkout>(`/v1/public/my-bookings/${id}/pay`, { key }),
     rescheduleBooking: (id: string, key: string, startsAt: string) =>
       http.post<ClientBooking>(`/v1/public/my-bookings/${id}/reschedule`, { key, startsAt }),
+    /** The booking as an .ics file; phones open it straight in their calendar app. */
+    calendarUrl: (id: string, key: string) =>
+      http.href(`/v1/public/my-bookings/${id}/calendar.ics`, { key, tenant: options.tenant }),
     liveUrl: () => http.socketUrl('/v1/public/realtime', { tenant: options.tenant }),
 
     /* Client accounts (optional; booking works without one). Signed-in calls use getToken. */

@@ -54,6 +54,11 @@ export class HttpClient {
     return this.request<T>('DELETE', path, undefined, query);
   }
 
+  /** A full API address, for links the browser opens itself (downloads, calendar files). */
+  href(path: string, query?: Query): string {
+    return this.url(path, query);
+  }
+
   /** URL for a WebSocket on the same API host. */
   socketUrl(path: string, query?: Query): string {
     const url = this.url(path, query);

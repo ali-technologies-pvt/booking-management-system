@@ -51,7 +51,7 @@ export const tenantRoutes = new Hono<AppEnv>()
     });
   })
   .get('/public/profile', resolvePublicTenant, async (c) => {
-    return c.json({ data: await publicProfile(c.var.db, c.var.tenant.id) });
+    return c.json({ data: await publicProfile(c.var.db, c.var.tenant.id, c.var.tenant.settings) });
   })
   .get('/settings', requireAuth, async (c) => {
     const [profile, business] = await Promise.all([

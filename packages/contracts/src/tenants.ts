@@ -113,5 +113,7 @@ export const publicProfileSchema = z.object({
   hours: z.array(
     z.object({ weekday: z.number().int(), startMin: z.number().int(), endMin: z.number().int() }),
   ),
+  /** Clients can cancel or move online until this many hours before the visit. */
+  cancellationHours: z.number().int().min(0).default(24),
 });
 export type PublicProfile = z.infer<typeof publicProfileSchema>;

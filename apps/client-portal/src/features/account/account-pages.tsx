@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   CalendarDays,
   ChevronRight,
+  RotateCcw,
   KeyRound,
   LogOut,
   MailCheck,
@@ -209,6 +210,7 @@ const AccountHome = ({ session }: { session: CustomerSession }) => {
     .filter((b) => Date.parse(b.endsAt) > nowMs && b.status !== 'cancelled')
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
   const past = list.filter((b) => !upcoming.includes(b));
+  const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -253,10 +255,18 @@ const AccountHome = ({ session }: { session: CustomerSession }) => {
             />
           </Card>
         ) : (
-          <>
-            <VisitList title="Coming up" items={upcoming} />
-            <VisitList title="Past and cancelled" items={past} />
-          </>
+          <section className="flex flex-col gap-3">
+            <Segmented
+              label="Visits"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: 'upcoming', label: `Upcoming (${upcoming.length})` },
+                { value: 'past', label: `Past (${past.length})` },
+              ]}
+            />
+            <VisitList items={tab === 'upcoming' ? upcoming : past} past={tab === 'past'} />
+          </section>
         )}
       </div>
 
@@ -289,20 +299,34 @@ const AccountHome = ({ session }: { session: CustomerSession }) => {
     </div>
   );
 
-  function VisitList({ title, items }: { title: string; items: typeof list }) {
-    if (items.length === 0) return null;
+  function VisitList({ items, past }: { items: typeof list; past: boolean }) {
+    if (items.length === 0) {
+      return (
+        <Card>
+          <EmptyState
+            icon={<CalendarDays className="size-5" />}
+            title={past ? 'No past visits yet' : 'Nothing booked right now'}
+            body={
+              past ? 'Visits you have had show up here.' : 'Your next visit is a few taps away.'
+            }
+            action={
+              past ? undefined : (
+                <Link to="/">
+                  <Button>Book a visit</Button>
+                </Link>
+              )
+            }
+          />
+        </Card>
+      );
+    }
     return (
-      <section>
-        <h2 className="mb-2 text-sm font-semibold text-ink-muted">{title}</h2>
-        <Card className="divide-y divide-line overflow-hidden">
-          {items.map((booking) => (
-            <Link
-              key={booking.id}
-              to={manageLink(booking)}
-              className="flex items-center gap-3 px-4 py-4 transition hover:bg-surface-muted"
-            >
+      <Card className="divide-y divide-line overflow-hidden">
+        {items.map((booking) => (
+          <div key={booking.id} className="flex items-center gap-3 px-4 py-4">
+            <Link to={manageLink(booking)} className="group flex min-w-0 flex-1 items-center gap-3">
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-ink">
+                <p className="truncate font-semibold text-ink group-hover:text-brand-ink">
                   {booking.service.name}
                   {booking.service.packageName ? `, ${booking.service.packageName}` : ''}
                 </p>
@@ -313,11 +337,19 @@ const AccountHome = ({ session }: { session: CustomerSession }) => {
                 </p>
               </div>
               <StatusBadge status={booking.status} />
-              <ChevronRight className="size-4 shrink-0 text-ink-faint" />
             </Link>
-          ))}
-        </Card>
-      </section>
+            {past ? (
+              <Link to={`/book/${booking.service.id}`}>
+                <Button size="sm" variant="secondary" icon={<RotateCcw className="size-3.5" />}>
+                  Book again
+                </Button>
+              </Link>
+            ) : (
+              <ChevronRight className="size-4 shrink-0 text-ink-faint" />
+            )}
+          </div>
+        ))}
+      </Card>
     );
   }
 };

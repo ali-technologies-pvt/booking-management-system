@@ -8,6 +8,7 @@ import type { Database } from '@platform/db';
 import { assertCanTakeBooking } from '../console/entitlements';
 import type { AuthContext, Env, TenantContext } from '../../env';
 import { AppError, notFound } from '../../lib/errors';
+import { publishLive } from '../../lib/live';
 import { newId } from '../../lib/ids';
 import { buildSlotRequest, calendarFor } from '../bookings/calendar';
 import { bookedService, loadServiceAndStaff } from '../bookings/bookings.service';
@@ -107,9 +108,11 @@ export const updateAppointmentStatus = async (
   if (next === 'confirmed') {
     await env.NOTIFICATIONS.send({ type: 'appointment.confirmed', tenantId, appointmentId });
   }
-  await env.EVENTS.get(env.EVENTS.idFromName(tenantId))
-    .broadcast({ type: 'appointment.updated', staffId: current.staff.id, appointmentId })
-    .catch((error: unknown) => console.error('live update failed', String(error)));
+  await publishLive(env, tenantId, {
+    type: 'appointment.updated',
+    staffId: current.staff.id,
+    appointmentId,
+  });
 
   const updated = await findAppointment(db, tenantId, appointmentId);
   if (!updated) throw notFound('Appointment');

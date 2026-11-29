@@ -32,6 +32,20 @@ export const availabilitySchema = z.object({
 });
 export type Availability = z.infer<typeof availabilitySchema>;
 
+export const availabilityDaysQuerySchema = availabilityQuerySchema.omit({ date: true });
+export type AvailabilityDaysQuery = z.infer<typeof availabilityDaysQuerySchema>;
+
+/** Free start times per day across the booking window, plus the first free time. */
+export const availabilityDaysSchema = z.object({
+  timezone: z.string(),
+  lastBookableDay: localDateSchema,
+  days: z.array(z.object({ date: localDateSchema, free: z.number().int().min(0) })),
+  nextFree: z
+    .object({ date: localDateSchema, startsAt: instantSchema, staffId: idSchema })
+    .nullable(),
+});
+export type AvailabilityDays = z.infer<typeof availabilityDaysSchema>;
+
 /** How long a client may keep a slot while they fill in details and pay. */
 export const HOLD_MINUTES = 10;
 

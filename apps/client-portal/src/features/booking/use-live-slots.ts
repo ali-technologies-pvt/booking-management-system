@@ -1,42 +1,27 @@
-import { useEffect } from 'react';
+import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useLiveChannel } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
 
 /**
- * Keeps the time grid honest: when anyone holds or books a slot, the server pushes an event
- * and we refetch availability, so the slot greys out here within about a second.
- * Reconnects with a growing delay if the connection drops.
+ * Keeps every screen of the booking site honest. When anyone holds, books, cancels or moves
+ * a visit, or the business changes its hours, the server pushes an event and we refetch free
+ * times and the client's own bookings, so changes show within about a second. After a
+ * dropped connection or a phone waking up, everything is refetched to catch up.
  */
 export const useLiveSlots = () => {
   const { api } = useTenant();
   const queryClient = useQueryClient();
+  const url = useMemo(() => api.liveUrl(), [api]);
 
-  useEffect(() => {
-    let socket: WebSocket | null = null;
-    let retryMs = 1000;
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    const connect = () => {
-      socket = new WebSocket(api.liveUrl());
-      socket.onopen = () => {
-        retryMs = 1000;
-      };
-      socket.onmessage = () => {
-        void queryClient.invalidateQueries({ queryKey: ['availability'] });
-      };
-      socket.onclose = () => {
-        if (stopped) return;
-        timer = setTimeout(connect, retryMs);
-        retryMs = Math.min(retryMs * 2, 30_000);
-      };
-    };
-    connect();
-
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-      socket?.close();
-    };
-  }, [api, queryClient]);
+  useLiveChannel(url, (signal) => {
+    void queryClient.invalidateQueries({ queryKey: ['availability'] });
+    if (signal.type !== 'slot.held' && signal.type !== 'slot.released') {
+      void queryClient.invalidateQueries({ queryKey: ['my-booking'] });
+      void queryClient.invalidateQueries({ queryKey: ['account', 'bookings'] });
+      if (signal.type === 'schedule.changed' || signal.type === 'resync') {
+        void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      }
+    }
+  });
 };
