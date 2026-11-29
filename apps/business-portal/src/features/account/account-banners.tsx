@@ -18,7 +18,15 @@ export const AccountBanners = () => {
     queryFn: () => api.myPlan(),
     staleTime: 5 * 60_000,
   });
+  const canManageTeam = can(session.user.role, 'manageStaff');
+  const staff = useQuery({
+    queryKey: ['staff'],
+    queryFn: () => api.staff(),
+    enabled: canManageTeam,
+  });
   if (!plan.data) return null;
+  // Someone with no hours can never be booked; clients would only see closed days.
+  const noHours = (staff.data ?? []).filter((m) => m.active && m.workingHours.length === 0);
   const { impersonated, announcement, subscription } = plan.data;
   const owner = can(session.user.role, 'manageSettings');
   const trialEnds =
@@ -53,6 +61,17 @@ export const AccountBanners = () => {
           <Megaphone className="size-4 shrink-0" />
           <p>{announcement}</p>
         </div>
+      ) : null}
+      {canManageTeam && noHours.length ? (
+        <Link
+          to="/team"
+          className="flex items-center gap-3 rounded-2xl border-l-4 border-warn bg-warn-soft px-4 py-3 text-sm font-medium text-ink"
+        >
+          <TriangleAlert className="size-4 shrink-0 text-warn" />
+          {noHours.map((m) => m.displayName).join(', ')} {noHours.length === 1 ? 'has' : 'have'} no
+          working hours, so clients cannot book {noHours.length === 1 ? 'them' : 'these people'}.
+          Set hours on the Team page.
+        </Link>
       ) : null}
       {owner && unpaid ? (
         <Link

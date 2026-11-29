@@ -18,7 +18,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { can } from '@platform/contracts';
-import { Avatar, Preloader, ThemeToggle, TopProgress } from '@platform/ui';
+import { Avatar, InstallAppButton, Preloader, ThemeToggle, TopProgress } from '@platform/ui';
 import { bookingLink } from '../lib/config';
 import { NotificationsToggle } from '../features/notifications/notifications-toggle';
 import { AccountBanners } from '../features/account/account-banners';
@@ -167,6 +167,10 @@ export const Shell = () => {
           </p>
           <CopyLink slug={business.slug} />
         </div>
+        <InstallAppButton
+          label="Install the app on this device"
+          className="mb-4 flex items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium text-white/75 transition hover:bg-white/10 hover:text-white"
+        />
         <div className="flex items-center gap-3 border-t border-white/10 px-1 pt-4">
           <Avatar name={session.user.name} size="sm" className="ring-2 ring-white/20" />
           <div className="min-w-0 flex-1">
@@ -206,6 +210,10 @@ export const Shell = () => {
               <LifeBuoy className="size-4" />
             </NavLink>
           ) : null}
+          <InstallAppButton
+            label="App"
+            className="flex h-9 items-center gap-1 rounded-xl px-2 text-xs font-semibold"
+          />
           <NotificationsToggle />
           <ThemeToggle />
           <button

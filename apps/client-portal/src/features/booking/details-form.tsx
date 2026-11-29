@@ -19,6 +19,7 @@ import {
 import { Button, Card, Field, Input, Notice, Textarea } from '@platform/ui';
 import { ArrowLeft, Timer } from 'lucide-react';
 import { useTenant } from '../../app/tenant-context';
+import { useCustomerSession } from '../../lib/customer-session';
 
 export interface DetailsValues {
   name: string;
@@ -66,10 +67,12 @@ export const DetailsForm = ({
 }) => {
   const { api, tenant } = useTenant();
   const countdown = useCountdown(hold.expiresAt);
+  const account = useCustomerSession(tenant.slug)?.customer;
   const [values, setValues] = useState<DetailsValues>({
-    name: '',
-    email: '',
-    phone: '',
+    // A signed-in client's details are filled in for them.
+    name: account?.name ?? '',
+    email: account?.email ?? '',
+    phone: account?.phone ?? '',
     notes: '',
     marketingConsent: false,
     paymentMethod: 'pay_at_clinic',

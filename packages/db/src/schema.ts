@@ -539,3 +539,46 @@ export const mediaAssets = sqliteTable(
   },
   (t) => [index('media_assets_tenant_idx').on(t.tenantId, t.serviceId, t.sortOrder)],
 );
+
+/**
+ * A client's own account on one business's booking site. Optional: booking still works without
+ * one. Linked to the client record made from their phone number.
+ */
+export const customerAccounts = sqliteTable(
+  'customer_accounts',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    clientId: text('client_id').references(() => clients.id, { onDelete: 'set null' }),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    phone: text('phone').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    emailVerifiedAt: integer('email_verified_at'),
+    lastLoginAt: integer('last_login_at'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('customer_accounts_tenant_email_idx').on(t.tenantId, t.email),
+    index('customer_accounts_client_idx').on(t.clientId),
+  ],
+);
+
+/** One-time links for email verification and password reset. Only a hash of the token is kept. */
+export const customerTokens = sqliteTable(
+  'customer_tokens',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => customerAccounts.id, { onDelete: 'cascade' }),
+    purpose: text('purpose', { enum: ['verify', 'reset'] }).notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: integer('expires_at').notNull(),
+    usedAt: integer('used_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('customer_tokens_account_idx').on(t.accountId, t.purpose)],
+);

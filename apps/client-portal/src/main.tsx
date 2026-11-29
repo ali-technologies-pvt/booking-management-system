@@ -6,6 +6,12 @@ import { EmptyState, installReleaseRecovery } from '@platform/ui';
 import { RouteError } from './app/route-error';
 import { Layout } from './app/layout';
 import { TenantProvider } from './app/tenant-context';
+import {
+  AccountPage,
+  ForgotPasswordPage,
+  ResetPasswordPage,
+  VerifyEmailPage,
+} from './features/account/account-pages';
 import { BookingPage } from './features/booking/booking-page';
 import { HomePage } from './features/catalog/home-page';
 import { ServicePage } from './features/catalog/service-page';
@@ -42,6 +48,10 @@ const router = createBrowserRouter(
             { path: 'book/:serviceId', element: <BookingPage /> },
             { path: 's/:serviceId', element: <ServiceLink /> },
             { path: 'bookings', element: <MyBookingsPage /> },
+            { path: 'account', element: <AccountPage /> },
+            { path: 'account/forgot', element: <ForgotPasswordPage /> },
+            { path: 'account/reset', element: <ResetPasswordPage /> },
+            { path: 'account/verify', element: <VerifyEmailPage /> },
             { path: 'bookings/:id/:key', element: <ManageBookingPage /> },
             {
               path: '*',

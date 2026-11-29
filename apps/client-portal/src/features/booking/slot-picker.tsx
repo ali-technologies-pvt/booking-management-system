@@ -142,6 +142,7 @@ export const SlotGrid = ({
   onPick: (slot: Slot) => void;
 }) => {
   const { api, tenant } = useTenant();
+  const profile = useQuery({ queryKey: ['profile'], queryFn: api.profile, staleTime: 60_000 });
   const availability = useQuery({
     queryKey: ['availability', serviceId, packageId ?? '', staffId, date],
     queryFn: () =>
@@ -166,13 +167,23 @@ export const SlotGrid = ({
   const slots =
     staffId === ANYONE ? uniqueByTime(availability.data.slots) : availability.data.slots;
   if (slots.length === 0) {
-    return (
-      <EmptyState
-        icon={<CalendarSearch />}
-        title="Fully booked on this day"
-        body="Try another day, or choose “Anyone available” to see more times."
-      />
-    );
+    const open = profile.data?.hours ?? null;
+    const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+    const [title, body] =
+      open && open.length === 0
+        ? [
+            'Online booking opens soon',
+            'This business has not set its opening hours yet. Please contact them to book.',
+          ]
+        : open && !open.some((h) => h.weekday === weekday)
+          ? ['Closed on this day', 'Please pick another day.']
+          : [
+              'Fully booked on this day',
+              staffId === ANYONE
+                ? 'Try another day. New times open up when bookings change.'
+                : 'Try another day, or choose “Anyone available” to see more times.',
+            ];
+    return <EmptyState icon={<CalendarSearch />} title={title} body={body} />;
   }
 
   const groups = (['Morning', 'Afternoon', 'Evening'] as const)

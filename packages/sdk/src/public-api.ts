@@ -1,6 +1,9 @@
 import type {
   Checkout,
   ClientBooking,
+  Customer,
+  CustomerSession,
+  CustomerSignupInput,
   Availability,
   ClientDetails,
   Hold,
@@ -59,6 +62,24 @@ export const createPublicApi = (options: ClientOptions & { tenant: string }) => 
     rescheduleBooking: (id: string, key: string, startsAt: string) =>
       http.post<ClientBooking>(`/v1/public/my-bookings/${id}/reschedule`, { key, startsAt }),
     liveUrl: () => http.socketUrl('/v1/public/realtime', { tenant: options.tenant }),
+
+    /* Client accounts (optional; booking works without one). Signed-in calls use getToken. */
+    signUp: (
+      input: Omit<CustomerSignupInput, 'marketingConsent'> & { marketingConsent?: boolean },
+    ) => http.post<CustomerSession>('/v1/public/account/signup', input),
+    logIn: (email: string, password: string) =>
+      http.post<CustomerSession>('/v1/public/account/login', { email, password }),
+    forgotPassword: (email: string) =>
+      http.post<{ sent: boolean }>('/v1/public/account/forgot', { email }),
+    resetPassword: (token: string, password: string) =>
+      http.post<CustomerSession>('/v1/public/account/reset', { token, password }),
+    verifyEmail: (token: string) => http.post<Customer>('/v1/public/account/verify', { token }),
+    resendVerification: () =>
+      http.post<{ sent: boolean }>('/v1/public/account/resend-verification'),
+    account: () => http.get<Customer>('/v1/public/account/me'),
+    updateAccount: (input: { name: string; phone: string }) =>
+      http.put<Customer>('/v1/public/account/me', input),
+    accountBookings: () => http.get<ClientBooking[]>('/v1/public/account/bookings'),
   };
 };
 export type PublicApi = ReturnType<typeof createPublicApi>;

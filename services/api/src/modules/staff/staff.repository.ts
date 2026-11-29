@@ -1,5 +1,11 @@
 import { and, asc, eq, gt, inArray, lt } from 'drizzle-orm';
-import type { Staff, StaffInput, TimeOffInput, WorkingHours } from '@platform/contracts';
+import {
+  defaultWorkingHours,
+  type Staff,
+  type StaffInput,
+  type TimeOffInput,
+  type WorkingHours,
+} from '@platform/contracts';
 import { staff, staffHours, staffTimeOff, type Database } from '@platform/db';
 import { newId } from '../../lib/ids';
 
@@ -71,7 +77,12 @@ export const createStaff = async (
   input: StaffInput,
 ): Promise<string> => {
   const id = newId();
-  await db.insert(staff).values({ id, tenantId, branchId, ...input });
+  await db.batch([
+    db.insert(staff).values({ id, tenantId, branchId, ...input }),
+    db
+      .insert(staffHours)
+      .values(defaultWorkingHours.map((h) => ({ id: newId(), tenantId, staffId: id, ...h }))),
+  ]);
   return id;
 };
 

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { CalendarDays, ChevronRight } from 'lucide-react';
 import { ApiRequestError, formatDay, formatTime } from '@platform/sdk';
 import { Button, Card, EmptyState, PageHeader, Skeleton } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
+import { useCustomerSession } from '../../lib/customer-session';
 import { forgetBooking, loadSavedBookings, manageLink } from '../../lib/saved-bookings';
 import { StatusBadge } from './booking-summary';
 
@@ -32,8 +33,22 @@ export const MyBookingsPage = () => {
     });
   }, [results, saved, tenant.slug]);
 
-  const loading = results.some((r) => r.isPending);
-  const bookings = results.flatMap((r) => (r.data ? [r.data] : []));
+  const account = useCustomerSession(tenant.slug);
+  const accountBookings = useQuery({
+    queryKey: ['account', 'bookings'],
+    queryFn: api.accountBookings,
+    enabled: account !== null,
+  });
+  const loading =
+    results.some((r) => r.isPending) || (account !== null && accountBookings.isPending);
+  // Bookings on this device and in the account, each once.
+  const bookings = [
+    ...new Map(
+      [...results.flatMap((r) => (r.data ? [r.data] : [])), ...(accountBookings.data ?? [])].map(
+        (b) => [b.id, b],
+      ),
+    ).values(),
+  ];
   const upcoming = bookings
     .filter((b) => Date.parse(b.endsAt) > nowMs && b.status !== 'cancelled')
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
@@ -41,16 +56,21 @@ export const MyBookingsPage = () => {
     .filter((b) => !upcoming.includes(b))
     .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));
 
-  if (saved.length === 0) {
+  if (saved.length === 0 && !account) {
     return (
       <EmptyState
         icon={<CalendarDays className="size-5" />}
         title="No bookings on this device yet"
-        body="Bookings you make here show up on this page. On another phone? Open the link in your confirmation message."
+        body="Bookings you make here show up on this page. Sign in to see your visits on any phone."
         action={
-          <Link to="/">
-            <Button>Book a visit</Button>
-          </Link>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link to="/">
+              <Button>Book a visit</Button>
+            </Link>
+            <Link to="/account">
+              <Button variant="secondary">Sign in</Button>
+            </Link>
+          </div>
         }
       />
     );

@@ -6,3 +6,4 @@ export * from './motion';
 export * from './charts';
 export * from './art';
 export * from './recovery';
+export * from './install';

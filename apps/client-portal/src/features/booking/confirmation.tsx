@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
-import { CalendarCog, CalendarPlus, Check } from 'lucide-react';
+import { CalendarCog, CalendarPlus, Check, ChevronRight, UserRound } from 'lucide-react';
 import { formatDay, formatMoney, formatTime, type BookingConfirmation } from '@platform/sdk';
 import { Button, Card } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
+import { useCustomerSession } from '../../lib/customer-session';
 import { Steps } from './steps';
 import { manageLink } from '../../lib/saved-bookings';
 
@@ -29,6 +30,7 @@ const calendarFile = (booking: BookingConfirmation, businessName: string): strin
 
 export const Confirmation = ({ booking }: { booking: BookingConfirmation }) => {
   const { tenant } = useTenant();
+  const signedIn = useCustomerSession(tenant.slug) !== null;
   return (
     <div className="mx-auto flex max-w-2xl flex-col items-center gap-6 py-6 text-center animate-rise">
       <Steps current={3} />
@@ -45,7 +47,10 @@ export const Confirmation = ({ booking }: { booking: BookingConfirmation }) => {
       <Card className="w-full max-w-md p-6 text-left">
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
           <dt className="text-ink-muted">Treatment</dt>
-          <dd className="font-semibold text-ink">{booking.service.name}</dd>
+          <dd className="font-semibold text-ink">
+            {booking.service.name}
+            {booking.service.packageName ? `, ${booking.service.packageName}` : ''}
+          </dd>
           <dt className="text-ink-muted">With</dt>
           <dd className="font-semibold text-ink">{booking.staff.displayName}</dd>
           <dt className="text-ink-muted">When</dt>
@@ -74,6 +79,23 @@ export const Confirmation = ({ booking }: { booking: BookingConfirmation }) => {
           <Button variant="ghost">Book something else</Button>
         </Link>
       </div>
+      {!signedIn ? (
+        <Link
+          to="/account?mode=signup"
+          className="flex w-full max-w-md items-center gap-4 rounded-[var(--radius-card)] bg-navy p-5 text-left text-white transition hover:bg-navy-deep"
+        >
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/12">
+            <UserRound className="size-5 text-sky" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Create a free account</span>
+            <span className="block text-sm text-white/75">
+              Book faster next time and see all your visits in one place.
+            </span>
+          </span>
+          <ChevronRight className="size-5 text-sky" />
+        </Link>
+      ) : null}
     </div>
   );
 };

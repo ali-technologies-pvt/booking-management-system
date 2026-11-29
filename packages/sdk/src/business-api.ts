@@ -7,6 +7,7 @@ import type {
   AppointmentStatus,
   Branding,
   BusinessProfile,
+  CustomerAccountsOverview,
   Media,
   Client,
   ClientListItem,
@@ -127,6 +128,7 @@ export const createBusinessApi = (options: ClientOptions) => {
     setStatus: (id: string, status: AppointmentStatus) =>
       http.patch<Appointment>(`/v1/appointments/${id}/status`, { status }),
 
+    customerAccounts: () => http.get<CustomerAccountsOverview>('/v1/customer-accounts'),
     clients: (search?: string) => http.get<ClientListItem[]>('/v1/clients', { search }),
     client: (id: string) => http.get<Client & { appointments: Appointment[] }>(`/v1/clients/${id}`),
 

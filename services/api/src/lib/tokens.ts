@@ -65,3 +65,37 @@ export const readPlatformToken = async (token: string, secret: string): Promise<
     throw new AppError('UNAUTHENTICATED', 'Please sign in again');
   }
 };
+
+/** Booking-site accounts: a separate audience, bound to one business, valid for 30 days. */
+const CUSTOMER_AUDIENCE = 'customer';
+export const CUSTOMER_TOKEN_DAYS = 30;
+
+export const issueCustomerToken = async (
+  customer: { accountId: string; tenantId: string },
+  secret: string,
+  nowMs = Date.now(),
+) => {
+  const expiresAtSec = Math.floor(nowMs / 1000) + CUSTOMER_TOKEN_DAYS * 86_400;
+  const token = await sign(
+    { sub: customer.accountId, tid: customer.tenantId, aud: CUSTOMER_AUDIENCE, exp: expiresAtSec },
+    secret,
+    'HS256',
+  );
+  return { token, expiresAt: new Date(expiresAtSec * 1000).toISOString() };
+};
+
+export const readCustomerToken = async (token: string, secret: string) => {
+  try {
+    const payload = await verify(token, secret, 'HS256');
+    if (
+      payload.aud !== CUSTOMER_AUDIENCE ||
+      typeof payload.sub !== 'string' ||
+      typeof payload.tid !== 'string'
+    ) {
+      throw new Error('Not a customer token');
+    }
+    return { accountId: payload.sub, tenantId: payload.tid };
+  } catch {
+    throw new AppError('UNAUTHENTICATED', 'Please sign in again');
+  }
+};

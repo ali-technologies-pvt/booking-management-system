@@ -47,7 +47,9 @@ export interface DispatchDeps {
 /** Thrown when a provider had a temporary problem; the queue will try the job again later. */
 export class RetryLater extends Error {}
 
-const kindFor = (job: NotificationJob): MessageKind => {
+export type AppointmentJob = Exclude<NotificationJob, { type: 'account.email' }>;
+
+const kindFor = (job: AppointmentJob): MessageKind => {
   if (job.type === 'appointment.confirmed') return 'confirmation';
   if (job.type === 'appointment.cancelled') return 'cancellation';
   return job.reminder === '24h' ? 'reminder_24h' : 'reminder_2h';
@@ -64,7 +66,7 @@ const statusAllows = (kind: MessageKind, status: string): boolean =>
  *  - an email when the platform email service is configured.
  * Each (booking, message, channel) is sent at most once, even if the job is retried.
  */
-export const dispatch = async (job: NotificationJob, deps: DispatchDeps): Promise<void> => {
+export const dispatch = async (job: AppointmentJob, deps: DispatchDeps): Promise<void> => {
   const kind = kindFor(job);
   const booking = await loadBooking(deps.db, job.tenantId, job.appointmentId);
   if (!booking || !statusAllows(kind, booking.status)) return;

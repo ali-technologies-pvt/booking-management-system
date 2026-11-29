@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lt } from 'drizzle-orm';
 import type { Appointment, AppointmentStatus } from '@platform/contracts';
 import {
   appointmentEvents,
@@ -129,4 +129,20 @@ export const changeStatus = async (
       data: { from, to },
     }),
   ]);
+};
+
+/** A person's visits across their client records, newest first. */
+export const listForClients = async (
+  db: Database,
+  tenantId: string,
+  clientIds: string[],
+  limit = 50,
+): Promise<Appointment[]> => {
+  if (clientIds.length === 0) return [];
+  const rows = await baseQuery(db)
+    .where(and(eq(appointments.tenantId, tenantId), inArray(appointments.clientId, clientIds)))
+    .orderBy(desc(appointments.startsAt))
+    .limit(limit)
+    .all();
+  return rows.map(toAppointment);
 };

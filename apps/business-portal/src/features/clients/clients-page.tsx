@@ -12,11 +12,13 @@ import {
   Input,
   PageHeader,
   PeopleArt,
+  Segmented,
   Skeleton,
 } from '@platform/ui';
 import { useBusiness } from '../../app/business';
 import { useSignedIn } from '../../app/session';
 import { statusLabel } from '../today/appointment-row';
+import { OnlineAccounts } from './online-accounts';
 
 /** Waits until typing pauses so we do not search on every key press. */
 const useDebounced = (value: string, ms = 250) => {
@@ -130,13 +132,39 @@ export const ClientsPage = () => {
   const newThisMonth = rows.filter((c) => Date.parse(c.createdAt) >= monthAgo).length;
   const returning = rows.filter((c) => c.visits >= 2).length;
   const booked = rows.filter((c) => c.nextVisitAt).length;
+  const [view, setView] = useState<'all' | 'accounts'>('all');
 
-  return (
+  const header = (
     <>
       <PageHeader
         title="Clients"
         subtitle="Everyone who has booked with you. Added automatically on their first booking."
+        actions={
+          <Segmented
+            label="Show"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'all', label: 'All clients' },
+              { value: 'accounts', label: 'Online accounts' },
+            ]}
+          />
+        }
       />
+    </>
+  );
+  if (view === 'accounts') {
+    return (
+      <>
+        {header}
+        <OnlineAccounts />
+      </>
+    );
+  }
+
+  return (
+    <>
+      {header}
 
       {!term && rows.length > 0 ? (
         <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border border-line bg-line sm:grid-cols-4">

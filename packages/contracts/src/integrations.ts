@@ -75,5 +75,14 @@ export const notificationJobSchema = z.discriminatedUnion('type', [
     appointmentId: z.string(),
     reminder: z.enum(['24h', '2h']),
   }),
+  /** Account emails for a client of a business: confirm the address, or reset the password. */
+  z.object({
+    type: z.literal('account.email'),
+    tenantId: z.string(),
+    purpose: z.enum(['verify', 'reset']),
+    to: z.string(),
+    name: z.string(),
+    link: z.string(),
+  }),
 ]);
 export type NotificationJob = z.infer<typeof notificationJobSchema>;

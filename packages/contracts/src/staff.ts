@@ -18,6 +18,13 @@ export const workingHoursSchema = z
   .refine((h) => h.endMin > h.startMin, { message: 'End must be after start', path: ['endMin'] });
 export type WorkingHours = z.infer<typeof workingHoursSchema>;
 
+/** Hours a new team member starts with, so the business is bookable straight away: Mon to Sat, 9 to 6. */
+export const defaultWorkingHours = [1, 2, 3, 4, 5, 6].map((weekday) => ({
+  weekday,
+  startMin: 9 * 60,
+  endMin: 18 * 60,
+}));
+
 export const staffInputSchema = z.object({
   displayName: z.string().trim().min(2).max(80),
   title: z.string().trim().max(80).nullable().default(null),

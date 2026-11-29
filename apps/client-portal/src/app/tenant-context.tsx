@@ -4,6 +4,7 @@ import type { PublicTenant } from '@platform/contracts';
 import type { PublicApi } from '@platform/sdk';
 import { applyBrand, Button, EmptyState, Skeleton } from '@platform/ui';
 import { CalendarX2, WifiOff } from 'lucide-react';
+import { config } from '../lib/config';
 
 interface TenantValue {
   api: PublicApi;
@@ -20,6 +21,16 @@ export const TenantProvider = ({ api, children }: { api: PublicApi; children: Re
     if (!query.data) return;
     applyBrand(query.data.branding);
     document.title = `Book at ${query.data.name}`;
+    // Install as this business's own app, opening straight on its booking page.
+    const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    const own = `${config.apiUrl.replace(/\/+$/, '')}/v1/public/manifest?tenant=${encodeURIComponent(query.data.slug)}`;
+    if (link) link.href = own;
+    else {
+      const added = document.createElement('link');
+      added.rel = 'manifest';
+      added.href = own;
+      document.head.appendChild(added);
+    }
   }, [query.data]);
 
   if (query.isPending) {

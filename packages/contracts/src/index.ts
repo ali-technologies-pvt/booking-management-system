@@ -5,6 +5,7 @@ export * from './auth';
 export * from './catalog';
 export * from './staff';
 export * from './booking';
+export * from './customers';
 export * from './integrations';
 export * from './platform';
 export * from './links';

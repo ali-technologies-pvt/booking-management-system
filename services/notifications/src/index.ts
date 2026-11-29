@@ -1,5 +1,6 @@
 import { notificationJobSchema, type NotificationJob } from '@platform/contracts';
 import { createDb } from '@platform/db';
+import { sendAccountEmail } from './account-email';
 import { dispatch, RetryLater } from './dispatch';
 import { dueReminders, releaseUnpaidBookings } from './reminders';
 
@@ -35,6 +36,11 @@ export default {
         continue;
       }
       try {
+        if (parsed.data.type === 'account.email') {
+          await sendAccountEmail(parsed.data, { db, email });
+          message.ack();
+          continue;
+        }
         await dispatch(parsed.data, {
           db,
           encryptionKey: env.ENCRYPTION_KEY,

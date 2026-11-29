@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import {
   businessProfileSchema,
+  clientPortalUrl,
   signupInputSchema,
   tenantSettingsSchema,
   updateBrandingInputSchema,
@@ -21,6 +22,33 @@ export const tenantRoutes = new Hono<AppEnv>()
   })
   .get('/public/tenant', resolvePublicTenant, async (c) => {
     return c.json({ data: await toPublicTenant(c.var.db, c.var.tenant) });
+  })
+  /** Each business's booking page installs as its own app, named after the business. */
+  .get('/public/manifest', resolvePublicTenant, async (c) => {
+    const tenant = c.var.tenant;
+    const home = clientPortalUrl(c.env.CLIENT_PORTAL_URL, tenant.slug, '/');
+    const scope = home.includes('?') ? home.slice(0, home.indexOf('?')) : home;
+    const assets = c.env.CLIENT_PORTAL_URL.replace(/\/+$/, '');
+    const manifest = {
+      id: scope,
+      name: tenant.name,
+      short_name: tenant.name.slice(0, 12),
+      description: `Book at ${tenant.name}`,
+      start_url: home,
+      scope: scope.endsWith('/') ? scope : `${scope}/`,
+      display: 'standalone',
+      theme_color: tenant.branding.primaryColor,
+      background_color: '#ffffff',
+      icons: [
+        { src: `${assets}/icon-192.png`, sizes: '192x192', type: 'image/png' },
+        { src: `${assets}/icon-512.png`, sizes: '512x512', type: 'image/png' },
+        { src: `${assets}/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      ],
+    };
+    return c.body(JSON.stringify(manifest), 200, {
+      'Content-Type': 'application/manifest+json',
+      'Cache-Control': 'public, max-age=3600',
+    });
   })
   .get('/public/profile', resolvePublicTenant, async (c) => {
     return c.json({ data: await publicProfile(c.var.db, c.var.tenant.id) });

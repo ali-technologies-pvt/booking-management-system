@@ -67,5 +67,7 @@ export interface AppEnv {
     tenant: TenantContext;
     /** Set by requirePlatformAdmin on Super Admin Portal routes. */
     platformAdminId: string;
+    /** Set by requireCustomer on booking-site account routes. */
+    customerAccountId: string;
   };
 }

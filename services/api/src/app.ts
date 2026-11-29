@@ -12,6 +12,7 @@ import { reportRoutes } from './modules/reports/reports.routes';
 import { pushRoutes } from './modules/push/push.routes';
 import { promotionRoutes } from './modules/promotions/promotions.routes';
 import { clientBookingRoutes } from './modules/client-bookings/client-bookings.routes';
+import { customerRoutes } from './modules/customers/customers.routes';
 import { mediaRoutes } from './modules/media/media.routes';
 import { catalogRoutes } from './modules/catalog/catalog.routes';
 import { clientRoutes } from './modules/clients/clients.routes';
@@ -39,6 +40,7 @@ export const createApp = () => {
     .route('/auth', authRoutes)
     .route('/', catalogRoutes)
     .route('/', mediaRoutes)
+    .route('/', customerRoutes)
     .route('/', staffRoutes)
     .route('/', bookingRoutes)
     .route('/', clientBookingRoutes)
