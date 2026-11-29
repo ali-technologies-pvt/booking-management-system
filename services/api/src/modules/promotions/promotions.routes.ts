@@ -7,6 +7,7 @@ import {
   promotionProblem,
   type PromoCheck,
 } from '@platform/contracts';
+import { requireFeature } from '../console/entitlements';
 import type { AppEnv } from '../../env';
 import { requireAuth, requirePermission } from '../../middleware/auth';
 import { resolvePublicTenant } from '../../middleware/tenant';
@@ -32,7 +33,7 @@ export const promotionRoutes = new Hono<AppEnv>()
   .get('/promotions', async (c) =>
     c.json({ data: await listPromotions(c.var.db, c.var.auth.tenantId) }),
   )
-  .post('/promotions', async (c) => {
+  .post('/promotions', requireFeature('promoCodes'), async (c) => {
     const input = parse(promotionInputSchema, await readJson(c.req.raw));
     try {
       return c.json({ data: await createPromotion(c.var.db, c.var.auth.tenantId, input) }, 201);

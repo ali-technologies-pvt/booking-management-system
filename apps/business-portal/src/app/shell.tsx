@@ -6,6 +6,8 @@ import {
   CalendarDays,
   Check,
   Copy,
+  CreditCard,
+  LifeBuoy,
   LogOut,
   Scissors,
   Settings,
@@ -18,6 +20,7 @@ import { can } from '@platform/contracts';
 import { Avatar, Preloader, ThemeToggle, TopProgress } from '@platform/ui';
 import { bookingLink } from '../lib/config';
 import { NotificationsToggle } from '../features/notifications/notifications-toggle';
+import { AccountBanners } from '../features/account/account-banners';
 import { useBusiness } from './business';
 import { useSignedIn } from './session';
 
@@ -65,6 +68,20 @@ const navigation = [
     icon: Settings,
     end: false,
     show: (role: Parameters<typeof can>[0]) => can(role, 'manageSettings'),
+  },
+  {
+    to: '/plan',
+    label: 'Plan',
+    icon: CreditCard,
+    end: false,
+    show: (role: Parameters<typeof can>[0]) => can(role, 'manageSettings'),
+  },
+  {
+    to: '/help',
+    label: 'Help',
+    icon: LifeBuoy,
+    end: false,
+    show: (role: Parameters<typeof can>[0]) => can(role, 'manageStaff'),
   },
 ];
 
@@ -172,6 +189,15 @@ export const Shell = () => {
           <p className="text-[11px] text-sky/80">Business Portal</p>
         </div>
         <div className="flex items-center [&_button]:text-white/75 [&_button:hover]:bg-white/10 [&_button:hover]:text-white">
+          {can(session.user.role, 'manageStaff') ? (
+            <NavLink
+              to="/help"
+              className="grid size-9 place-items-center rounded-xl text-white/75 hover:bg-white/10"
+              aria-label="Help"
+            >
+              <LifeBuoy className="size-4" />
+            </NavLink>
+          ) : null}
           <NotificationsToggle />
           <ThemeToggle />
           <button
@@ -186,6 +212,7 @@ export const Shell = () => {
 
       <main className="min-w-0 px-4 pt-6 pb-28 sm:px-8 lg:px-10 lg:pt-10 lg:pb-12">
         <div className="mx-auto max-w-7xl">
+          <AccountBanners />
           <Suspense
             fallback={
               <>

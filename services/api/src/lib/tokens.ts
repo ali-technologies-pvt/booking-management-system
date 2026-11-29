@@ -6,10 +6,20 @@ import { AppError } from './errors';
 /** Access tokens are short-lived; the Business Portal asks the user to sign in again after this. */
 export const ACCESS_TOKEN_HOURS = 12;
 
+/** A platform admin signed in as a business gets one hour, then has to start again. */
+export const IMPERSONATION_MINUTES = 60;
+
 export const issueAccessToken = async (auth: AuthContext, secret: string, nowMs = Date.now()) => {
-  const expiresAtSec = Math.floor(nowMs / 1000) + ACCESS_TOKEN_HOURS * 3600;
+  const lifetimeSec = auth.impersonatorId ? IMPERSONATION_MINUTES * 60 : ACCESS_TOKEN_HOURS * 3600;
+  const expiresAtSec = Math.floor(nowMs / 1000) + lifetimeSec;
   const token = await sign(
-    { sub: auth.userId, tid: auth.tenantId, role: auth.role, exp: expiresAtSec },
+    {
+      sub: auth.userId,
+      tid: auth.tenantId,
+      role: auth.role,
+      exp: expiresAtSec,
+      ...(auth.impersonatorId ? { imp: auth.impersonatorId } : {}),
+    },
     secret,
     'HS256',
   );
@@ -23,7 +33,8 @@ export const readAccessToken = async (token: string, secret: string): Promise<Au
     if (typeof payload.sub !== 'string' || typeof payload.tid !== 'string' || payload.aud) {
       throw new Error('Token is missing claims');
     }
-    return { userId: payload.sub, tenantId: payload.tid, role };
+    const impersonatorId = typeof payload.imp === 'string' ? payload.imp : undefined;
+    return { userId: payload.sub, tenantId: payload.tid, role, impersonatorId };
   } catch {
     throw new AppError('UNAUTHENTICATED', 'Please sign in again');
   }

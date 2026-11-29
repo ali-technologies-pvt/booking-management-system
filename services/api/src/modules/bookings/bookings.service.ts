@@ -10,6 +10,7 @@ import {
   type Staff,
 } from '@platform/contracts';
 import type { Database } from '@platform/db';
+import { assertCanTakeBooking } from '../console/entitlements';
 import type { Env, TenantContext } from '../../env';
 import { AppError, notFound } from '../../lib/errors';
 import { newId } from '../../lib/ids';
@@ -52,6 +53,7 @@ export const holdSlot = async (
   tenant: TenantContext,
   input: CreateHoldInput,
 ): Promise<Hold> => {
+  await assertCanTakeBooking(db, tenant.id, true);
   const { service, staff } = await loadServiceAndStaff(
     db,
     tenant.id,

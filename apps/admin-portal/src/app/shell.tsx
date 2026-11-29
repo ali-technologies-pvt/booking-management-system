@@ -1,13 +1,27 @@
 import clsx from 'clsx';
 import { Suspense } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
-import { Building2, LayoutGrid, LogOut } from 'lucide-react';
+import {
+  Building2,
+  CreditCard,
+  Layers,
+  LayoutGrid,
+  LifeBuoy,
+  LogOut,
+  ScrollText,
+  Settings,
+} from 'lucide-react';
 import { Avatar, BrandMark, Preloader, ThemeToggle, TopProgress } from '@platform/ui';
 import { useSession } from './session';
 
 const navigation = [
   { to: '/', label: 'Overview', icon: LayoutGrid, end: true },
   { to: '/businesses', label: 'Businesses', icon: Building2, end: false },
+  { to: '/plans', label: 'Plans', icon: Layers, end: false },
+  { to: '/billing', label: 'Billing', icon: CreditCard, end: false },
+  { to: '/support', label: 'Support', icon: LifeBuoy, end: false },
+  { to: '/audit', label: 'Audit log', icon: ScrollText, end: false },
+  { to: '/settings', label: 'Settings', icon: Settings, end: false },
 ];
 
 /** The Super Admin Portal frame: a navy sidebar so it never looks like a business's portal. */
@@ -60,30 +74,37 @@ export const Shell = () => {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 flex items-center gap-2 bg-navy-deep px-4 py-3 text-white lg:hidden">
-        <BrandMark size={28} tone="blue" />
-        <p className="flex-1 truncate font-semibold">Admin</p>
-        {navigation.map(({ to, label, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              clsx('rounded-lg px-2.5 py-1.5 text-sm', isActive ? 'bg-white/15' : 'text-white/70')
-            }
+      <div className="sticky top-0 z-20 bg-navy-deep text-white lg:hidden">
+        <header className="flex items-center gap-2 px-4 py-3">
+          <BrandMark size={28} tone="blue" />
+          <p className="flex-1 truncate font-semibold">Super Admin</p>
+          <ThemeToggle className="text-white/70 hover:bg-white/10 hover:text-white" />
+          <button
+            onClick={signOut}
+            className="grid size-9 place-items-center rounded-xl text-white/70"
+            aria-label="Sign out"
           >
-            {label}
-          </NavLink>
-        ))}
-        <ThemeToggle className="text-white/70 hover:bg-white/10 hover:text-white" />
-        <button
-          onClick={signOut}
-          className="grid size-9 place-items-center rounded-xl text-white/70"
-          aria-label="Sign out"
-        >
-          <LogOut className="size-4" />
-        </button>
-      </header>
+            <LogOut className="size-4" />
+          </button>
+        </header>
+        <nav className="flex gap-1 overflow-x-auto px-3 pb-3">
+          {navigation.map(({ to, label, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                clsx(
+                  'rounded-lg px-3 py-1.5 text-sm whitespace-nowrap',
+                  isActive ? 'bg-white text-navy' : 'text-white/70',
+                )
+              }
+            >
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
 
       <main className="min-w-0 px-4 pt-6 pb-16 sm:px-8 lg:px-10 lg:pt-10">
         <div className="mx-auto max-w-7xl">

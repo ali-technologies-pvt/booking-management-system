@@ -17,6 +17,22 @@ const TenantDetailPage = lazy(() =>
   import('./features/tenants/tenant-detail-page').then((m) => ({ default: m.TenantDetailPage })),
 );
 
+const PlansPage = lazy(() =>
+  import('./features/plans/plans-page').then((m) => ({ default: m.PlansPage })),
+);
+const BillingPage = lazy(() =>
+  import('./features/billing/billing-page').then((m) => ({ default: m.BillingPage })),
+);
+const SupportPage = lazy(() =>
+  import('./features/support/support-page').then((m) => ({ default: m.SupportPage })),
+);
+const AuditPage = lazy(() =>
+  import('./features/audit/audit-page').then((m) => ({ default: m.AuditPage })),
+);
+const SettingsPage = lazy(() =>
+  import('./features/settings/settings-page').then((m) => ({ default: m.SettingsPage })),
+);
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 15_000 } },
 });
@@ -33,6 +49,11 @@ const router = createBrowserRouter(
             { index: true, element: <OverviewPage /> },
             { path: 'businesses', element: <TenantsPage /> },
             { path: 'businesses/:id', element: <TenantDetailPage /> },
+            { path: 'plans', element: <PlansPage /> },
+            { path: 'billing', element: <BillingPage /> },
+            { path: 'support', element: <SupportPage /> },
+            { path: 'audit', element: <AuditPage /> },
+            { path: 'settings', element: <SettingsPage /> },
             {
               path: '*',
               element: (

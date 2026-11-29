@@ -34,6 +34,13 @@ const TeamPage = lazy(() =>
   import('./features/team/team-page').then((m) => ({ default: m.TeamPage })),
 );
 
+const PlanPage = lazy(() =>
+  import('./features/account/plan-page').then((m) => ({ default: m.PlanPage })),
+);
+const HelpPage = lazy(() =>
+  import('./features/help/help-page').then((m) => ({ default: m.HelpPage })),
+);
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 15_000 },
@@ -114,6 +121,22 @@ const router = createBrowserRouter(
                   element: (
                     <RequirePermission permission="manageSettings">
                       <SettingsPage />
+                    </RequirePermission>
+                  ),
+                },
+                {
+                  path: 'plan',
+                  element: (
+                    <RequirePermission permission="manageSettings">
+                      <PlanPage />
+                    </RequirePermission>
+                  ),
+                },
+                {
+                  path: 'help',
+                  element: (
+                    <RequirePermission permission="manageStaff">
+                      <HelpPage />
                     </RequirePermission>
                   ),
                 },

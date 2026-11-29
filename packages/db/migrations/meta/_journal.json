@@ -50,6 +50,13 @@
       "when": 1795904428483,
       "tag": "0006_push_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1795975316486,
+      "tag": "0007_platform_console",
+      "breakpoints": true
     }
   ]
 }

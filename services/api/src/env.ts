@@ -39,6 +39,8 @@ export interface AuthContext {
   userId: string;
   tenantId: string;
   role: Role;
+  /** Set when a platform admin is signed in as this business for support. */
+  impersonatorId?: string;
 }
 
 /** The business a request is for, loaded once per request by the tenant or auth middleware. */

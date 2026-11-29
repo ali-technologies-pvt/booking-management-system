@@ -388,3 +388,108 @@ export const promotions = sqliteTable(
   },
   (t) => [uniqueIndex('promotions_tenant_code_idx').on(t.tenantId, t.code)],
 );
+
+/**
+ * What the platform sells: a plan's price per currency, its limits and switched-on features.
+ * Prices are monthly, in minor units. A null limit means no limit.
+ */
+export const plans = sqliteTable('plans', {
+  id: id(),
+  code: text('code').notNull().unique(),
+  name: text('name').notNull(),
+  description: text('description'),
+  priceUsdMinor: integer('price_usd_minor').notNull().default(0),
+  priceGbpMinor: integer('price_gbp_minor').notNull().default(0),
+  pricePkrMinor: integer('price_pkr_minor').notNull().default(0),
+  maxStaff: integer('max_staff'),
+  maxBookingsPerMonth: integer('max_bookings_per_month'),
+  /** JSON: { onlinePayments, whatsapp, sms, promoCodes, reports, teamNotifications }. */
+  features: text('features', { mode: 'json' }).notNull(),
+  active: integer('active', { mode: 'boolean' }).notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Which plan a business is on, and where its subscription stands. One per business. */
+export const subscriptions = sqliteTable('subscriptions', {
+  tenantId: text('tenant_id')
+    .primaryKey()
+    .references(() => tenants.id, { onDelete: 'cascade' }),
+  planId: text('plan_id')
+    .notNull()
+    .references(() => plans.id),
+  status: text('status', { enum: ['trialing', 'active', 'past_due', 'cancelled'] }).notNull(),
+  trialEndsAt: integer('trial_ends_at'),
+  /** The day the paid period runs out; renewing moves it forward. */
+  paidUntil: integer('paid_until'),
+  note: text('note'),
+  updatedAt: updatedAt(),
+});
+
+/** Money a business paid the platform (recorded by the platform team). */
+export const subscriptionPayments = sqliteTable(
+  'subscription_payments',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    amountMinor: integer('amount_minor').notNull(),
+    currency: text('currency', { enum: ['USD', 'GBP', 'PKR'] }).notNull(),
+    method: text('method', {
+      enum: ['bank_transfer', 'card', 'cash', 'stripe', 'payfast', 'other'],
+    }).notNull(),
+    reference: text('reference'),
+    months: integer('months').notNull().default(1),
+    paidAt: integer('paid_at').notNull(),
+    note: text('note'),
+    recordedBy: text('recorded_by'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('subscription_payments_tenant_idx').on(t.tenantId, t.paidAt)],
+);
+
+/** Platform-wide settings, one JSON row per key. */
+export const platformSettings = sqliteTable('platform_settings', {
+  key: text('key').primaryKey(),
+  value: text('value', { mode: 'json' }).notNull(),
+  updatedAt: updatedAt(),
+});
+
+/** A business asking the platform team for help. */
+export const supportTickets = sqliteTable(
+  'support_tickets',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    subject: text('subject').notNull(),
+    status: text('status', { enum: ['open', 'waiting', 'closed'] })
+      .notNull()
+      .default('open'),
+    priority: text('priority', { enum: ['low', 'normal', 'high'] })
+      .notNull()
+      .default('normal'),
+    createdByName: text('created_by_name').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('support_tickets_tenant_idx').on(t.tenantId, t.updatedAt),
+    index('support_tickets_status_idx').on(t.status, t.updatedAt),
+  ],
+);
+
+export const supportMessages = sqliteTable(
+  'support_messages',
+  {
+    id: id(),
+    ticketId: text('ticket_id')
+      .notNull()
+      .references(() => supportTickets.id, { onDelete: 'cascade' }),
+    /** 'business' when the business wrote it, 'platform' for the platform team. */
+    author: text('author', { enum: ['business', 'platform'] }).notNull(),
+    authorName: text('author_name').notNull(),
+    body: text('body').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('support_messages_ticket_idx').on(t.ticketId, t.createdAt)],
+);

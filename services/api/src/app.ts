@@ -16,6 +16,8 @@ import { catalogRoutes } from './modules/catalog/catalog.routes';
 import { clientRoutes } from './modules/clients/clients.routes';
 import { integrationRoutes } from './modules/integrations/integrations.routes';
 import { platformRoutes } from './modules/platform/platform.routes';
+import { accountRoutes } from './modules/console/account.routes';
+import { consoleRoutes } from './modules/console/console.routes';
 import { realtimeRoutes } from './modules/realtime/realtime.routes';
 import { staffRoutes } from './modules/staff/staff.routes';
 import { tenantRoutes } from './modules/tenants/tenants.routes';
@@ -46,7 +48,10 @@ export const createApp = () => {
     .route('/clients', clientRoutes)
     .route('/settings/integrations', integrationRoutes)
     .route('/', realtimeRoutes)
-    .route('/platform', platformRoutes);
+    .route('/', accountRoutes)
+    .route('/platform', platformRoutes)
+    // After platformRoutes, so its requirePlatformAdmin guard runs first.
+    .route('/platform', consoleRoutes);
 
   const app = new Hono<AppEnv>();
   app.use('*', requestContext);

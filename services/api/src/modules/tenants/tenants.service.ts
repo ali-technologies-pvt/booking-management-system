@@ -14,6 +14,9 @@ import { newId } from '../../lib/ids';
 import { hashPassword } from '../../lib/password';
 import { issueAccessToken } from '../../lib/tokens';
 import { findDefaultBranch, findTenantBySlug, type TenantRecord } from './tenants.repository';
+import { readSettings } from '../console/entitlements';
+import { startSubscription } from '../console/console.service';
+import { plans } from '@platform/db';
 
 /**
  * Creates a new business with its first branch and owner account, then signs the owner in.
@@ -24,6 +27,20 @@ export const signUpBusiness = async (
   input: SignupInput,
   jwtSecret: string,
 ): Promise<Session> => {
+  const platform = await readSettings(db);
+  if (!platform.signupOpen) {
+    throw new AppError(
+      'SIGNUP_CLOSED',
+      'New sign-ups are closed right now. Contact us and we will set up your account.',
+    );
+  }
+  const defaultPlan = platform.defaultPlanId
+    ? await db
+        .select({ id: plans.id })
+        .from(plans)
+        .where(eq(plans.id, platform.defaultPlanId))
+        .get()
+    : undefined;
   if (await findTenantBySlug(db, input.slug)) {
     throw new AppError('SLUG_TAKEN', 'That web address is already in use. Try another one.');
   }
@@ -61,6 +78,7 @@ export const signUpBusiness = async (
       .insert(users)
       .values({ id: userId, email: input.email, name: input.ownerName, passwordHash }),
     db.insert(memberships).values({ userId, tenantId, role: 'owner' }),
+    ...(defaultPlan ? [startSubscription(db, tenantId, defaultPlan.id, platform.trialDays)] : []),
     db.insert(auditLogs).values({
       id: newId(),
       tenantId,

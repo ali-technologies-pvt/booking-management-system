@@ -5,6 +5,7 @@ import {
   type CreateAppointmentInput,
 } from '@platform/contracts';
 import type { Database } from '@platform/db';
+import { assertCanTakeBooking } from '../console/entitlements';
 import type { AuthContext, Env, TenantContext } from '../../env';
 import { AppError, notFound } from '../../lib/errors';
 import { newId } from '../../lib/ids';
@@ -22,6 +23,7 @@ export const createAppointment = async (
   auth: AuthContext,
   input: CreateAppointmentInput,
 ): Promise<Appointment> => {
+  await assertCanTakeBooking(db, tenant.id, false);
   const { service, staff } = await loadServiceAndStaff(
     db,
     tenant.id,

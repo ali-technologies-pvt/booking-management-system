@@ -1,4 +1,8 @@
 import type {
+  MyPlan,
+  NewTicketInput,
+  Ticket,
+  TicketSummary,
   Appointment,
   AppointmentStatus,
   Branding,
@@ -105,6 +109,14 @@ export const createBusinessApi = (options: ClientOptions) => {
 
     clients: (search?: string) => http.get<ClientListItem[]>('/v1/clients', { search }),
     client: (id: string) => http.get<Client & { appointments: Appointment[] }>(`/v1/clients/${id}`),
+
+    myPlan: () => http.get<MyPlan>('/v1/account/plan'),
+    tickets: () => http.get<TicketSummary[]>('/v1/support/tickets'),
+    ticket: (id: string) => http.get<Ticket>(`/v1/support/tickets/${id}`),
+    openTicket: (input: Omit<NewTicketInput, 'priority'> & Partial<NewTicketInput>) =>
+      http.post<Ticket>('/v1/support/tickets', input),
+    replyToTicket: (id: string, body: string) =>
+      http.post<Ticket>(`/v1/support/tickets/${id}/reply`, { body }),
 
     liveUrl: (token: string) => http.socketUrl('/v1/realtime/dashboard', { token }),
   };

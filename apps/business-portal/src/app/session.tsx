@@ -6,6 +6,27 @@ import { config } from '../lib/config';
 
 const STORAGE_KEY = 'business:session';
 
+/**
+ * A platform admin signing in as this business opens the portal with the session in the
+ * address fragment (never sent to a server). Store it and wipe it from the address bar.
+ */
+const HANDOFF = '#support-session=';
+const takeHandoff = () => {
+  if (typeof window === 'undefined' || !window.location.hash.startsWith(HANDOFF)) return;
+  try {
+    const session = JSON.parse(
+      decodeURIComponent(window.location.hash.slice(HANDOFF.length)),
+    ) as Session;
+    if (session.accessToken && Date.parse(session.expiresAt) > Date.now()) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    }
+  } catch {
+    // A broken link: ignore it and show the sign-in page.
+  }
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+};
+takeHandoff();
+
 const load = (): Session | null => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);

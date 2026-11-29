@@ -1,0 +1,258 @@
+import { Hono } from 'hono';
+import { z } from 'zod';
+import {
+  addPlatformAdminInputSchema,
+  addTenantUserInputSchema,
+  auditQuerySchema,
+  changeRoleInputSchema,
+  createTenantInputSchema,
+  idSchema,
+  impersonateInputSchema,
+  planInputSchema,
+  platformSettingsSchema,
+  recordPaymentInputSchema,
+  subscriptionInputSchema,
+  ticketReplyInputSchema,
+  ticketStatusSchema,
+  updateTenantInputSchema,
+  type Session,
+} from '@platform/contracts';
+import { platformAdmins, tenants } from '@platform/db';
+import { eq } from 'drizzle-orm';
+import type { AppEnv } from '../../env';
+import { AppError, notFound } from '../../lib/errors';
+import { issueAccessToken, IMPERSONATION_MINUTES } from '../../lib/tokens';
+import { parse, readJson } from '../../lib/validate';
+import { tenantDetail } from '../platform/platform.repository';
+import {
+  addPlatformAdmin,
+  addTenantUser,
+  audit,
+  auditTrail,
+  billingOverview,
+  changeTenantUserRole,
+  createTenant,
+  deletePlan,
+  deleteTenant,
+  findOwner,
+  listPayments,
+  listPlans,
+  listPlatformAdmins,
+  listTenantUsers,
+  loadSubscription,
+  recordPayment,
+  removePlatformAdmin,
+  removeTenantUser,
+  resetTenantUserPassword,
+  savePlan,
+  setSubscription,
+  tenantGrowth,
+  updateTenant,
+  type Actor,
+} from './console.service';
+import { readSettings, writeSettings } from './entitlements';
+import { listTickets, loadTicket, replyToTicket, setTicketStatus } from './support.service';
+
+/**
+ * The Super Admin control panel. Mounted under /v1/platform after the platform routes, so
+ * their requirePlatformAdmin middleware already guards every route here.
+ */
+
+const actorOf = (c: {
+  var: AppEnv['Variables'];
+  req: { header: (n: string) => string | undefined };
+}): Actor => ({
+  adminId: c.var.platformAdminId,
+  ip: c.req.header('CF-Connecting-IP') ?? null,
+});
+
+const tenantIdParam = (value: string) => parse(idSchema, value);
+
+export const consoleRoutes = new Hono<AppEnv>()
+  /* Plans ------------------------------------------------------------------ */
+  .get('/plans', async (c) => c.json({ data: await listPlans(c.var.db) }))
+  .post('/plans', async (c) => {
+    const input = parse(planInputSchema, await readJson(c.req.raw));
+    return c.json({ data: await savePlan(c.var.db, actorOf(c), null, input) }, 201);
+  })
+  .put('/plans/:id', async (c) => {
+    const input = parse(planInputSchema, await readJson(c.req.raw));
+    const id = parse(idSchema, c.req.param('id'));
+    return c.json({ data: await savePlan(c.var.db, actorOf(c), id, input) });
+  })
+  .delete('/plans/:id', async (c) => {
+    await deletePlan(c.var.db, actorOf(c), parse(idSchema, c.req.param('id')));
+    return c.body(null, 204);
+  })
+
+  /* Billing ---------------------------------------------------------------- */
+  .get('/billing', async (c) => c.json({ data: await billingOverview(c.var.db) }))
+  .get('/billing/payments', async (c) =>
+    c.json({ data: await listPayments(c.var.db, { limit: 200 }) }),
+  )
+  .get('/growth', async (c) => c.json({ data: await tenantGrowth(c.var.db) }))
+
+  /* Business accounts ------------------------------------------------------ */
+  .post('/tenants', async (c) => {
+    const input = parse(createTenantInputSchema, await readJson(c.req.raw));
+    const { tenantId, temporaryPassword } = await createTenant(c.var.db, actorOf(c), input);
+    return c.json(
+      { data: { tenant: await tenantDetail(c.var.db, tenantId), temporaryPassword } },
+      201,
+    );
+  })
+  .put('/tenants/:id', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    const input = parse(updateTenantInputSchema, await readJson(c.req.raw));
+    await updateTenant(c.var.db, actorOf(c), id, input);
+    return c.json({ data: await tenantDetail(c.var.db, id) });
+  })
+  .delete('/tenants/:id', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    const confirmSlug = parse(z.string(), c.req.query('confirm') ?? '');
+    await deleteTenant(c.var.db, actorOf(c), id, confirmSlug);
+    return c.body(null, 204);
+  })
+  .get('/tenants/:id/subscription', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    return c.json({ data: await loadSubscription(c.var.db, id) });
+  })
+  .put('/tenants/:id/subscription', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    const input = parse(subscriptionInputSchema, await readJson(c.req.raw));
+    return c.json({ data: await setSubscription(c.var.db, actorOf(c), id, input) });
+  })
+  .get('/tenants/:id/payments', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    return c.json({ data: await listPayments(c.var.db, { tenantId: id }) });
+  })
+  .post('/tenants/:id/payments', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    const input = parse(recordPaymentInputSchema, await readJson(c.req.raw));
+    return c.json({ data: await recordPayment(c.var.db, actorOf(c), id, input) }, 201);
+  })
+  .get('/tenants/:id/users', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    return c.json({ data: await listTenantUsers(c.var.db, id) });
+  })
+  .post('/tenants/:id/users', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    const input = parse(addTenantUserInputSchema, await readJson(c.req.raw));
+    return c.json({ data: await addTenantUser(c.var.db, actorOf(c), id, input) }, 201);
+  })
+  .patch('/tenants/:id/users/:userId', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    const { role } = parse(changeRoleInputSchema, await readJson(c.req.raw));
+    await changeTenantUserRole(c.var.db, actorOf(c), id, c.req.param('userId'), role);
+    return c.json({ data: await listTenantUsers(c.var.db, id) });
+  })
+  .delete('/tenants/:id/users/:userId', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    await removeTenantUser(c.var.db, actorOf(c), id, c.req.param('userId'));
+    return c.body(null, 204);
+  })
+  .post('/tenants/:id/users/:userId/reset-password', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    return c.json({
+      data: await resetTenantUserPassword(c.var.db, actorOf(c), id, c.req.param('userId')),
+    });
+  })
+
+  /**
+   * Signs the admin in to the business as its owner, for support. The token lasts an hour,
+   * carries the admin's id, and the start is written to the business's audit history.
+   */
+  .post('/tenants/:id/impersonate', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    const { reason } = parse(impersonateInputSchema, await readJson(c.req.raw));
+    const tenant = await c.var.db
+      .select({ id: tenants.id, slug: tenants.slug, name: tenants.name, status: tenants.status })
+      .from(tenants)
+      .where(eq(tenants.id, id))
+      .get();
+    if (!tenant) throw notFound('Business');
+    if (tenant.status !== 'active') {
+      throw new AppError('TENANT_SUSPENDED', 'Reactivate the business before signing in as it');
+    }
+    const owner = await findOwner(c.var.db, id);
+    if (!owner) throw new AppError('VALIDATION_FAILED', 'This business has no owner to sign in as');
+
+    const { token, expiresAt } = await issueAccessToken(
+      { userId: owner.id, tenantId: id, role: 'owner', impersonatorId: c.var.platformAdminId },
+      c.env.JWT_SECRET,
+    );
+    await audit(
+      c.var.db,
+      actorOf(c),
+      'platform.impersonated',
+      'tenant',
+      id,
+      id,
+      `${reason} (${IMPERSONATION_MINUTES} min as ${owner.email})`,
+    );
+    const session: Session = {
+      accessToken: token,
+      expiresAt,
+      user: { id: owner.id, name: owner.name, email: owner.email, role: 'owner' },
+      tenant: { id: tenant.id, slug: tenant.slug, name: tenant.name },
+    };
+    return c.json({ data: session });
+  })
+
+  /* Settings, audit, team -------------------------------------------------- */
+  .get('/settings', async (c) => c.json({ data: await readSettings(c.var.db) }))
+  .put('/settings', async (c) => {
+    const input = parse(platformSettingsSchema, await readJson(c.req.raw));
+    await writeSettings(c.var.db, input);
+    await audit(c.var.db, actorOf(c), 'platform.settings_changed', 'platform', null, null);
+    return c.json({ data: await readSettings(c.var.db) });
+  })
+  .get('/audit', async (c) => {
+    const query = parse(auditQuerySchema, {
+      tenantId: c.req.query('tenantId') || undefined,
+      action: c.req.query('action') || undefined,
+      before: c.req.query('before') || undefined,
+    });
+    return c.json({ data: await auditTrail(c.var.db, query) });
+  })
+  .get('/admins', async (c) => c.json({ data: await listPlatformAdmins(c.var.db) }))
+  .post('/admins', async (c) => {
+    const input = parse(addPlatformAdminInputSchema, await readJson(c.req.raw));
+    return c.json({ data: await addPlatformAdmin(c.var.db, actorOf(c), input) }, 201);
+  })
+  .delete('/admins/:id', async (c) => {
+    await removePlatformAdmin(c.var.db, actorOf(c), c.req.param('id'));
+    return c.body(null, 204);
+  })
+
+  /* Support ---------------------------------------------------------------- */
+  .get('/support', async (c) => {
+    const status = c.req.query('status');
+    return c.json({
+      data: await listTickets(c.var.db, {
+        status: status ? parse(ticketStatusSchema, status) : undefined,
+        tenantId: c.req.query('tenantId') || undefined,
+      }),
+    });
+  })
+  .get('/support/:id', async (c) => c.json({ data: await loadTicket(c.var.db, c.req.param('id')) }))
+  .post('/support/:id/reply', async (c) => {
+    const input = parse(ticketReplyInputSchema, await readJson(c.req.raw));
+    const admin = await c.var.db
+      .select({ name: platformAdmins.name })
+      .from(platformAdmins)
+      .where(eq(platformAdmins.id, c.var.platformAdminId))
+      .get();
+    const ticket = await replyToTicket(
+      c.var.db,
+      c.req.param('id'),
+      { author: 'platform', name: admin?.name ?? 'Support' },
+      input.body,
+      input.status,
+    );
+    return c.json({ data: ticket });
+  })
+  .patch('/support/:id', async (c) => {
+    const { status } = parse(z.object({ status: ticketStatusSchema }), await readJson(c.req.raw));
+    return c.json({ data: await setTicketStatus(c.var.db, c.req.param('id'), status) });
+  });

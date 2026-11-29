@@ -17,6 +17,7 @@ import {
 } from '@platform/contracts';
 import { tenantIntegrations } from '@platform/db';
 import { decryptJson, encryptJson, maskSecret } from '@platform/secrets';
+import { loadEntitlements } from '../console/entitlements';
 import type { AppEnv } from '../../env';
 import { requireAuth, requirePermission } from '../../middleware/auth';
 import { newId } from '../../lib/ids';
@@ -72,6 +73,7 @@ export const integrationRoutes = new Hono<AppEnv>()
   .put('/:kind', async (c) => {
     const kind = parse(integrationKindSchema, c.req.param('kind'));
     const config = parse(configSchemas[kind], await readJson(c.req.raw));
+    await assertIntegrationAllowed(c.var.db, c.var.auth.tenantId, kind);
     if (kind === 'stripe' && !stripeCurrencies.includes(c.var.tenant.currency)) {
       throw new AppError(
         'VALIDATION_FAILED',
@@ -113,3 +115,26 @@ export const integrationRoutes = new Hono<AppEnv>()
       );
     return c.body(null, 204);
   });
+
+const featureByKind = {
+  whatsapp: 'whatsapp',
+  sms: 'sms',
+  stripe: 'onlinePayments',
+  payfast: 'onlinePayments',
+} as const;
+
+/** Connecting an account is a plan feature; disconnecting is always allowed. */
+const assertIntegrationAllowed = async (
+  db: AppEnv['Variables']['db'],
+  tenantId: string,
+  kind: keyof typeof featureByKind,
+) => {
+  const plan = await loadEntitlements(db, tenantId);
+  if (!plan.features[featureByKind[kind]]) {
+    throw new AppError(
+      'PLAN_LIMIT',
+      `Your ${plan.planName ?? 'current'} plan does not include this. Upgrade to connect it.`,
+      { feature: featureByKind[kind] },
+    );
+  }
+};

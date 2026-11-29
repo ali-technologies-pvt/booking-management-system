@@ -4,6 +4,7 @@ import {
   staffInputSchema,
   timeOffInputSchema,
 } from '@platform/contracts';
+import { assertCanAddStaff } from '../console/entitlements';
 import type { AppEnv } from '../../env';
 import { requireAuth, requirePermission } from '../../middleware/auth';
 import { resolvePublicTenant } from '../../middleware/tenant';
@@ -48,6 +49,7 @@ export const staffRoutes = new Hono<AppEnv>()
   })
   .post('/staff', requireAuth, requirePermission('manageStaff'), async (c) => {
     const input = parse(staffInputSchema, await readJson(c.req.raw));
+    await assertCanAddStaff(c.var.db, c.var.auth.tenantId);
     const branch = await findDefaultBranch(c.var.db, c.var.auth.tenantId);
     const id = await createStaff(c.var.db, c.var.auth.tenantId, branch.id, input);
     return c.json({ data: await findStaff(c.var.db, c.var.auth.tenantId, id) }, 201);
