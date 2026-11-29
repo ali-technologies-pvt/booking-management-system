@@ -3,6 +3,7 @@
  * Creates (or resets the password of) a Super Admin Portal account.
  *
  *   pnpm --filter @platform/api admin:create --email you@company.com --name "Your Name" [--remote]
+ *     [--config wrangler.production.jsonc]
  *
  * The password is asked for in the terminal, never passed on the command line, so it does
  * not end up in shell history. Uses the same PBKDF2 format as the API (src/lib/password.ts).
@@ -21,6 +22,8 @@ const { values } = parseArgs({
     email: { type: 'string' },
     name: { type: 'string' },
     remote: { type: 'boolean', default: false },
+    // e.g. wrangler.production.jsonc, written by scripts/deploy-cloudflare.mjs
+    config: { type: 'string' },
   },
 });
 
@@ -65,6 +68,7 @@ try {
       values.remote ? '--remote' : '--local',
       '--file',
       file,
+      ...(values.config ? ['--config', values.config] : []),
       '--yes',
     ],
     { stdio: ['ignore', 'ignore', 'inherit'] },

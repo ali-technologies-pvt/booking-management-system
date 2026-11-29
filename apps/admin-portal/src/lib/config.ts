@@ -1,3 +1,5 @@
+import { tenantInQuery } from '@platform/contracts';
+
 /** Build-time settings from .env files (see .env.example). */
 export const config = {
   apiUrl: import.meta.env.VITE_API_URL ?? 'http://localhost:8787',
@@ -7,7 +9,7 @@ export const config = {
 /** A business's Client Portal address, e.g. https://glow.example.com. */
 export const clientPortalLink = (slug: string): string => {
   const url = new URL(config.clientPortalUrl);
-  if (url.hostname === 'localhost') {
+  if (tenantInQuery(url.hostname)) {
     url.searchParams.set('tenant', slug);
     return url.toString();
   }

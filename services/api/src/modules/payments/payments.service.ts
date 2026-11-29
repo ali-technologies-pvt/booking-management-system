@@ -3,6 +3,7 @@ import {
   clientPortalUrl,
   PAYMENT_WINDOW_MINUTES,
   paymentProviderFor,
+  tenantInQuery,
   type Appointment,
   type Checkout,
 } from '@platform/contracts';
@@ -185,7 +186,7 @@ export const bookingReturnUrl = async (
 
 /** Local links already carry ?tenant=, so extra parameters join with & instead of ?. */
 const returnQuery = (env: Env, param: string) =>
-  new URL(env.CLIENT_PORTAL_URL).hostname === 'localhost' ? `&${param}` : `?${param}`;
+  tenantInQuery(new URL(env.CLIENT_PORTAL_URL).hostname) ? `&${param}` : `?${param}`;
 
 /** The slice of a Stripe event this platform reads. Everything else is ignored. */
 export interface StripeEvent {

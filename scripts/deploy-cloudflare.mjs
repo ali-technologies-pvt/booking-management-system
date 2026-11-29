@@ -1,0 +1,234 @@
+#!/usr/bin/env node
+/**
+ * Puts the whole platform live on the Cloudflare account wrangler is signed in to.
+ *
+ *   npx wrangler login        (once, opens the browser)
+ *   pnpm deploy:cloudflare
+ *
+ * Safe to run again: it reuses the database, queues and secrets it already made, applies new
+ * migrations and redeploys everything. Without a custom domain the portals live on the
+ * account's free workers.dev address, and each business's booking link is
+ * https://booking-client.<account>.workers.dev/?tenant=<link name>.
+ *
+ * Secrets are made here and stored straight in Cloudflare. A copy goes to
+ * .secrets/production.txt (never committed): keep it in a password manager. Losing
+ * ENCRYPTION_KEY means every business reconnects WhatsApp, SMS and payments.
+ */
+import { execFileSync } from 'node:child_process';
+import { randomBytes, webcrypto } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const apiDir = join(root, 'services', 'api');
+const notificationsDir = join(root, 'services', 'notifications');
+const wranglerBin = join(
+  dirname(createRequire(join(apiDir, 'package.json')).resolve('wrangler/package.json')),
+  'bin',
+  'wrangler.js',
+);
+const pnpmBin = process.env.npm_execpath; // pnpm's own script when started with `pnpm ...`
+
+const step = (text) => console.log(`\n=== ${text}`);
+const fail = (text) => {
+  console.error(`\n${text}`);
+  process.exit(1);
+};
+
+/** Runs wrangler with no shell in between (Windows shells split arguments). */
+const wrangler = (args, { cwd = apiDir, input, quiet = false, allowFail = false } = {}) => {
+  try {
+    return execFileSync(process.execPath, [wranglerBin, ...args], {
+      cwd,
+      input,
+      encoding: 'utf8',
+      stdio: [input === undefined ? 'inherit' : 'pipe', 'pipe', quiet ? 'pipe' : 'inherit'],
+      env: { ...process.env, FORCE_COLOR: '0' },
+    });
+  } catch (error) {
+    if (allowFail) return `${error.stdout ?? ''}${error.stderr ?? ''}`;
+    process.stdout.write(error.stdout ?? '');
+    fail(`wrangler ${args.slice(0, 3).join(' ')} failed. See the message above.`);
+  }
+};
+
+const pnpm = (args, env = {}) => {
+  const [cmd, pre] = pnpmBin ? [process.execPath, [pnpmBin]] : ['pnpm', []];
+  execFileSync(cmd, [...pre, ...args], {
+    cwd: root,
+    stdio: 'inherit',
+    env: { ...process.env, ...env },
+    shell: !pnpmBin && process.platform === 'win32',
+  });
+};
+
+// ---------------------------------------------------------------------------------------------
+
+step('Checking the Cloudflare sign-in');
+const who = wrangler(['whoami'], { quiet: true, allowFail: true });
+if (!/associated with the email|Account ID/i.test(who)) {
+  fail('Not signed in to Cloudflare. Run: npx wrangler login   then run this again.');
+}
+
+step('Database (D1)');
+const findDb = () => {
+  const list = JSON.parse(wrangler(['d1', 'list', '--json'], { quiet: true }) || '[]');
+  return list.find((db) => db.name === 'booking-db')?.uuid;
+};
+let databaseId = findDb();
+if (!databaseId) {
+  wrangler(['d1', 'create', 'booking-db'], { quiet: true });
+  databaseId = findDb();
+}
+if (!databaseId) fail('Could not create the booking-db database.');
+console.log(`booking-db: ${databaseId}`);
+
+step('Queues');
+for (const queue of ['booking-notifications', 'booking-notifications-dlq']) {
+  const out = wrangler(['queues', 'create', queue], { quiet: true, allowFail: true });
+  console.log(/already (exists|taken)/i.test(out) ? `${queue}: already there` : `${queue}: ready`);
+}
+
+// Production copies of the worker configs, next to the originals so their paths still work.
+const productionConfig = (dir, vars) => {
+  let text = readFileSync(join(dir, 'wrangler.jsonc'), 'utf8').replace(
+    /"database_id":\s*"[^"]*"/,
+    `"database_id": "${databaseId}"`,
+  );
+  for (const [key, value] of Object.entries(vars)) {
+    text = text.replace(new RegExp(`"${key}":\\s*"[^"]*"`), `"${key}": ${JSON.stringify(value)}`);
+  }
+  const file = join(dir, 'wrangler.production.jsonc');
+  writeFileSync(file, text);
+  return file;
+};
+
+// Secrets kept between runs, so running this again never replaces a key in use.
+const secretsFile = join(root, '.secrets', 'production.txt');
+const saved = existsSync(secretsFile)
+  ? Object.fromEntries(
+      readFileSync(secretsFile, 'utf8')
+        .split(/\r?\n/)
+        .filter((line) => /^[A-Z_]+=/.test(line))
+        .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
+    )
+  : {};
+const vapid = async () => {
+  const pair = await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+    'sign',
+  ]);
+  const jwk = await webcrypto.subtle.exportKey('jwk', pair.privateKey);
+  const bytes = (text) => Buffer.from(text, 'base64url');
+  return {
+    VAPID_PUBLIC_KEY: Buffer.concat([Buffer.from([4]), bytes(jwk.x), bytes(jwk.y)]).toString(
+      'base64url',
+    ),
+    VAPID_PRIVATE_KEY: jwk.d,
+  };
+};
+const secrets = {
+  JWT_SECRET: saved.JWT_SECRET ?? randomBytes(48).toString('base64'),
+  ENCRYPTION_KEY: saved.ENCRYPTION_KEY ?? randomBytes(32).toString('base64'),
+  ...(saved.VAPID_PRIVATE_KEY
+    ? { VAPID_PUBLIC_KEY: saved.VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY: saved.VAPID_PRIVATE_KEY }
+    : await vapid()),
+};
+mkdirSync(dirname(secretsFile), { recursive: true });
+writeFileSync(
+  secretsFile,
+  [
+    '# Production keys for the booking platform. Keep a copy in a password manager.',
+    '# Never commit or share this file.',
+    ...Object.entries(secrets).map(([k, v]) => `${k}=${v}`),
+    '',
+  ].join('\n'),
+);
+
+const workersUrl = (text) => /https:\/\/[a-z0-9-]+\.([a-z0-9-]+)\.workers\.dev/i.exec(text);
+
+step("API worker (first pass, to learn this account's workers.dev address)");
+const apiConfig = () =>
+  productionConfig(apiDir, {
+    APP_ENV: 'production',
+    VAPID_PUBLIC_KEY: secrets.VAPID_PUBLIC_KEY,
+    ...urls.apiVars,
+  });
+const urls = { apiVars: {} };
+let out = wrangler(['deploy', '--config', apiConfig()], { quiet: true });
+const match = workersUrl(out);
+if (!match) fail(`Could not find the workers.dev address in:\n${out}`);
+const sub = match[1];
+const at = (name) => `https://${name}.${sub}.workers.dev`;
+const api = at('booking-api');
+const clientPortal = at('booking-client');
+const businessPortal = at('booking-business');
+const adminPortal = at('booking-admin');
+
+step('Secrets');
+for (const name of ['JWT_SECRET', 'ENCRYPTION_KEY']) {
+  wrangler(['secret', 'put', name, '--config', join(apiDir, 'wrangler.production.jsonc')], {
+    input: secrets[name],
+    quiet: true,
+  });
+}
+
+step('Database tables (migrations)');
+wrangler([
+  'd1',
+  'migrations',
+  'apply',
+  'booking-db',
+  '--remote',
+  '--config',
+  join(apiDir, 'wrangler.production.jsonc'),
+]);
+
+step('API worker');
+urls.apiVars = {
+  ROOT_DOMAIN: new URL(clientPortal).hostname,
+  CLIENT_PORTAL_URL: clientPortal,
+  ALLOWED_ORIGINS: [clientPortal, businessPortal, adminPortal].join(','),
+};
+out = wrangler(['deploy', '--config', apiConfig()], { quiet: true });
+
+step('Notifications worker');
+const notificationsConfig = productionConfig(notificationsDir, {
+  CLIENT_PORTAL_URL: clientPortal,
+  VAPID_PUBLIC_KEY: secrets.VAPID_PUBLIC_KEY,
+});
+wrangler(['deploy', '--config', notificationsConfig], { cwd: notificationsDir, quiet: true });
+for (const name of ['ENCRYPTION_KEY', 'VAPID_PRIVATE_KEY']) {
+  wrangler(['secret', 'put', name, '--config', notificationsConfig], {
+    cwd: notificationsDir,
+    input: secrets[name],
+    quiet: true,
+  });
+}
+
+step('Building the three portals');
+pnpm(['--filter', './apps/*', 'build'], {
+  VITE_API_URL: api,
+  VITE_ROOT_DOMAIN: new URL(clientPortal).hostname,
+  VITE_BOOKING_URL: clientPortal,
+  VITE_CLIENT_PORTAL_URL: clientPortal,
+});
+
+step('Portals');
+for (const app of ['client-portal', 'business-portal', 'admin-portal']) {
+  wrangler(['deploy'], { cwd: join(root, 'apps', app), quiet: true });
+  console.log(`${app}: deployed`);
+}
+
+console.log(`
+Live:
+  Business Portal     ${businessPortal}/signup
+  Client Portal       ${clientPortal}/?tenant=<booking link name>
+  Super Admin Portal  ${adminPortal}
+  API                 ${api}/health
+
+Keys saved to .secrets/production.txt. Put a copy in your password manager.
+Make your super admin:
+  pnpm --filter @platform/api admin:create --email you@company.com --name "Your Name" --remote --config wrangler.production.jsonc
+`);
