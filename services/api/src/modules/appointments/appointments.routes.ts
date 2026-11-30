@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import {
+  can,
   createAppointmentInputSchema,
   listAppointmentsQuerySchema,
   updateAppointmentStatusInputSchema,
@@ -8,7 +9,8 @@ import type { AppEnv } from '../../env';
 import { requireAuth, requirePermission } from '../../middleware/auth';
 import { AppError } from '../../lib/errors';
 import { parse, readJson } from '../../lib/validate';
-import { listAppointments } from './appointments.repository';
+import { findAppointment, listAppointments } from './appointments.repository';
+import { linkedStaffId } from '../team/team.service';
 import { createAppointment, updateAppointmentStatus } from './appointments.service';
 
 const MAX_RANGE_DAYS = 62;
@@ -25,6 +27,12 @@ export const appointmentRoutes = new Hono<AppEnv>()
     }
     const range: { from: number; to: number; staffId?: string } = { from, to };
     if (query.staffId) range.staffId = query.staffId;
+    // Practitioners only ever see their own column, whatever they ask for.
+    if (!can(c.var.auth.role, 'manageBookings')) {
+      const own = await linkedStaffId(c.var.db, c.var.auth.tenantId, c.var.auth.userId);
+      if (!own) return c.json({ data: [] });
+      range.staffId = own;
+    }
     return c.json({ data: await listAppointments(c.var.db, c.var.auth.tenantId, range) });
   })
   .post('/', requirePermission('manageBookings'), async (c) => {
@@ -32,8 +40,19 @@ export const appointmentRoutes = new Hono<AppEnv>()
     const appointment = await createAppointment(c.var.db, c.env, c.var.tenant, c.var.auth, input);
     return c.json({ data: appointment }, 201);
   })
-  .patch('/:id/status', requirePermission('manageBookings'), async (c) => {
+  .patch('/:id/status', requirePermission('updateOwnBookings'), async (c) => {
     const { status } = parse(updateAppointmentStatusInputSchema, await readJson(c.req.raw));
+    if (!can(c.var.auth.role, 'manageBookings')) {
+      // Practitioners run their own day: check in, finish or mark a no-show, nothing else.
+      if (!['checked_in', 'completed', 'no_show'].includes(status)) {
+        throw new AppError('FORBIDDEN', 'Please ask reception to make this change');
+      }
+      const own = await linkedStaffId(c.var.db, c.var.auth.tenantId, c.var.auth.userId);
+      const visit = await findAppointment(c.var.db, c.var.auth.tenantId, c.req.param('id'));
+      if (!own || !visit || visit.staff.id !== own) {
+        throw new AppError('FORBIDDEN', 'You can only update your own visits');
+      }
+    }
     const appointment = await updateAppointmentStatus(
       c.var.db,
       c.env,

@@ -23,6 +23,7 @@ import { consoleRoutes } from './modules/console/console.routes';
 import { realtimeRoutes } from './modules/realtime/realtime.routes';
 import { staffRoutes } from './modules/staff/staff.routes';
 import { tenantRoutes } from './modules/tenants/tenants.routes';
+import { teamRoutes } from './modules/team/team.routes';
 
 /**
  * Builds the API. Every route lives under /v1 so a future /v2 can run side by side.
@@ -42,6 +43,7 @@ export const createApp = () => {
     .route('/', mediaRoutes)
     .route('/', customerRoutes)
     .route('/', staffRoutes)
+    .route('/', teamRoutes)
     .route('/', bookingRoutes)
     .route('/', clientBookingRoutes)
     .route('/', paymentWebhookRoutes)

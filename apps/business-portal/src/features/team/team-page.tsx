@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarOff, Clock, Pencil, Plus, Users } from 'lucide-react';
-import type { Staff } from '@platform/contracts';
+import { CalendarOff, Clock, KeyRound, Pencil, Plus, Users } from 'lucide-react';
+import { can, type Staff } from '@platform/contracts';
 import { minutesToClock } from '@platform/sdk';
 import {
   Avatar,
@@ -17,8 +17,10 @@ import { useSignedIn } from '../../app/session';
 import { HoursEditor } from './hours-editor';
 import { StaffForm } from './staff-form';
 import { TimeOffForm } from './time-off-form';
+import { AddLoginForm, TeamLogins } from './team-logins';
 
-type Panel = { kind: 'new' } | { kind: 'edit' | 'hours' | 'timeOff'; staff: Staff } | null;
+type Panel =
+  { kind: 'new' } | { kind: 'edit' | 'hours' | 'timeOff' | 'login'; staff: Staff } | null;
 
 const shortDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -81,10 +83,17 @@ const titles: Record<NonNullable<Panel>['kind'], string> = {
   edit: 'Edit team member',
   hours: 'Working hours',
   timeOff: 'Time off',
+  login: 'Give a login',
 };
 
 export const TeamPage = () => {
-  const { api } = useSignedIn();
+  const { api, session } = useSignedIn();
+  const managesLogins = can(session.user.role, 'manageLogins');
+  const logins = useQuery({
+    queryKey: ['team-logins'],
+    queryFn: api.teamLogins,
+    enabled: managesLogins,
+  });
   const [panel, setPanel] = useState<Panel>(null);
   const staff = useQuery({ queryKey: ['staff'], queryFn: () => api.staff() });
   const close = () => setPanel(null);
@@ -163,6 +172,26 @@ export const TeamPage = () => {
                   Edit
                 </Button>
               </div>
+              {managesLogins
+                ? (() => {
+                    const login = logins.data?.find((l) => l.staffId === member.id);
+                    return login ? (
+                      <p className="flex items-center gap-2 border-t border-line pt-3 text-xs text-ink-muted">
+                        <KeyRound className="size-3.5 text-brand" />
+                        Signs in as {login.email}
+                      </p>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setPanel({ kind: 'login', staff: member })}
+                        className="flex items-center gap-2 border-t border-line pt-3 text-left text-xs font-semibold text-brand-ink hover:underline"
+                      >
+                        <KeyRound className="size-3.5" />
+                        Give a login to see their own visits
+                      </button>
+                    );
+                  })()
+                : null}
             </Card>
           ))}
         </div>
@@ -176,10 +205,21 @@ export const TeamPage = () => {
         {panel?.kind === 'hours' ? (
           <HoursEditor key={panel.staff.id} staff={panel.staff} onDone={close} />
         ) : null}
+        {panel?.kind === 'login' ? (
+          <AddLoginForm
+            key={panel.staff.id}
+            staff={staff.data ?? []}
+            logins={logins.data ?? []}
+            forStaff={panel.staff}
+            onDone={close}
+          />
+        ) : null}
         {panel?.kind === 'timeOff' ? (
           <TimeOffForm key={panel.staff.id} staff={panel.staff} onDone={close} />
         ) : null}
       </Dialog>
+
+      {managesLogins && staff.data ? <TeamLogins staff={staff.data} /> : null}
     </>
   );
 };

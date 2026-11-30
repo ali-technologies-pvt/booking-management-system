@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, LogIn, UserX, X } from 'lucide-react';
 import {
   allowedStatusChanges,
+  can,
   type Appointment,
   type AppointmentStatus,
 } from '@platform/contracts';
@@ -44,13 +45,19 @@ export const AppointmentRow = ({
   highlight?: boolean;
 }) => {
   const business = useBusiness();
-  const { api } = useSignedIn();
+  const { api, session } = useSignedIn();
   const queryClient = useQueryClient();
+  // Practitioners run their own visits: check in, done, no-show. Reception does the rest.
+  const runsDesk = can(session.user.role, 'manageBookings');
   const change = useMutation({
     mutationFn: (status: AppointmentStatus) => api.setStatus(appointment.id, status),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['appointments'] }),
   });
-  const next = actions.filter((a) => allowedStatusChanges[appointment.status].includes(a.status));
+  const next = actions.filter(
+    (a) =>
+      allowedStatusChanges[appointment.status].includes(a.status) &&
+      (runsDesk || a.status === 'checked_in' || a.status === 'completed' || a.status === 'no_show'),
+  );
   const status = statusLabel[appointment.status];
   const faded = appointment.status === 'cancelled' || appointment.status === 'no_show';
 

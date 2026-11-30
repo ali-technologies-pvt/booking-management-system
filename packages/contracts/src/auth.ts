@@ -11,6 +11,10 @@ export const permissions = {
   manageStaff: ['owner', 'manager'],
   manageBookings: ['owner', 'manager', 'receptionist'],
   viewOwnBookings: ['owner', 'manager', 'receptionist', 'practitioner'],
+  /** Check in, complete or mark a no-show on visits; practitioners only on their own. */
+  updateOwnBookings: ['owner', 'manager', 'receptionist', 'practitioner'],
+  /** Give team members their own login and choose what they can see. */
+  manageLogins: ['owner', 'manager'],
   viewReports: ['owner', 'manager'],
 } as const satisfies Record<string, readonly Role[]>;
 export type Permission = keyof typeof permissions;
@@ -33,6 +37,8 @@ export const sessionSchema = z.object({
     name: z.string(),
     email: emailSchema,
     role: roleSchema,
+    /** The calendar column this person works in, if they see clients themselves. */
+    staffId: idSchema.nullable().default(null),
   }),
   tenant: z.object({
     id: idSchema,

@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import type { LoginInput, Session } from '@platform/contracts';
+import { linkedStaffId } from '../team/team.service';
 import { auditLogs, memberships, tenants, users, type Database } from '@platform/db';
 import type { AuthContext } from '../../env';
 import { AppError } from '../../lib/errors';
@@ -58,7 +59,13 @@ export const login = async (
   return {
     accessToken: token,
     expiresAt,
-    user: { id: row.userId, name: row.name, email: row.email, role: row.role },
+    user: {
+      id: row.userId,
+      name: row.name,
+      email: row.email,
+      role: row.role,
+      staffId: await linkedStaffId(db, row.tenantId, row.userId),
+    },
     tenant: { id: row.tenantId, slug: row.tenantSlug, name: row.tenantName },
   };
 };
@@ -70,5 +77,5 @@ export const currentUser = async (db: Database, auth: AuthContext) => {
     .where(eq(users.id, auth.userId))
     .get();
   if (!row) throw new AppError('UNAUTHENTICATED', 'Please sign in again');
-  return { ...row, role: auth.role };
+  return { ...row, role: auth.role, staffId: await linkedStaffId(db, auth.tenantId, auth.userId) };
 };

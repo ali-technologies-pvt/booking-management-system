@@ -14,3 +14,4 @@ export * from './promotions';
 export * from './push';
 export * from './reports';
 export * from './console';
+export * from './team';

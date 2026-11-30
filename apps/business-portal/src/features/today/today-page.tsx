@@ -101,7 +101,11 @@ export const TodayPage = () => {
 
   const now = useNow();
   const money = (minor: number) => wholeMoney(minor, business.currency);
-  const firstName = session.user.name.split(' ')[0];
+  // "Dr. Omar Riaz" is greeted as "Dr. Omar", everyone else by first name.
+  const nameParts = session.user.name.trim().split(/\s+/);
+  const firstName = /^(dr|prof|mr|mrs|ms|miss)\.?$/i.test(nameParts[0] ?? '')
+    ? nameParts.slice(0, 2).join(' ')
+    : nameParts[0];
   const list = appointments.data ?? [];
   const active = list.filter((a) => a.status !== 'cancelled' && a.status !== 'no_show');
   const upcoming = active.filter((a) => Date.parse(a.endsAt) > now && a.status !== 'completed');
@@ -142,12 +146,18 @@ export const TodayPage = () => {
               </h1>
               <p className="mt-2 text-[15px] text-white/75">{summary}</p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <CopyButton slug={business.slug} />
+            {can(session.user.role, 'manageBookings') ? (
+              <div className="flex flex-wrap gap-2">
+                <CopyButton slug={business.slug} />
+                <Link to="/calendar">
+                  <Button icon={<CalendarPlus className="size-4" />}>New booking</Button>
+                </Link>
+              </div>
+            ) : (
               <Link to="/calendar">
-                <Button icon={<CalendarPlus className="size-4" />}>New booking</Button>
+                <Button variant="secondary">My calendar</Button>
               </Link>
-            </div>
+            )}
           </div>
 
           <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 sm:gap-0">

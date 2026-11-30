@@ -17,6 +17,8 @@ import type {
   LoginInput,
   PublicTenant,
   Role,
+  TeamLogin,
+  TeamLoginCreated,
   Service,
   ServiceInput,
   Session,
@@ -128,6 +130,16 @@ export const createBusinessApi = (options: ClientOptions) => {
     setStatus: (id: string, status: AppointmentStatus) =>
       http.patch<Appointment>(`/v1/appointments/${id}/status`, { status }),
 
+    teamLogins: () => http.get<TeamLogin[]>('/v1/team'),
+    addTeamLogin: (input: { name: string; email: string; role: Role; staffId: string | null }) =>
+      http.post<TeamLoginCreated>('/v1/team', input),
+    updateTeamLogin: (userId: string, input: { role?: Role; staffId?: string | null }) =>
+      http.patch<TeamLogin>(`/v1/team/${userId}`, input),
+    removeTeamLogin: (userId: string) => http.delete<undefined>(`/v1/team/${userId}`),
+    resetTeamPassword: (userId: string) =>
+      http.post<{ temporaryPassword: string }>(`/v1/team/${userId}/reset-password`, {}),
+    changePassword: (currentPassword: string, newPassword: string) =>
+      http.put<undefined>('/v1/me/password', { currentPassword, newPassword }),
     customerAccounts: () => http.get<CustomerAccountsOverview>('/v1/customer-accounts'),
     clients: (search?: string) => http.get<ClientListItem[]>('/v1/clients', { search }),
     client: (id: string) => http.get<Client & { appointments: Appointment[] }>(`/v1/clients/${id}`),

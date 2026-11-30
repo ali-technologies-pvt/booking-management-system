@@ -23,6 +23,8 @@ import { bookingLink } from '../lib/config';
 import { NotificationsToggle } from '../features/notifications/notifications-toggle';
 import { AccountBanners } from '../features/account/account-banners';
 import { useBusiness } from './business';
+import { ChangePasswordButton } from '../features/account/change-password';
+import { roleInfo } from '../features/team/team-logins';
 import { useSignedIn } from './session';
 
 const navigation = [
@@ -171,15 +173,16 @@ export const Shell = () => {
           label="Install the app on this device"
           className="mb-4 flex items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium text-white/75 transition hover:bg-white/10 hover:text-white"
         />
-        <div className="flex items-center gap-3 border-t border-white/10 px-1 pt-4">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-white/10 px-1 pt-4">
           <Avatar name={session.user.name} size="sm" className="ring-2 ring-white/20" />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[8rem] flex-1">
             <p className="truncate text-sm font-semibold">{session.user.name}</p>
-            <p className="text-xs capitalize text-sky/80">{session.user.role}</p>
+            <p className="text-xs text-sky/80">{roleInfo[session.user.role].label}</p>
           </div>
-          <div className="flex items-center [&_button]:text-white/70 [&_button:hover]:bg-white/10 [&_button:hover]:text-white">
+          <div className="-ml-1 flex w-full items-center justify-between [&_button]:text-white/70 [&_button:hover]:bg-white/10 [&_button:hover]:text-white">
             <NotificationsToggle />
             <ThemeToggle />
+            <ChangePasswordButton />
             <button
               onClick={signOut}
               className="grid size-9 place-items-center rounded-xl"
@@ -216,6 +219,7 @@ export const Shell = () => {
           />
           <NotificationsToggle />
           <ThemeToggle />
+          <ChangePasswordButton />
           <button
             onClick={signOut}
             className="grid size-9 place-items-center rounded-xl"

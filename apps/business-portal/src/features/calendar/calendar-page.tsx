@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import type { Appointment, Staff } from '@platform/contracts';
+import { can, type Appointment, type Staff } from '@platform/contracts';
 import { localPartsAt, weekdayOf } from '@platform/scheduling';
 import { addDaysTo, formatDay, formatTime, minutesToClock, todayIn } from '@platform/sdk';
 import { Avatar, Button, Card, Dialog, EmptyState, PageHeader, Skeleton } from '@platform/ui';
@@ -61,7 +61,10 @@ const weekdayShort = (date: string, country: 'US' | 'GB' | 'PK') =>
 
 /** One column per team member, so reception sees the whole day at a glance. */
 export const CalendarPage = () => {
-  const { api } = useSignedIn();
+  const { api, session } = useSignedIn();
+  // Practitioners see only their own column and cannot add bookings; reception sees everyone.
+  const runsDesk = can(session.user.role, 'manageBookings');
+  const ownStaffId = session.user.staffId ?? null;
   const business = useBusiness();
   const now = useNow();
   const today = todayIn(business.timezone, new Date(now));
@@ -76,8 +79,12 @@ export const CalendarPage = () => {
     queryFn: () => api.appointments(range.from, range.to),
   });
 
-  const columns = (staff.data ?? []).filter(
-    (s) => s.active || (appointments.data ?? []).some((a) => a.staff.id === s.id),
+  const columns = (staff.data ?? []).filter((s) =>
+    runsDesk
+      ? s.active || (appointments.data ?? []).some((a) => a.staff.id === s.id)
+      : ownStaffId
+        ? s.id === ownStaffId
+        : (appointments.data ?? []).some((a) => a.staff.id === s.id),
   );
   const list = appointments.data ?? [];
   const view = visibleWindow(columns, weekdayOf(date), list, business.timezone);
@@ -109,15 +116,17 @@ export const CalendarPage = () => {
   return (
     <>
       <PageHeader
-        title="Calendar"
+        title={runsDesk ? 'Calendar' : 'My calendar'}
         subtitle={date === today ? `Today, ${dayLabel}` : dayLabel}
         actions={
-          <Button
-            icon={<Plus className="size-4" />}
-            onClick={() => setNewBooking({ date, time: '10:00' })}
-          >
-            New booking
-          </Button>
+          !runsDesk ? null : (
+            <Button
+              icon={<Plus className="size-4" />}
+              onClick={() => setNewBooking({ date, time: '10:00' })}
+            >
+              New booking
+            </Button>
+          )
         }
       />
 
@@ -244,9 +253,11 @@ export const CalendarPage = () => {
                 return (
                   <div
                     key={member.id}
-                    className="relative cursor-copy border-l border-line bg-surface-muted/70"
+                    data-desk={runsDesk}
+                    className="relative border-l data-[desk=true]:cursor-copy border-line bg-surface-muted/70"
                     style={{ height }}
                     onClick={(event) => {
+                      if (!runsDesk) return;
                       const offset =
                         event.clientY - event.currentTarget.getBoundingClientRect().top;
                       const minute =

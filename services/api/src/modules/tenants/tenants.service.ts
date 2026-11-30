@@ -105,7 +105,7 @@ export const signUpBusiness = async (
   return {
     accessToken: token,
     expiresAt,
-    user: { id: userId, name: input.ownerName, email: input.email, role: 'owner' },
+    user: { id: userId, name: input.ownerName, email: input.email, role: 'owner', staffId: null },
     tenant: { id: tenantId, slug: input.slug, name: input.businessName },
   };
 };
