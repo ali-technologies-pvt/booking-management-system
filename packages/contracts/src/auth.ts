@@ -16,6 +16,10 @@ export const permissions = {
   /** Give team members their own login and choose what they can see. */
   manageLogins: ['owner', 'manager'],
   viewReports: ['owner', 'manager'],
+  /** Patient records: notes, photos and prescriptions. Reception books visits but cannot read them. */
+  viewRecords: ['owner', 'manager', 'practitioner'],
+  /** Choose the prescription letterhead and layout. */
+  manageRecordDesign: ['owner', 'manager'],
 } as const satisfies Record<string, readonly Role[]>;
 export type Permission = keyof typeof permissions;
 

@@ -18,3 +18,4 @@ export * from './reports';
 export * from './console';
 export * from './team';
 export * from './notification-setup';
+export * from './records';

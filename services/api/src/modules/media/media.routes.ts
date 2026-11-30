@@ -47,6 +47,8 @@ const altInputSchema = z.object({ alt: z.string().trim().max(140).nullable() });
 export const mediaRoutes = new Hono<AppEnv>()
   /** Public and cached for a year: a key never points at different bytes. */
   .get('/media/:key{.+}', async (c) => {
+    // Patient photos and letterheads are private and only served through /v1/records.
+    if (c.req.param('key').startsWith('private/')) throw notFound('Photo');
     const { value, metadata } = await c.env.MEDIA.getWithMetadata<{ contentType: string }>(
       c.req.param('key'),
       'arrayBuffer',

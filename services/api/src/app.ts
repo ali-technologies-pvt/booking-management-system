@@ -27,6 +27,7 @@ import { staffRoutes } from './modules/staff/staff.routes';
 import { tenantRoutes } from './modules/tenants/tenants.routes';
 import { teamRoutes } from './modules/team/team.routes';
 import { profileRoutes } from './modules/profiles/profiles.routes';
+import { recordRoutes } from './modules/records/records.routes';
 
 /**
  * Builds the API. Every route lives under /v1 so a future /v2 can run side by side.
@@ -48,6 +49,7 @@ export const createApp = () => {
     .route('/', staffRoutes)
     .route('/', teamRoutes)
     .route('/', profileRoutes)
+    .route('/', recordRoutes)
     .route('/', bookingRoutes)
     .route('/', clientBookingRoutes)
     .route('/', paymentWebhookRoutes)

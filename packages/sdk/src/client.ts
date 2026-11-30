@@ -54,6 +54,25 @@ export class HttpClient {
     return this.request<T>('DELETE', path, undefined, query);
   }
 
+  /** Downloads a private file (a patient photo, a letterhead) with the signed-in token. */
+  async blob(path: string): Promise<Blob> {
+    const headers: Record<string, string> = {};
+    if (this.options.tenant) headers['X-Tenant'] = this.options.tenant;
+    const token = this.options.getToken?.();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const response = await (this.options.fetcher ?? fetch)(this.url(path), { headers }).catch(
+      () => null,
+    );
+    if (!response?.ok) {
+      throw new ApiRequestError(
+        response?.status ?? 0,
+        'NOT_FOUND',
+        'This file could not be loaded.',
+      );
+    }
+    return response.blob();
+  }
+
   /** A full API address, for links the browser opens itself (downloads, calendar files). */
   href(path: string, query?: Query): string {
     return this.url(path, query);

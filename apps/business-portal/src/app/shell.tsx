@@ -12,6 +12,7 @@ import {
   Menu,
   X,
   Scissors,
+  Stethoscope,
   Settings,
   Store,
   LayoutDashboard,
@@ -39,6 +40,13 @@ const navigation = [
     icon: UserRound,
     end: false,
     show: (role: Parameters<typeof can>[0]) => can(role, 'manageBookings'),
+  },
+  {
+    to: '/patients',
+    label: 'Patients',
+    icon: Stethoscope,
+    end: false,
+    show: (role: Parameters<typeof can>[0]) => can(role, 'viewRecords'),
   },
   {
     to: '/services',

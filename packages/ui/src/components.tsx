@@ -160,7 +160,9 @@ export const EmptyState = ({
     {art ? (
       <div className="mb-2">{art}</div>
     ) : icon ? (
-      <div className="grid size-12 place-items-center rounded-2xl bg-navy text-sky">{icon}</div>
+      <div className="grid size-12 place-items-center rounded-2xl bg-brand-soft text-brand-ink">
+        {icon}
+      </div>
     ) : null}
     <h3 className="text-xl font-semibold text-ink">{title}</h3>
     <p className="max-w-sm text-ink-muted">{body}</p>

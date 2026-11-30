@@ -18,6 +18,12 @@ const CalendarPage = lazy(() =>
 const ClientsPage = lazy(() =>
   import('./features/clients/clients-page').then((m) => ({ default: m.ClientsPage })),
 );
+const PatientsPage = lazy(() =>
+  import('./features/patients/patients-page').then((m) => ({ default: m.PatientsPage })),
+);
+const PatientRecordPage = lazy(() =>
+  import('./features/patients/patients-page').then((m) => ({ default: m.PatientRecordPage })),
+);
 const ServicesPage = lazy(() =>
   import('./features/services/services-page').then((m) => ({ default: m.ServicesPage })),
 );
@@ -92,6 +98,22 @@ const router = createBrowserRouter(
                   element: (
                     <RequirePermission permission="manageBookings">
                       <ClientsPage />
+                    </RequirePermission>
+                  ),
+                },
+                {
+                  path: 'patients',
+                  element: (
+                    <RequirePermission permission="viewRecords">
+                      <PatientsPage />
+                    </RequirePermission>
+                  ),
+                },
+                {
+                  path: 'patients/:id',
+                  element: (
+                    <RequirePermission permission="viewRecords">
+                      <PatientRecordPage />
                     </RequirePermission>
                   ),
                 },

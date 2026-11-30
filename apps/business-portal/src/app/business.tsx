@@ -41,7 +41,7 @@ export const BusinessProvider = ({ children }: { children: ReactNode }) => {
   // Live updates: a booking made, moved or cancelled anywhere shows here within a second.
   const liveUrl = useMemo(() => api.liveUrl(session.accessToken), [api, session.accessToken]);
   useLiveChannel(liveUrl, (signal) => {
-    for (const key of ['appointments', 'report', 'clients', 'client', 'availability']) {
+    for (const key of ['appointments', 'report', 'clients', 'client', 'availability', 'patient']) {
       void queryClient.invalidateQueries({ queryKey: [key] });
     }
     if (signal.type === 'schedule.changed' || signal.type === 'resync') {

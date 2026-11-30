@@ -638,3 +638,90 @@ export const customerTokens = sqliteTable(
   },
   (t) => [index('customer_tokens_account_idx').on(t.accountId, t.purpose)],
 );
+
+/*
+ * Patient records. Note bodies and prescriptions are encrypted before saving; photos live in
+ * private storage and are only served to signed-in staff who may read records.
+ */
+export const clinicalNotes = sqliteTable(
+  'clinical_notes',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    clientId: text('client_id')
+      .notNull()
+      .references(() => clients.id, { onDelete: 'cascade' }),
+    appointmentId: text('appointment_id').references(() => appointments.id, {
+      onDelete: 'set null',
+    }),
+    authorUserId: text('author_user_id').references(() => users.id, { onDelete: 'set null' }),
+    authorName: text('author_name').notNull(),
+    bodyEncrypted: text('body_encrypted').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('clinical_notes_client_idx').on(t.tenantId, t.clientId, t.createdAt)],
+);
+
+export const recordPhotos = sqliteTable(
+  'record_photos',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    clientId: text('client_id')
+      .notNull()
+      .references(() => clients.id, { onDelete: 'cascade' }),
+    appointmentId: text('appointment_id').references(() => appointments.id, {
+      onDelete: 'set null',
+    }),
+    /** Key in private storage; never under the public media prefix. */
+    storageKey: text('storage_key').notNull(),
+    caption: text('caption'),
+    authorUserId: text('author_user_id').references(() => users.id, { onDelete: 'set null' }),
+    authorName: text('author_name').notNull(),
+    /** The patient agreed to the photo being taken and kept. */
+    consentAt: integer('consent_at').notNull(),
+    takenAt: createdAt(),
+  },
+  (t) => [index('record_photos_client_idx').on(t.tenantId, t.clientId, t.takenAt)],
+);
+
+export const prescriptions = sqliteTable(
+  'prescriptions',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    clientId: text('client_id')
+      .notNull()
+      .references(() => clients.id, { onDelete: 'cascade' }),
+    appointmentId: text('appointment_id').references(() => appointments.id, {
+      onDelete: 'set null',
+    }),
+    prescriberUserId: text('prescriber_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    prescriberName: text('prescriber_name').notNull(),
+    prescriberTitle: text('prescriber_title'),
+    /** Medicines, advice and follow-up date as encrypted JSON. */
+    dataEncrypted: text('data_encrypted').notNull(),
+    followUpOn: text('follow_up_on'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('prescriptions_client_idx').on(t.tenantId, t.clientId, t.createdAt)],
+);
+
+/** One per business: the letterhead and spacing used when printing prescriptions. */
+export const prescriptionDesigns = sqliteTable('prescription_designs', {
+  tenantId: text('tenant_id')
+    .primaryKey()
+    .references(() => tenants.id, { onDelete: 'cascade' }),
+  letterheadKey: text('letterhead_key'),
+  letterheadType: text('letterhead_type'),
+  letterheadName: text('letterhead_name'),
+  letterheadAt: integer('letterhead_at'),
+  marginTopMm: integer('margin_top_mm').notNull().default(45),
+  marginBottomMm: integer('margin_bottom_mm').notNull().default(25),
+  marginSideMm: integer('margin_side_mm').notNull().default(18),
+  doctorLine: text('doctor_line'),
+  footer: text('footer'),
+  updatedAt: updatedAt(),
+});

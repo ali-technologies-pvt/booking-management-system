@@ -1,4 +1,12 @@
 import type {
+  AddClinicalNoteInput,
+  AddPrescriptionInput,
+  ClinicalNote,
+  PatientRecord,
+  Prescription,
+  PrescriptionDesign,
+  RecordPhoto,
+  UpdatePrescriptionDesignInput,
   Campaign,
   CampaignAudienceCounts,
   CampaignInput,
@@ -89,6 +97,40 @@ export const createBusinessApi = (options: ClientOptions) => {
     },
     removeStaffPhoto: (staffId: string) =>
       http.delete<{ photo: null }>(`/v1/staff/${staffId}/photo`),
+
+    // Patient records
+    searchPatients: (search: string) =>
+      http.get<ClientListItem[]>('/v1/records/patients', { search }),
+    patientRecord: (clientId: string) =>
+      http.get<PatientRecord>(`/v1/records/patients/${clientId}`),
+    addClinicalNote: (clientId: string, input: AddClinicalNoteInput) =>
+      http.post<ClinicalNote>(`/v1/records/patients/${clientId}/notes`, input),
+    addPrescription: (clientId: string, input: AddPrescriptionInput) =>
+      http.post<Prescription>(`/v1/records/patients/${clientId}/prescriptions`, input),
+    uploadRecordPhoto: (
+      clientId: string,
+      file: Blob,
+      details: { caption: string | null; appointmentId: string | null },
+    ) => {
+      const form = new FormData();
+      form.append('file', file, 'photo.jpg');
+      form.append('consent', 'yes');
+      if (details.caption) form.append('caption', details.caption);
+      if (details.appointmentId) form.append('appointmentId', details.appointmentId);
+      return http.upload<RecordPhoto>(`/v1/records/patients/${clientId}/photos`, form);
+    },
+    recordPhoto: (photoId: string) => http.blob(`/v1/records/photos/${photoId}`),
+    removeRecordPhoto: (photoId: string) => http.delete<null>(`/v1/records/photos/${photoId}`),
+    prescriptionDesign: () => http.get<PrescriptionDesign>('/v1/records/design'),
+    savePrescriptionDesign: (input: UpdatePrescriptionDesignInput) =>
+      http.put<PrescriptionDesign>('/v1/records/design', input),
+    uploadLetterhead: (file: File) => {
+      const form = new FormData();
+      form.append('file', file);
+      return http.upload<PrescriptionDesign>('/v1/records/design/letterhead', form);
+    },
+    removeLetterhead: () => http.delete<PrescriptionDesign>('/v1/records/design/letterhead'),
+    letterhead: () => http.blob('/v1/records/design/letterhead'),
 
     settings: () =>
       http.get<{
