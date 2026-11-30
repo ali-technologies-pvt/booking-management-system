@@ -7,3 +7,13 @@
     transform: translateX(-50%);
   }
 }
+
+/* Height of the phone tab bar (zero on wide screens), so fixed bars can sit above it. */
+:root {
+  --nav-h: calc(4.25rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 64rem) {
+  :root {
+    --nav-h: 0px;
+  }
+}

@@ -60,12 +60,12 @@
   --shadow-pop: 0 24px 60px -20px rgb(17 16 20 / 0.45);
 
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
-  --animate-rise: rise 520ms var(--ease-out-quint) both;
+  --animate-rise: rise 520ms var(--ease-out-quint) backwards;
   --animate-fade: fade 360ms ease-out both;
   --animate-grow-y: grow-y 820ms var(--ease-out-quint) both;
   --animate-grow-x: grow-x 820ms var(--ease-out-quint) both;
   --animate-reveal: reveal 1300ms var(--ease-out-quint) both;
-  --animate-pop: pop 420ms var(--ease-out-quint) both;
+  --animate-pop: pop 420ms var(--ease-out-quint) backwards;
 }
 
 /* Light is the default. Dark only when the person turns it on (see theme.ts). */
@@ -162,9 +162,10 @@
     opacity: 0;
     transform: translateY(14px);
   }
+  /* 'none' rather than translateY(0): a leftover transform would trap fixed bars inside the page. */
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 @keyframes fade {

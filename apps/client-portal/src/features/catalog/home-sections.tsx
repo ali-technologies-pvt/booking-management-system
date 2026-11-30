@@ -349,8 +349,9 @@ export const InstallCard = () => {
 };
 
 /**
- * Appears once the hero's Book button scrolls away: a bar at the bottom of phones and a floating
- * pill on wide screens, with WhatsApp next to it when the business has it.
+ * Appears once the hero's Book button scrolls away and hides again near the end of the page,
+ * so it never sits on top of the map or install card. Wide screens get a compact pill in the
+ * corner; phones already have Book in the tab bar, so they only get a round WhatsApp button.
  */
 export const StickyBookBar = ({
   show,
@@ -363,25 +364,39 @@ export const StickyBookBar = ({
 }) => {
   const { tenant } = useTenant();
   const whatsapp = data?.profile.whatsapp;
+  const chat = whatsapp
+    ? whatsappLink(whatsapp, `Hi ${tenant.name}, I would like to ask about a booking.`)
+    : null;
+  const motion = `transition-all duration-500 ease-[var(--ease-out-quint)] ${
+    show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-6 opacity-0'
+  }`;
   return (
-    <div
-      aria-hidden={!show}
-      className={`fixed inset-x-0 bottom-0 z-20 transition-transform duration-500 ease-[var(--ease-out-quint)] sm:inset-x-auto sm:bottom-5 sm:left-1/2 sm:-translate-x-1/2 ${
-        show ? 'translate-y-0' : 'pointer-events-none translate-y-[140%]'
-      }`}
-    >
-      <div className="flex items-center gap-2 border-t border-line bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:rounded-2xl sm:border-0 sm:bg-navy sm:p-2 sm:pl-5 sm:shadow-[var(--shadow-pop)]">
-        <span className="hidden max-w-56 truncate font-display font-semibold text-white sm:block">
-          {tenant.name}
-        </span>
-        {whatsapp ? (
+    <>
+      {chat ? (
+        <a
+          href={chat}
+          target="_blank"
+          rel="noreferrer"
+          aria-hidden={!show}
+          tabIndex={show ? 0 : -1}
+          aria-label="Chat on WhatsApp"
+          className={`fixed right-4 bottom-[calc(var(--nav-h)+1rem)] z-20 grid size-14 place-items-center rounded-full bg-brand-accent text-on-accent shadow-[var(--shadow-pop)] lg:hidden ${motion}`}
+        >
+          <WhatsAppGlyph className="size-6" />
+        </a>
+      ) : null}
+      <div
+        aria-hidden={!show}
+        className={`fixed right-6 bottom-6 z-20 hidden items-center gap-2 rounded-2xl bg-navy p-2 shadow-[var(--shadow-pop)] lg:flex ${motion}`}
+      >
+        {chat ? (
           <a
-            href={whatsappLink(whatsapp, `Hi ${tenant.name}, I would like to ask about a booking.`)}
+            href={chat}
             target="_blank"
             rel="noreferrer"
             tabIndex={show ? 0 : -1}
             aria-label="Chat on WhatsApp"
-            className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-accent text-on-accent transition hover:bg-white"
+            className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-accent text-on-accent transition hover:opacity-90"
           >
             <WhatsAppGlyph className="size-5" />
           </a>
@@ -390,12 +405,12 @@ export const StickyBookBar = ({
           type="button"
           onClick={onBook}
           tabIndex={show ? 0 : -1}
-          className="group flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-6 font-semibold text-on-brand transition hover:bg-brand-strong sm:flex-none"
+          className="group flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 font-semibold text-on-brand transition hover:bg-brand-strong"
         >
           Book now
           <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
         </button>
       </div>
-    </div>
+    </>
   );
 };

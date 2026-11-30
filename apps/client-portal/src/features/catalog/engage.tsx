@@ -80,3 +80,19 @@ export const useScrolledPast = <T extends Element>() => {
   }, []);
   return { ref, past };
 };
+
+/** Whether the element has come up into the screen (or is already above it). */
+export const useReached = <T extends Element>() => {
+  const ref = useRef<T | null>(null);
+  const [reached, setReached] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry) setReached(entry.isIntersecting || entry.boundingClientRect.top < 0);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, reached };
+};

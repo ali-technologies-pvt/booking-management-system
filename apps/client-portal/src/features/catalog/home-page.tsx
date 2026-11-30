@@ -8,7 +8,7 @@ import { CalendarArt, EmptyState, Skeleton } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
 import { mediaUrl } from '../../lib/config';
 import { nextFreeLabel } from '../booking/slot-picker';
-import { Reveal, useInView, useNextFree, useScrolledPast } from './engage';
+import { Reveal, useInView, useNextFree, useReached, useScrolledPast } from './engage';
 import { durationRange } from './format';
 import { Hero } from './home-hero';
 import {
@@ -30,6 +30,7 @@ export const HomePage = () => {
   const services = useQuery({ queryKey: ['services'], queryFn: api.services });
   const profile = useQuery({ queryKey: ['profile'], queryFn: api.profile, staleTime: 60_000 });
   const { ref: heroEnd, past } = useScrolledPast<HTMLDivElement>();
+  const { ref: pageEnd, reached: nearEnd } = useReached<HTMLDivElement>();
 
   const goToTreatments = () =>
     document.getElementById('treatments')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -44,7 +45,7 @@ export const HomePage = () => {
 
       <div id="treatments" className="flex scroll-mt-20 flex-col gap-6">
         {services.isPending ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
             {[0, 1, 2].map((i) => (
               <Skeleton key={i} className="h-80" />
             ))}
@@ -68,11 +69,12 @@ export const HomePage = () => {
         <TeamSection team={profile.data.team} services={services.data} />
       ) : null}
 
+      <div ref={pageEnd} aria-hidden className="-mb-12 sm:-mb-16" />
       {profile.data ? <HoursAndVisit data={profile.data} /> : null}
 
       <InstallCard />
 
-      <StickyBookBar show={past} data={profile.data} onBook={goToTreatments} />
+      <StickyBookBar show={past && !nearEnd} data={profile.data} onBook={goToTreatments} />
     </div>
   );
 };
@@ -166,7 +168,7 @@ const Treatments = ({ services }: { services: Service[] }) => {
       </div>
 
       {shown.length ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">
           {shown.map((service, i) => (
             <ServiceCard key={service.id} service={service} index={i} />
           ))}
@@ -191,6 +193,10 @@ const Treatments = ({ services }: { services: Service[] }) => {
   );
 };
 
+/**
+ * One treatment. On phones it is a compact tile (square photo, name, time, price, small Book)
+ * so two fit side by side; from tablet up it grows into the full card with packages and text.
+ */
 const ServiceCard = ({ service, index }: { service: Service; index: number }) => {
   const { tenant } = useTenant();
   const { ref, inView } = useInView<HTMLAnchorElement>('200px 0px');
@@ -198,17 +204,20 @@ const ServiceCard = ({ service, index }: { service: Service; index: number }) =>
   const image = service.images[0];
   const packages = service.packages.filter((p) => p.active);
   const label = next.data
-    ? nextFreeLabel(next.data.startsAt, tenant.timezone, tenant.country)
+    ? nextFreeLabel(next.data.startsAt, tenant.timezone, tenant.country).replace(
+        /^(Today|Tomorrow)/,
+        (m) => m.toLowerCase(),
+      )
     : null;
 
   return (
     <Link
       ref={ref}
       to={`/services/${service.id}`}
-      style={inView ? { animationDelay: `${(index % 3) * 80}ms` } : { opacity: 0 }}
-      className={`group flex flex-col overflow-hidden rounded-[var(--radius-panel)] bg-surface ring-1 ring-line transition-[box-shadow,transform] hover:-translate-y-1 hover:shadow-[var(--shadow-lift)] hover:ring-brand ${inView ? 'animate-rise' : ''}`}
+      style={inView ? { animationDelay: `${(index % 4) * 70}ms` } : { opacity: 0 }}
+      className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl bg-surface ring-1 ring-line transition-[box-shadow,transform] hover:-translate-y-1 hover:shadow-[var(--shadow-lift)] hover:ring-brand active:scale-[0.98] sm:rounded-[var(--radius-panel)] ${inView ? 'animate-rise' : ''}`}
     >
-      <div className="relative aspect-[16/10] overflow-hidden bg-navy">
+      <div className="relative aspect-square overflow-hidden bg-navy sm:aspect-[16/10]">
         {image ? (
           <img
             src={mediaUrl(image.path)}
@@ -217,78 +226,91 @@ const ServiceCard = ({ service, index }: { service: Service; index: number }) =>
             className="size-full object-cover transition duration-700 group-hover:scale-[1.06]"
           />
         ) : (
-          <div className="flex size-full items-end p-5">
+          <div className="flex size-full items-end p-3 sm:p-5">
             <span
               aria-hidden
-              className="absolute -right-4 -top-10 font-display text-[10rem] leading-none font-bold text-white/10"
+              className="absolute -top-4 -right-2 font-display text-[6rem] leading-none font-bold text-white/10 sm:-top-10 sm:-right-4 sm:text-[10rem]"
             >
               {service.name.charAt(0)}
             </span>
-            <p className="relative font-display text-2xl leading-tight font-semibold text-white">
+            <span className="relative hidden font-display text-2xl leading-tight font-semibold text-white sm:block">
               {service.name}
-            </p>
+            </span>
           </div>
         )}
-        <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-ink shadow-[var(--shadow-card)]">
-          <Clock className="size-3.5 text-brand" /> {durationRange(service)}
+        <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink shadow-[var(--shadow-card)] sm:top-3 sm:left-3 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-xs">
+          <Clock className="size-3 text-brand sm:size-3.5" /> {durationRange(service)}
         </span>
         {service.images.length > 1 ? (
-          <span className="num absolute right-3 top-3 rounded-full bg-navy px-2.5 py-1 text-xs font-semibold text-white">
+          <span className="num absolute top-3 right-3 hidden rounded-full bg-navy px-2.5 py-1 text-xs font-semibold text-white sm:block">
             {service.images.length} photos
           </span>
         ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
-        <h3 className="font-display text-xl font-semibold text-ink">{service.name}</h3>
+      <div className="flex flex-1 flex-col p-3 sm:p-5">
+        <h3 className="line-clamp-2 font-display text-[15px] leading-snug font-semibold text-ink sm:text-xl">
+          {service.name}
+        </h3>
         {service.description ? (
-          <p className="mt-1.5 line-clamp-2 text-sm text-ink-muted">{service.description}</p>
+          <p className="mt-1.5 hidden text-sm text-ink-muted sm:line-clamp-2">
+            {service.description}
+          </p>
         ) : null}
 
         {packages.length > 1 ? (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {packages.slice(0, 3).map((p) => (
-              <span
-                key={p.id}
-                className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-ink"
-              >
-                {p.name}
-              </span>
-            ))}
-            {packages.length > 3 ? (
-              <span className="rounded-full px-1.5 py-1 text-xs font-semibold text-ink-faint">
-                +{packages.length - 3}
-              </span>
-            ) : null}
-          </div>
+          <>
+            <p className="mt-1 text-xs font-medium text-brand-ink sm:hidden">
+              {packages.length} options
+            </p>
+            <div className="mt-3 hidden flex-wrap gap-1.5 sm:flex">
+              {packages.slice(0, 3).map((p) => (
+                <span
+                  key={p.id}
+                  className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-ink"
+                >
+                  {p.name}
+                </span>
+              ))}
+              {packages.length > 3 ? (
+                <span className="rounded-full px-1.5 py-1 text-xs font-semibold text-ink-faint">
+                  +{packages.length - 3}
+                </span>
+              ) : null}
+            </div>
+          </>
         ) : null}
 
-        <div className="mt-auto pt-4">
+        <div className="mt-auto pt-2 sm:pt-4">
           <p
-            className={`flex h-8 items-center gap-1.5 text-sm font-semibold ${
+            className={`flex min-h-5 items-center gap-1 text-[11px] font-semibold sm:h-8 sm:gap-1.5 sm:text-sm ${
               label ? 'text-good' : 'text-ink-faint'
             }`}
           >
             {next.isPending && inView ? (
-              <span className="sheen h-4 w-36 rounded bg-surface-muted" />
+              <span className="sheen h-3 w-24 rounded bg-surface-muted sm:h-4 sm:w-36" />
             ) : label ? (
               <>
-                <Zap className="size-4" /> Next free{' '}
-                {label.replace(/^(Today|Tomorrow)/, (m) => m.toLowerCase())}
+                <Zap className="size-3 shrink-0 sm:size-4" />
+                <span className="truncate">
+                  <span className="hidden sm:inline">Next free </span>
+                  {label}
+                </span>
               </>
             ) : next.isSuccess ? (
               'No free times right now'
             ) : null}
           </p>
-          <div className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-4">
-            <p className="num text-2xl font-bold text-ink">
+          <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2.5 sm:gap-3 sm:pt-4">
+            <p className="num min-w-0 truncate text-[17px] font-bold text-ink sm:text-2xl">
               {packages.length > 1 ? (
-                <span className="mr-1 text-sm font-medium text-ink-faint">from</span>
+                <span className="mr-1 text-[11px] font-medium text-ink-faint sm:text-sm">from</span>
               ) : null}
-              {formatMoney(fromPrice(service), service.currency)}
+              {formatMoney(fromPrice(service), service.currency).replace(/\.00$/, '')}
             </p>
-            <span className="flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand transition-all group-hover:gap-2.5 group-hover:bg-navy">
-              Book <ArrowRight className="size-4" />
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition-all group-hover:bg-navy group-hover:text-white sm:flex sm:size-auto sm:gap-1.5 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-sm sm:font-semibold">
+              <span className="hidden sm:inline">Book</span>
+              <ArrowRight className="size-4" />
             </span>
           </div>
         </div>

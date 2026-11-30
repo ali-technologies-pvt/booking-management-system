@@ -132,7 +132,7 @@ export const ServicePage = () => {
             </section>
           ) : null}
 
-          <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface p-4 lg:static lg:border-0 lg:bg-transparent lg:p-0">
+          <div className="fixed inset-x-0 bottom-[var(--nav-h)] z-20 border-t border-line bg-surface p-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
             <Button size="lg" className="w-full" disabled={needsChoice} onClick={() => void book()}>
               {needsChoice
                 ? 'Choose a package to continue'
