@@ -132,6 +132,20 @@
 }
 
 /* Numbers that line up in tables and counters. */
+/* A thin, quiet scrollbar for rails and drawers that scroll on their own. */
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, currentColor 28%, transparent) transparent;
+  overscroll-behavior: contain;
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in oklab, currentColor 28%, transparent);
+  }
+}
+
 @utility num {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;

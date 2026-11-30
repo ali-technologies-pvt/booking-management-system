@@ -40,7 +40,7 @@ export const Shell = () => {
             <p className="text-xs text-sky/80">Platform control</p>
           </div>
         </div>
-        <nav className="flex flex-1 flex-col gap-1">
+        <nav className="scrollbar-thin -mx-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2">
           {navigation.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}

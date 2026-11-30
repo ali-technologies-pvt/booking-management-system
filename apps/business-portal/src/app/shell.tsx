@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import {
   BarChart3,
@@ -9,6 +9,8 @@ import {
   CreditCard,
   LifeBuoy,
   LogOut,
+  Menu,
+  X,
   Scissors,
   Settings,
   Store,
@@ -131,11 +133,20 @@ export const Shell = () => {
   const business = useBusiness();
   const location = useLocation();
   const items = navigation.filter((item) => item.show(session.user.role));
+  const rail = useRef<HTMLElement>(null);
+  const [more, setMore] = useState(false);
+
+  // Keep the open page's menu item in view when the rail scrolls,
+  useEffect(() => {
+    rail.current
+      ?.querySelector<HTMLElement>('[aria-current="page"]')
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [location.pathname]);
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr] print:block">
-      <aside className="sticky top-0 hidden h-dvh flex-col bg-rail px-4 py-6 text-white lg:flex print:hidden">
-        <div className="mb-9 flex items-center gap-3 px-2">
+      <aside className="sticky top-0 hidden h-dvh flex-col overflow-hidden bg-rail px-4 py-6 text-white lg:flex print:hidden [@media(max-height:720px)]:py-4">
+        <div className="mb-7 flex shrink-0 items-center gap-3 px-2 [@media(max-height:720px)]:mb-4">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky font-display text-lg font-bold text-navy">
             {business.name.charAt(0)}
           </span>
@@ -146,7 +157,10 @@ export const Shell = () => {
             <p className="text-xs text-sky/80">Business Portal</p>
           </div>
         </div>
-        <nav className="flex flex-1 flex-col gap-1">
+        <nav
+          ref={rail}
+          className="scrollbar-thin -mx-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-2"
+        >
           {items.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -170,7 +184,7 @@ export const Shell = () => {
             </NavLink>
           ))}
         </nav>
-        <div className="mb-4 rounded-2xl bg-white/8 p-3">
+        <div className="mt-3 mb-4 shrink-0 rounded-2xl bg-white/8 p-3 [@media(max-height:820px)]:hidden">
           <p className="text-[13px] font-semibold">Your booking page</p>
           <p className="mb-3 truncate text-xs text-sky/80">
             {bookingLink(business.slug).replace(/^https?:\/\//, '')}
@@ -179,9 +193,9 @@ export const Shell = () => {
         </div>
         <InstallAppButton
           label="Install the app on this device"
-          className="mb-4 flex items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium text-white/75 transition hover:bg-white/10 hover:text-white"
+          className="mb-4 flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium text-white/75 transition hover:bg-white/10 hover:text-white [@media(max-height:720px)]:hidden"
         />
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-white/10 px-1 pt-4">
+        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-white/10 px-1 pt-4">
           <Avatar name={session.user.name} size="sm" className="ring-2 ring-white/20" />
           <div className="min-w-[8rem] flex-1">
             <p className="truncate text-sm font-semibold">{session.user.name}</p>
@@ -256,38 +270,106 @@ export const Shell = () => {
         </div>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {items
-          .filter((item) => item.to !== '/promotions')
-          .slice(0, 5)
-          .map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                clsx(
-                  'flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-[11px] font-semibold',
-                  isActive ? 'text-ink' : 'text-ink-faint',
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <span
-                    className={clsx(
-                      'grid h-7 w-12 place-items-center rounded-full transition-colors',
-                      isActive ? 'bg-sky text-navy' : '',
-                    )}
-                  >
-                    <Icon className="size-[18px]" />
-                  </span>
-                  {label}
-                </>
-              )}
-            </NavLink>
-          ))}
+      <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
+        {items.slice(0, 4).map(({ to, label, icon: Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className={({ isActive }) =>
+              clsx(
+                'flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-[11px] font-semibold',
+                isActive ? 'text-brand-ink' : 'text-ink-faint',
+              )
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <span
+                  className={clsx(
+                    'grid h-7 w-12 place-items-center rounded-full transition-all duration-300',
+                    isActive ? 'scale-100 bg-brand text-on-brand' : 'scale-90',
+                  )}
+                >
+                  <Icon className="size-[18px]" />
+                </span>
+                {label}
+              </>
+            )}
+          </NavLink>
+        ))}
+        {items.length > 4 ? (
+          <button
+            type="button"
+            onClick={() => setMore(true)}
+            aria-expanded={more}
+            className={clsx(
+              'flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-[11px] font-semibold',
+              items.slice(4).some((i) => location.pathname.startsWith(i.to))
+                ? 'text-brand-ink'
+                : 'text-ink-faint',
+            )}
+          >
+            <span className="grid h-7 w-12 scale-90 place-items-center rounded-full">
+              <Menu className="size-[18px]" />
+            </span>
+            More
+          </button>
+        ) : null}
       </nav>
+
+      {more ? (
+        <div
+          className="fixed inset-0 z-40 lg:hidden print:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+        >
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setMore(false)}
+            className="absolute inset-0 animate-fade bg-navy-deep/60"
+          />
+          <div className="absolute inset-x-0 bottom-0 flex max-h-[85dvh] animate-rise flex-col rounded-t-3xl bg-rail text-white shadow-[var(--shadow-pop)]">
+            <div className="flex shrink-0 items-center justify-between px-5 pt-4 pb-2">
+              <p className="font-display text-lg font-semibold">Menu</p>
+              <button
+                type="button"
+                onClick={() => setMore(false)}
+                aria-label="Close menu"
+                className="grid size-9 place-items-center rounded-full bg-white/10"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <nav className="scrollbar-thin grid min-h-0 grid-cols-3 gap-2 overflow-y-auto px-4 pb-4">
+              {items.map(({ to, label, icon: Icon, end }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  onClick={() => setMore(false)}
+                  className={({ isActive }) =>
+                    clsx(
+                      'flex flex-col items-center gap-2 rounded-2xl px-2 py-4 text-center text-[13px] font-semibold transition',
+                      isActive
+                        ? 'bg-white text-navy'
+                        : 'bg-white/8 text-white/85 active:bg-white/15',
+                    )
+                  }
+                >
+                  <Icon className="size-5" />
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
+            <div className="shrink-0 border-t border-white/10 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <CopyLink slug={business.slug} />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 };
