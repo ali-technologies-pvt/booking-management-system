@@ -8,7 +8,7 @@ import { useId, useMemo, useState, type ReactNode } from 'react';
  * Categorical colours come from the platform palette in a fixed order. Sky and slate are
  * light on white, so every multi-colour chart is paired with a labelled legend.
  */
-export const seriesColours = ['#006ad7', '#21277b', '#9ad9ea', '#5f83b1', '#b8c6da'] as const;
+export const seriesColours = ['#1f5a48', '#1b1a1f', '#d8bf8f', '#8b8174', '#d9d1c3'] as const;
 
 export interface Point {
   /** Shown under the bar or in the tooltip. */

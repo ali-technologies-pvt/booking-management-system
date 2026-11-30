@@ -1,5 +1,10 @@
 import { eq } from 'drizzle-orm';
-import { brandingSchema, defaultBranding, type NotificationJob } from '@platform/contracts';
+import {
+  brandingSchema,
+  currentBranding,
+  defaultBranding,
+  type NotificationJob,
+} from '@platform/contracts';
 import { tenants, type Database } from '@platform/db';
 import { accountEmail, sendEmail, type EmailSettings, type Fetcher } from '@platform/email';
 import { RetryLater } from './dispatch';
@@ -21,7 +26,7 @@ export const sendAccountEmail = async (
     .where(eq(tenants.id, job.tenantId))
     .get();
   const name = tenant?.name ?? 'your clinic';
-  const look = brandingSchema.catch(defaultBranding).parse(tenant?.branding);
+  const look = currentBranding(brandingSchema.catch(defaultBranding).parse(tenant?.branding));
   const email = accountEmail({
     purpose: job.purpose,
     brand: { name, color: look.primaryColor, logoUrl: look.logoUrl },

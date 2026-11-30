@@ -64,9 +64,9 @@ export const BrandMark = ({
   className?: string;
 }) => {
   const bars = [
-    { width: '100%', colour: '#9ad9ea' },
+    { width: '100%', colour: '#d8bf8f' },
     { width: '66%', colour: '#ffffff' },
-    { width: '84%', colour: tone === 'navy' ? '#006ad7' : '#21277b' },
+    { width: '84%', colour: tone === 'navy' ? '#1f5a48' : '#1b1a1f' },
   ];
   return (
     <span
@@ -76,7 +76,7 @@ export const BrandMark = ({
         width: size,
         height: size,
         borderRadius: size * 0.28,
-        background: tone === 'navy' ? '#21277b' : '#006ad7',
+        background: tone === 'navy' ? '#1b1a1f' : '#1f5a48',
         gap: size * 0.11,
         padding: `0 ${size * 0.22}px`,
       }}

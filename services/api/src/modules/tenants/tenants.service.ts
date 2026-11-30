@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import {
   currencyByCountry,
   defaultBranding,
@@ -9,7 +9,15 @@ import {
   type SignupInput,
   type TenantSettings,
 } from '@platform/contracts';
-import { auditLogs, branches, memberships, tenants, users, type Database } from '@platform/db';
+import {
+  appointments,
+  auditLogs,
+  branches,
+  memberships,
+  tenants,
+  users,
+  type Database,
+} from '@platform/db';
 import { AppError } from '../../lib/errors';
 import { takesOnlinePayments } from '../payments/payments.repository';
 import { newId } from '../../lib/ids';
@@ -134,10 +142,22 @@ export const publicProfile = async (
   tenantId: string,
   settings?: TenantSettings,
 ): Promise<PublicProfile> => {
-  const [profile, gallery, team] = await Promise.all([
+  const [profile, gallery, team, totals] = await Promise.all([
     readProfile(db, tenantId),
     listMedia(db, tenantId, null),
     listStaff(db, tenantId, { activeOnly: true }),
+    db
+      .select({
+        visits: sql<number>`count(*)`,
+        clients: sql<number>`count(distinct ${appointments.clientId})`,
+      })
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.tenantId, tenantId),
+          inArray(appointments.status, ['confirmed', 'checked_in', 'completed']),
+        ),
+      ),
   ]);
   const hours = new Map<number, { startMin: number; endMin: number }>();
   for (const member of team) {
@@ -157,5 +177,9 @@ export const publicProfile = async (
       .sort(([a], [b]) => a - b)
       .map(([weekday, h]) => ({ weekday, ...h })),
     cancellationHours: (settings ?? defaultTenantSettings).cancellationHours,
+    stats: {
+      visits: Number(totals[0]?.visits ?? 0),
+      clients: Number(totals[0]?.clients ?? 0),
+    },
   };
 };

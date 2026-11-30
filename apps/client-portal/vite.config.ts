@@ -18,7 +18,7 @@ export default defineConfig({
         name: 'Client Portal',
         short_name: 'Bookings',
         description: 'Book and manage your appointments.',
-        theme_color: '#006ad7',
+        theme_color: '#1f5a48',
         background_color: '#ffffff',
         display: 'standalone',
         start_url: base,

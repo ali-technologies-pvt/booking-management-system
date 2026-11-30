@@ -3,6 +3,7 @@ import {
   businessProfileSchema,
   emptyProfile,
   brandingSchema,
+  currentBranding,
   defaultBranding,
   defaultTenantSettings,
   tenantSettingsSchema,
@@ -29,7 +30,7 @@ const toRecord = (row: typeof tenants.$inferSelect): TenantRecord => ({
   country: row.country,
   currency: row.currency,
   status: row.status,
-  branding: brandingSchema.catch(defaultBranding).parse(row.branding),
+  branding: currentBranding(brandingSchema.catch(defaultBranding).parse(row.branding)),
   settings: tenantSettingsSchema.catch(defaultTenantSettings).parse(row.settings),
 });
 

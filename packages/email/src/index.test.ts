@@ -10,7 +10,7 @@ import {
 
 const booking: BookingEmailData = {
   kind: 'confirmation',
-  brand: { name: 'Glow <Clinic>', color: '#21277B' },
+  brand: { name: 'Glow <Clinic>', color: '#1b1a1f' },
   country: 'US',
   timeZone: 'America/New_York',
   clientName: 'Ana Ruiz',

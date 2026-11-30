@@ -18,7 +18,7 @@ export default defineConfig({
         name: 'Business Portal',
         short_name: 'Business',
         description: 'Run your day: bookings, clients and team in one place.',
-        theme_color: '#006ad7',
+        theme_color: '#1f5a48',
         background_color: '#ffffff',
         display: 'standalone',
         start_url: base,

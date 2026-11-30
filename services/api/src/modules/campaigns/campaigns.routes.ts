@@ -144,9 +144,9 @@ export const campaignRoutes = new Hono<AppEnv>()
 
 const page = (title: string, body: string) =>
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
-<style>body{margin:0;background:#EEF4FB;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#21277B;display:grid;place-items:center;min-height:100vh;padding:16px;box-sizing:border-box}
-main{background:#fff;border-radius:20px;padding:32px;max-width:420px;width:100%;box-sizing:border-box}h1{font-size:24px;margin:0 0 8px}p{color:#5F83B1;line-height:1.5;margin:0 0 20px}
-button{background:#006AD7;color:#fff;border:0;border-radius:12px;padding:13px 22px;font-size:15px;font-weight:700;cursor:pointer}</style></head><body><main>${body}</main></body></html>`;
+<style>body{margin:0;background:#f6f2ea;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#1b1a1f;display:grid;place-items:center;min-height:100vh;padding:16px;box-sizing:border-box}
+main{background:#fff;border-radius:20px;padding:32px;max-width:420px;width:100%;box-sizing:border-box}h1{font-size:24px;margin:0 0 8px}p{color:#8b8174;line-height:1.5;margin:0 0 20px}
+button{background:#1f5a48;color:#fff;border:0;border-radius:12px;padding:13px 22px;font-size:15px;font-weight:700;cursor:pointer}</style></head><body><main>${body}</main></body></html>`;
 
 const esc = (value: string) => value.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 

@@ -18,7 +18,7 @@ export default defineConfig({
         name: 'Super Admin Portal',
         short_name: 'Admin',
         description: 'Every business on the platform in one place.',
-        theme_color: '#006ad7',
+        theme_color: '#1f5a48',
         background_color: '#ffffff',
         display: 'standalone',
         start_url: base,

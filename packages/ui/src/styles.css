@@ -1,8 +1,9 @@
 /*
  * Design tokens. Every app imports this file once, after `@import "tailwindcss"`.
  *
- * Bold, solid colour from the platform palette: navy for structure, blue for action, sky for
- * highlights, slate for quiet text. No gradients. --brand is set at runtime from each
+ * Premium, solid colour (2026-11-30): deep ink for structure, emerald for action, champagne
+ * for highlights, warm taupe for quiet text, on warm ivory. No gradients. The token names
+ * (navy, blue, sky, slate) are kept from the first palette so every component follows along. --brand is set at runtime from each
  * business's branding, so one build serves every clinic in its own colour.
  *
  * Type: Bricolage Grotesque for headings and numbers, Instrument Sans for everything else.
@@ -17,18 +18,18 @@
   --font-display:
     'Bricolage Grotesque Variable', 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
 
-  /* The platform palette. Every colour on screen is one of these or a mix of them. */
-  --color-blue: #006ad7;
-  --color-sky: #9ad9ea;
-  --color-navy: #21277b;
-  --color-slate: #5f83b1;
+  /* The platform palette: ink, emerald, champagne, taupe. Every colour on screen is one of these or a mix. */
+  --color-blue: #1f5a48;
+  --color-sky: #d8bf8f;
+  --color-navy: var(--navy, #1b1a1f);
+  --color-slate: #8b8174;
   --color-white: #ffffff;
-  --color-navy-deep: #161a5c;
+  --color-navy-deep: #111014;
 
-  --color-brand: var(--brand, #006ad7);
-  --color-brand-strong: color-mix(in oklab, var(--brand, #006ad7) 82%, #21277b);
-  --color-brand-accent: var(--brand-accent, #9ad9ea);
-  --color-brand-soft: color-mix(in oklab, var(--brand, #006ad7) 11%, var(--surface));
+  --color-brand: var(--brand, #1f5a48);
+  --color-brand-strong: color-mix(in oklab, var(--brand, #1f5a48) 82%, #1b1a1f);
+  --color-brand-accent: var(--brand-accent, #d8bf8f);
+  --color-brand-soft: color-mix(in oklab, var(--brand, #1f5a48) 11%, var(--surface));
   --color-brand-ink: var(--brand-ink);
 
   --color-canvas: var(--canvas);
@@ -51,9 +52,9 @@
   /* Radius follows hierarchy: big panels are rounder than the rows inside them. */
   --radius-card: 1rem;
   --radius-panel: 1.5rem;
-  --shadow-card: 0 1px 0 rgb(33 39 123 / 0.04);
-  --shadow-lift: 0 12px 32px -12px rgb(33 39 123 / 0.28);
-  --shadow-pop: 0 24px 60px -20px rgb(22 26 92 / 0.45);
+  --shadow-card: 0 1px 0 rgb(27 26 31 / 0.04);
+  --shadow-lift: 0 12px 32px -12px rgb(27 26 31 / 0.28);
+  --shadow-pop: 0 24px 60px -20px rgb(17 16 20 / 0.45);
 
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-rise: rise 520ms var(--ease-out-quint) both;
@@ -66,15 +67,15 @@
 
 /* Light is the default. Dark only when the person turns it on (see theme.ts). */
 :root {
-  --canvas: #f2f5fa;
+  --canvas: #f6f2ea;
   --surface: #ffffff;
-  --surface-muted: #eaf0f7;
-  --line: #dbe3ee;
-  --ink: #21277b;
-  --ink-muted: #46598f;
-  --ink-faint: #5f83b1;
-  --rail: #21277b;
-  --brand-ink: color-mix(in oklab, var(--brand, #006ad7) 70%, #21277b);
+  --surface-muted: #eee8dc;
+  --line: #e3dbcc;
+  --ink: #1b1a1f;
+  --ink-muted: #4d4853;
+  --ink-faint: #8b8174;
+  --rail: #1b1a1f;
+  --brand-ink: color-mix(in oklab, var(--brand, #1f5a48) 70%, #1b1a1f);
   --good: #13804f;
   --warn: #b26206;
   --bad: #c42a3c;
@@ -82,15 +83,17 @@
 }
 
 :root[data-theme='dark'] {
-  --canvas: #0b0e33;
-  --surface: #141947;
-  --surface-muted: #1c2260;
-  --line: #283071;
-  --ink: #ffffff;
-  --ink-muted: #c1d8f0;
-  --ink-faint: #8fa9cc;
-  --rail: #080a28;
-  --brand-ink: #9ad9ea;
+  --canvas: #0f0e12;
+  --surface: #18171c;
+  --surface-muted: #222027;
+  --line: #2e2b33;
+  --ink: #f4efe6;
+  --ink-muted: #cbc2b3;
+  --ink-faint: #968c7d;
+  --rail: #09080b;
+  /* Ink panels sit a step above the dark canvas so they still read as solid blocks. */
+  --navy: #2a2731;
+  --brand-ink: #d8bf8f;
   --good: #4fd394;
   --warn: #f0b252;
   --bad: #ff8593;
@@ -116,12 +119,12 @@
     text-wrap: balance;
   }
   :focus-visible {
-    outline: 2px solid var(--brand, #006ad7);
+    outline: 2px solid var(--brand, #1f5a48);
     outline-offset: 2px;
   }
   ::selection {
-    background: #9ad9ea;
-    color: #21277b;
+    background: #d8bf8f;
+    color: #1b1a1f;
   }
 }
 
@@ -230,10 +233,10 @@
 }
 @keyframes pulse-dot {
   0% {
-    box-shadow: 0 0 0 0 rgb(154 217 234 / 0.8);
+    box-shadow: 0 0 0 0 rgb(216 191 143 / 0.8);
   }
   100% {
-    box-shadow: 0 0 0 10px rgb(154 217 234 / 0);
+    box-shadow: 0 0 0 10px rgb(216 191 143 / 0);
   }
 }
 

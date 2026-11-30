@@ -6,7 +6,7 @@ export const sampleBookingEmail = (nowMs = Date.now()): RenderedEmail => {
   start.setUTCHours(10, 30, 0, 0);
   const email = bookingEmail({
     kind: 'confirmation',
-    brand: { name: 'Lumière Skin Clinic', color: '#006AD7' },
+    brand: { name: 'Lumière Skin Clinic', color: '#1f5a48' },
     country: 'GB',
     timeZone: 'UTC',
     clientName: 'Sara Khan',

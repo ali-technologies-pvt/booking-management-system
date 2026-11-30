@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Expand } from 'lucide-react';
 import type { Media } from '@platform/contracts';
 import { mediaUrl } from '../../lib/config';
+import { Lightbox } from './lightbox';
 
 /** One large photo with thumbnails; arrows and swipe-free buttons work on phones too. */
 export const PhotoGallery = ({ photos, title }: { photos: Media[]; title: string }) => {
   const [index, setIndex] = useState(0);
+  const [full, setFull] = useState(false);
   const current = photos[index] ?? photos[0];
   if (!current) return null;
   const go = (by: number) => setIndex((i) => (i + by + photos.length) % photos.length);
@@ -13,12 +15,22 @@ export const PhotoGallery = ({ photos, title }: { photos: Media[]; title: string
   return (
     <div className="flex flex-col gap-2">
       <div className="relative aspect-[4/3] overflow-hidden rounded-[var(--radius-panel)] bg-surface-muted sm:aspect-[16/10]">
-        <img
-          key={current.id}
-          src={mediaUrl(current.path)}
-          alt={current.alt ?? title}
-          className="size-full animate-fade object-cover"
-        />
+        <button
+          type="button"
+          aria-label="Open full screen"
+          onClick={() => setFull(true)}
+          className="group block size-full cursor-zoom-in"
+        >
+          <img
+            key={current.id}
+            src={mediaUrl(current.path)}
+            alt={current.alt ?? title}
+            className="size-full animate-fade object-cover transition duration-700 group-hover:scale-[1.03]"
+          />
+          <span className="absolute left-3 top-3 grid size-9 place-items-center rounded-full bg-surface text-ink opacity-0 shadow-[var(--shadow-lift)] transition group-hover:opacity-100">
+            <Expand className="size-4" />
+          </span>
+        </button>
         {photos.length > 1 ? (
           <>
             <button
@@ -65,6 +77,9 @@ export const PhotoGallery = ({ photos, title }: { photos: Media[]; title: string
             </button>
           ))}
         </div>
+      ) : null}
+      {full ? (
+        <Lightbox photos={photos} start={index} title={title} onClose={() => setFull(false)} />
       ) : null}
     </div>
   );

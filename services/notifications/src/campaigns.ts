@@ -1,6 +1,7 @@
 import { and, asc, eq, gt, sql } from 'drizzle-orm';
 import {
   brandingSchema,
+  currentBranding,
   businessProfileSchema,
   clientPortalUrl,
   defaultBranding,
@@ -93,7 +94,7 @@ export const sendCampaignBatch = async (
     .get();
   if (!tenant) return null;
 
-  const look = brandingSchema.catch(defaultBranding).parse(tenant.branding);
+  const look = currentBranding(brandingSchema.catch(defaultBranding).parse(tenant.branding));
   const info = businessProfileSchema.catch(businessProfileSchema.parse({})).parse(tenant.profile);
   const brand = { name: tenant.name, color: look.primaryColor, logoUrl: look.logoUrl };
   const country = tenant.country as Country;

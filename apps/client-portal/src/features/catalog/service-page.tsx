@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, BadgeCheck, CalendarCheck, Clock, CreditCard } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, CalendarCheck, Clock, CreditCard, Zap } from 'lucide-react';
 import { fromPrice } from '@platform/contracts';
 import { formatMoney } from '@platform/sdk';
 import { Button, EmptyState, Skeleton } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
+import { nextFreeLabel } from '../booking/slot-picker';
+import { useNextFree } from './engage';
 import { durationRange } from './format';
 import { PackageCards } from './package-cards';
 import { PhotoGallery } from './photo-gallery';
@@ -17,6 +19,7 @@ export const ServicePage = () => {
   const navigate = useNavigate();
   const services = useQuery({ queryKey: ['services'], queryFn: api.services });
   const [chosen, setChosen] = useState<string | null>(null);
+  const next = useNextFree(serviceId, Boolean(serviceId));
 
   if (services.isPending) {
     return (
@@ -88,6 +91,22 @@ export const ServicePage = () => {
               </span>
             </p>
           </div>
+
+          {next.data ? (
+            <button
+              type="button"
+              onClick={() => void book()}
+              disabled={needsChoice}
+              className="flex w-fit animate-pop items-center gap-2 rounded-full bg-sky px-4 py-2 text-sm font-semibold text-navy transition enabled:hover:bg-navy enabled:hover:text-white"
+            >
+              <Zap className="size-4" />
+              Next free{' '}
+              {nextFreeLabel(next.data.startsAt, tenant.timezone, tenant.country).replace(
+                /^(Today|Tomorrow)/,
+                (m) => m.toLowerCase(),
+              )}
+            </button>
+          ) : null}
 
           <ul className="flex flex-wrap gap-2">
             {facts.map(({ icon: Icon, text }) => (

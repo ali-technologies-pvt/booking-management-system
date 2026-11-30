@@ -19,11 +19,26 @@ export const brandingSchema = z.object({
 export type Branding = z.infer<typeof brandingSchema>;
 
 export const defaultBranding: Branding = {
-  primaryColor: '#006AD7',
-  accentColor: '#9AD9EA',
+  primaryColor: '#1f5a48',
+  accentColor: '#d8bf8f',
   logoUrl: null,
   tagline: null,
 };
+
+/**
+ * The first platform palette was bright blue and sky. Businesses that never picked their own
+ * colours still have those saved, so they move to the current premium defaults automatically.
+ * A business that chose its own colours keeps them.
+ */
+const retiredDefaults: Record<string, string> = {
+  '#006AD7': defaultBranding.primaryColor,
+  '#9AD9EA': defaultBranding.accentColor,
+};
+export const currentBranding = (branding: Branding): Branding => ({
+  ...branding,
+  primaryColor: retiredDefaults[branding.primaryColor.toUpperCase()] ?? branding.primaryColor,
+  accentColor: retiredDefaults[branding.accentColor.toUpperCase()] ?? branding.accentColor,
+});
 
 /** What a new business fills in on the sign-up page. */
 export const signupInputSchema = z.object({
@@ -117,5 +132,9 @@ export const publicProfileSchema = z.object({
   ),
   /** Clients can cancel or move online until this many hours before the visit. */
   cancellationHours: z.number().int().min(0).default(24),
+  /** Real totals for the trust row: visits booked (not cancelled) and distinct clients served. */
+  stats: z
+    .object({ visits: z.number().int().min(0), clients: z.number().int().min(0) })
+    .default({ visits: 0, clients: 0 }),
 });
 export type PublicProfile = z.infer<typeof publicProfileSchema>;

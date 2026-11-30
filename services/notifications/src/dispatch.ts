@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import {
   businessProfileSchema,
   brandingSchema,
+  currentBranding,
   clientPortalUrl,
   defaultBranding,
   defaultTenantSettings,
@@ -319,7 +320,7 @@ const loadBooking = async (db: Database, tenantId: string, appointmentId: string
     ...rest
   } = row;
   const details: BookingDetails = rest;
-  const look = brandingSchema.catch(defaultBranding).parse(branding);
+  const look = currentBranding(brandingSchema.catch(defaultBranding).parse(branding));
   const info = businessProfileSchema.catch(businessProfileSchema.parse({})).parse(profile);
   const rules = tenantSettingsSchema.catch(defaultTenantSettings).parse(settings);
   const business = {

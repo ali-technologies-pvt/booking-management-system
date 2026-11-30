@@ -1,3 +1,9 @@
 @import 'tailwindcss';
 @import '@platform/ui/styles.css';
 @source '../../../packages/ui/src';
+
+@keyframes tape {
+  to {
+    transform: translateX(-50%);
+  }
+}

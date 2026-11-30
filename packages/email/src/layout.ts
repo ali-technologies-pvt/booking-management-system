@@ -5,12 +5,12 @@
  */
 
 export const palette = {
-  blue: '#006AD7',
-  sky: '#9AD9EA',
-  navy: '#21277B',
-  slate: '#5F83B1',
+  blue: '#1f5a48',
+  sky: '#d8bf8f',
+  navy: '#1b1a1f',
+  slate: '#8b8174',
   white: '#FFFFFF',
-  page: '#EEF4FB',
+  page: '#f6f2ea',
   line: '#D6E3F2',
   ink: '#151A4D',
 };

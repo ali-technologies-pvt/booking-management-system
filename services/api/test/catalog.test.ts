@@ -199,5 +199,6 @@ describe('photos and profile', () => {
     expect(profile.data.team[0]?.displayName).toBe('Dr. Sara');
     expect(profile.data.hours).toHaveLength(7);
     expect(profile.data.hours[0]).toEqual({ weekday: 0, startMin: 540, endMin: 1020 });
+    expect(profile.data.stats).toEqual({ visits: 0, clients: 0 });
   });
 });

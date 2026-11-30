@@ -41,12 +41,13 @@ export const BookingPage = () => {
   const services = useQuery({ queryKey: ['services'], queryFn: api.services });
   const staff = useQuery({ queryKey: ['staff'], queryFn: api.staff });
 
-  const [staffId, setStaffId] = useState(ANYONE);
+  const [params, setParams] = useSearchParams();
+  // "Book with" links from the team section open with that person already chosen.
+  const [staffId, setStaffId] = useState(() => params.get('staff') ?? ANYONE);
   // The day the client tapped, or null to follow the first day that has a free time.
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [step, setStep] = useState<Step>({ name: 'pick' });
   const [pending, setPending] = useState<string | null>(null);
-  const [params, setParams] = useSearchParams();
 
   const service = services.data?.find((s) => s.id === serviceId);
   const activePackages = service?.packages.filter((p) => p.active) ?? [];
