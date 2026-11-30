@@ -38,6 +38,16 @@ With `pnpm deploy:cloudflare`, just add `RESEND_API_KEY=re_...` to `.secrets/pro
 and run it again: both workers get the key, and the sender becomes `bookings@<your domain>`
 (override with `--email-from "Bookings <bookings@example.com>"`).
 
+Resend domain: in Resend, add the domain (e.g. `quickslogix.com`) and use "Auto configure" with
+Cloudflare. It adds a DKIM record (`resend._domainkey`) and an MX + SPF record on the `send`
+subdomain only, so existing mail on the root domain (e.g. Hostinger MX and SPF) is untouched.
+
+Bounce protection: with a **Full access** key, the deploy script checks the domain is verified and
+creates a Resend webhook to `<API>/v1/webhooks/resend` for `email.bounced` and `email.complained`,
+saving its signing secret as `RESEND_WEBHOOK_SECRET`. Hard bounces and spam reports are then never
+emailed again (Super Admin > Settings shows them, with Unblock), and a spam report also turns off
+that person's offers. A "Sending access" key still sends email, with this protection off.
+
 Losing `ENCRYPTION_KEY` means every business has to reconnect WhatsApp and SMS, and every "manage booking" link already sent stops working, so keep a copy in
 your password manager.
 

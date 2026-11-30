@@ -18,10 +18,11 @@ import {
   ticketReplyInputSchema,
   ticketStatusSchema,
   updateTenantInputSchema,
+  type EmailSuppression,
   type PlatformEmailStatus,
   type Session,
 } from '@platform/contracts';
-import { notifications, platformAdmins, tenants } from '@platform/db';
+import { emailSuppressions, notifications, platformAdmins, tenants } from '@platform/db';
 import { sampleBookingEmail, sendEmail } from '@platform/email';
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import type { AppEnv } from '../../env';
@@ -305,8 +306,32 @@ export const consoleRoutes = new Hono<AppEnv>()
       sent7d: counts.find((row) => row.status === 'sent')?.n ?? 0,
       failed7d: counts.find((row) => row.status === 'failed')?.n ?? 0,
       lastError: lastFailure?.error ?? null,
+      bounceTracking: Boolean(c.env.RESEND_WEBHOOK_SECRET),
+      suppressedCount:
+        (
+          await c.var.db
+            .select({ n: sql<number>`count(*)` })
+            .from(emailSuppressions)
+            .get()
+        )?.n ?? 0,
     };
     return c.json({ data: status });
+  })
+  .get('/email/suppressions', async (c) => {
+    const rows: EmailSuppression[] = await c.var.db
+      .select()
+      .from(emailSuppressions)
+      .orderBy(desc(emailSuppressions.createdAt))
+      .limit(50)
+      .all();
+    return c.json({ data: rows });
+  })
+  // For an address that was fixed (mailbox created again) or a spam report made by mistake.
+  .delete('/email/suppressions/:email', async (c) => {
+    const email = decodeURIComponent(c.req.param('email')).trim().toLowerCase();
+    await c.var.db.delete(emailSuppressions).where(eq(emailSuppressions.email, email)).run();
+    await audit(c.var.db, actorOf(c), 'platform.email_unblocked', 'platform', null, null, email);
+    return c.json({ data: null });
   })
   .post('/email/test', async (c) => {
     const { to } = parse(platformEmailTestInputSchema, await readJson(c.req.raw));

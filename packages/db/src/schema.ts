@@ -357,6 +357,19 @@ export const notifications = sqliteTable(
   (t) => [index('notifications_tenant_idx').on(t.tenantId, t.createdAt)],
 );
 
+/**
+ * Addresses that hard-bounced or marked our email as spam, reported by Resend's webhook.
+ * Shared by all businesses: one sending domain means one reputation. Nothing is sent to them.
+ */
+export const emailSuppressions = sqliteTable('email_suppressions', {
+  /** Lower-case address. */
+  email: text('email').primaryKey(),
+  reason: text('reason', { enum: ['bounced', 'complained'] }).notNull(),
+  /** What the receiving server said, e.g. "Mailbox does not exist". */
+  detail: text('detail'),
+  createdAt: createdAt(),
+});
+
 /** Who did what, when. Required for HIPAA and UK GDPR. Never updated or deleted by the app. */
 export const auditLogs = sqliteTable(
   'audit_logs',

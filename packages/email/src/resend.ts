@@ -9,7 +9,14 @@ export interface EmailSettings {
   apiKey: string;
   /** Platform sender verified in Resend, e.g. "Bookings <bookings@quickslogix.com>". */
   from: string;
+  /**
+   * Which of these addresses bounced or complained before (lower case). They are skipped,
+   * which protects the sending domain's reputation. Left out, nothing is skipped.
+   */
+  suppressed?: (addresses: string[]) => Promise<Set<string>>;
 }
+
+const SUPPRESSED = 'Not sent: this address bounced or reported spam before';
 
 export interface EmailAttachment {
   filename: string;
@@ -65,6 +72,9 @@ export const sendEmail = async (
   if (!isEmailAddress(message.to)) {
     return { ok: false, retryable: false, error: 'No valid email address' };
   }
+  if ((await settings.suppressed?.([message.to]))?.has(message.to.trim().toLowerCase())) {
+    return { ok: false, retryable: false, error: SUPPRESSED };
+  }
   const response = await fetcher('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${settings.apiKey}`, 'Content-Type': 'application/json' },
@@ -93,8 +103,15 @@ export const sendEmailBatch = async (
   messages: EmailMessage[],
   fetcher: Fetcher = fetch,
 ): Promise<SendResult[]> => {
-  const valid = messages.filter((m) => isEmailAddress(m.to));
+  const addressed = messages.filter((m) => isEmailAddress(m.to));
+  const blocked = (await settings.suppressed?.(addressed.map((m) => m.to))) ?? new Set<string>();
   const results = new Map<EmailMessage, SendResult>();
+  const valid: EmailMessage[] = [];
+  for (const m of addressed) {
+    if (blocked.has(m.to.trim().toLowerCase())) {
+      results.set(m, { ok: false, retryable: false, error: SUPPRESSED });
+    } else valid.push(m);
+  }
   if (valid.length > 0) {
     const response = await fetcher('https://api.resend.com/emails/batch', {
       method: 'POST',

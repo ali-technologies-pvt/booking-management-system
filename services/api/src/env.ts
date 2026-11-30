@@ -36,6 +36,8 @@ export interface Env {
   RESEND_API_KEY?: string;
   /** Sender verified in Resend, e.g. "Bookings <bookings@quickslogix.com>". */
   EMAIL_FROM?: string;
+  /** "whsec_..." from the Resend webhook the deploy script creates. Empty turns bounce tracking off. */
+  RESEND_WEBHOOK_SECRET?: string;
   /** Public VAPID key for browser notifications. Empty turns notifications off. */
   VAPID_PUBLIC_KEY: string;
   APP_ENV: 'development' | 'test' | 'staging' | 'production';

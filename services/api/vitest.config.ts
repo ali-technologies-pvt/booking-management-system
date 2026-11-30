@@ -17,6 +17,8 @@ export default defineConfig(async () => {
             JWT_SECRET: 'test-secret-that-is-long-enough-for-hs256',
             // 32 bytes of 0x07, base64. Test-only.
             ENCRYPTION_KEY: 'BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=',
+            // 24 bytes of 0x09, base64, in Resend's whsec_ format. Test-only.
+            RESEND_WEBHOOK_SECRET: 'whsec_CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJ',
             TEST_MIGRATIONS: migrations,
           },
         },

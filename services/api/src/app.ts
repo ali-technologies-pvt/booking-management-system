@@ -12,6 +12,7 @@ import { reportRoutes } from './modules/reports/reports.routes';
 import { pushRoutes } from './modules/push/push.routes';
 import { promotionRoutes } from './modules/promotions/promotions.routes';
 import { campaignRoutes, unsubscribeRoutes } from './modules/campaigns/campaigns.routes';
+import { resendWebhookRoutes } from './modules/email/resend-webhook.routes';
 import { clientBookingRoutes } from './modules/client-bookings/client-bookings.routes';
 import { customerRoutes } from './modules/customers/customers.routes';
 import { mediaRoutes } from './modules/media/media.routes';
@@ -56,6 +57,7 @@ export const createApp = () => {
     .route('/', promotionRoutes)
     .route('/', campaignRoutes)
     .route('/', unsubscribeRoutes)
+    .route('/', resendWebhookRoutes)
     .route('/', pushRoutes)
     .route('/', reportRoutes)
     .route('/appointments', appointmentRoutes)

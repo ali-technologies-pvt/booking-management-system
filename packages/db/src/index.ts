@@ -8,3 +8,4 @@ export * from './schema';
 export const createDb = (d1: D1Database) => drizzle(d1, { schema });
 export type Database = ReturnType<typeof createDb>;
 export * from './audience';
+export * from './email-suppressions';

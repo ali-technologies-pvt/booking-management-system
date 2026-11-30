@@ -24,6 +24,8 @@
  * to .secrets/production.txt (or set RESEND_API_KEY in the environment) and run this again.
  * The sender defaults to bookings@<your domain without its first part>, e.g.
  * bookings@quickslogix.com for booking.quickslogix.com; change it with --email-from.
+ * With a Full access key, this also checks the domain is verified and sets up the bounce and
+ * spam-report webhook (RESEND_WEBHOOK_SECRET is saved next to the key).
  */
 import { execFileSync } from 'node:child_process';
 import { randomBytes, webcrypto } from 'node:crypto';
@@ -184,17 +186,23 @@ const secrets = {
     : await vapid()),
   ...(resendKey ? { RESEND_API_KEY: resendKey } : {}),
   ...(emailFrom ? { EMAIL_FROM: emailFrom } : {}),
+  ...(resendKey && saved.RESEND_WEBHOOK_SECRET
+    ? { RESEND_WEBHOOK_SECRET: saved.RESEND_WEBHOOK_SECRET }
+    : {}),
 };
-mkdirSync(dirname(secretsFile), { recursive: true });
-writeFileSync(
-  secretsFile,
-  [
-    '# Production keys for the booking platform. Keep a copy in a password manager.',
-    '# Never commit or share this file.',
-    ...Object.entries(secrets).map(([k, v]) => `${k}=${v}`),
-    '',
-  ].join('\n'),
-);
+const saveSecrets = () => {
+  mkdirSync(dirname(secretsFile), { recursive: true });
+  writeFileSync(
+    secretsFile,
+    [
+      '# Production keys for the booking platform. Keep a copy in a password manager.',
+      '# Never commit or share this file.',
+      ...Object.entries(secrets).map(([k, v]) => `${k}=${v}`),
+      '',
+    ].join('\n'),
+  );
+};
+saveSecrets();
 
 const workersUrl = (text) => /https:\/\/[a-z0-9-]+\.([a-z0-9-]+)\.workers\.dev/i.exec(text);
 
@@ -218,8 +226,77 @@ const clientPortal = site ? `${site}/b` : at('booking-client');
 const businessPortal = site ?? at('booking-business');
 const adminPortal = site ? `${site}/admin` : at('booking-admin');
 
+/** Calls the Resend API with the saved key. Returns null (and says why) when it can't. */
+const resend = async (method, path, body) => {
+  try {
+    const res = await fetch(`https://api.resend.com${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return { error: json.message ?? `HTTP ${res.status}`, status: res.status };
+    return json;
+  } catch (error) {
+    return { error: String(error?.message ?? error), status: 0 };
+  }
+};
+const emailNotes = [];
+if (resendKey) {
+  step('Client emails (Resend)');
+  const sendingDomain = emailFrom.match(/@([^>\s]+)/)?.[1];
+  const domains = await resend('GET', '/domains');
+  if (domains.error && domains.status === 401) {
+    fail('Resend did not accept RESEND_API_KEY in .secrets/production.txt. Copy the key again.');
+  }
+  const found = domains.data?.find((d) => d.name === sendingDomain);
+  if (domains.error) {
+    emailNotes.push(
+      'Could not check the domain (the key may be "Sending access" only). Use a Full access key for bounce protection.',
+    );
+  } else if (!found) {
+    emailNotes.push(
+      `${sendingDomain} is not added in Resend yet: resend.com/domains, Add domain, then "Auto configure".`,
+    );
+  } else if (found.status !== 'verified') {
+    emailNotes.push(
+      `${sendingDomain} is "${found.status}" in Resend. Emails start once it shows Verified (usually minutes).`,
+    );
+  } else {
+    console.log(`${sendingDomain}: verified in Resend`);
+  }
+
+  // Bounce and spam-report tracking: one webhook pointing at this API, made once.
+  const endpoint = `${api}/v1/webhooks/resend`;
+  if (!secrets.RESEND_WEBHOOK_SECRET && !domains.error) {
+    const existing = await resend('GET', '/webhooks');
+    for (const hook of existing.data ?? []) {
+      // Made by an earlier run whose secret was lost: replace it so the new secret is known.
+      if (hook.endpoint === endpoint) await resend('DELETE', `/webhooks/${hook.id}`);
+    }
+    const made = await resend('POST', '/webhooks', {
+      endpoint,
+      events: ['email.bounced', 'email.complained'],
+    });
+    if (made.signing_secret) {
+      secrets.RESEND_WEBHOOK_SECRET = made.signing_secret;
+      saveSecrets();
+      console.log('Bounce protection: on');
+    } else {
+      emailNotes.push(`Bounce protection is off: Resend said "${made.error}".`);
+    }
+  } else if (secrets.RESEND_WEBHOOK_SECRET) {
+    console.log('Bounce protection: on');
+  }
+}
+
 step('Secrets');
-for (const name of ['JWT_SECRET', 'ENCRYPTION_KEY', ...(resendKey ? ['RESEND_API_KEY'] : [])]) {
+for (const name of [
+  'JWT_SECRET',
+  'ENCRYPTION_KEY',
+  ...(resendKey ? ['RESEND_API_KEY'] : []),
+  ...(secrets.RESEND_WEBHOOK_SECRET ? ['RESEND_WEBHOOK_SECRET'] : []),
+]) {
   wrangler(['secret', 'put', name, '--config', join(apiDir, 'wrangler.production.jsonc')], {
     input: secrets[name],
     quiet: true,
@@ -321,7 +398,7 @@ Live:
   API                 ${api}/health
 
 Keys saved to .secrets/production.txt. Put a copy in your password manager.
-Client emails: ${resendKey ? `on, from ${emailFrom}` : 'off until RESEND_API_KEY is added (see the top of this script)'}
+Client emails: ${resendKey ? `on, from ${emailFrom}` : 'off until RESEND_API_KEY is added (see the top of this script)'}${emailNotes.map((n) => `\n  ${n}`).join('')}${resendKey ? '\n  Test it: Super Admin > Settings > Send a test email.' : ''}
 Make your super admin:
   pnpm --filter @platform/api admin:create --email you@company.com --name "Your Name" --remote --config wrangler.production.jsonc
 `);

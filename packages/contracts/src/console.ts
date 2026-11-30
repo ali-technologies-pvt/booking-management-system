@@ -260,8 +260,20 @@ export const platformEmailStatusSchema = z.object({
   sent7d: z.number().int(),
   failed7d: z.number().int(),
   lastError: z.string().nullable(),
+  /** Resend tells us about bounces and spam reports (the webhook is set up). */
+  bounceTracking: z.boolean(),
+  /** Addresses that are never emailed again because they bounced or reported spam. */
+  suppressedCount: z.number().int(),
 });
 export type PlatformEmailStatus = z.infer<typeof platformEmailStatusSchema>;
+
+export const emailSuppressionSchema = z.object({
+  email: z.string(),
+  reason: z.enum(['bounced', 'complained']),
+  detail: z.string().nullable(),
+  createdAt: z.number().int(),
+});
+export type EmailSuppression = z.infer<typeof emailSuppressionSchema>;
 
 export const platformEmailTestInputSchema = z.object({ to: emailSchema });
 export type PlatformEmailTestInput = z.infer<typeof platformEmailTestInputSchema>;

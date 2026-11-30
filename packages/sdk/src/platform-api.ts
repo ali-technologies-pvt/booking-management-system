@@ -15,6 +15,7 @@ import type {
   Plan,
   PlanInput,
   PlatformAdmin,
+  EmailSuppression,
   PlatformEmailStatus,
   PlatformLoginInput,
   PlatformSession,
@@ -123,6 +124,9 @@ export const createPlatformApi = (options: ClientOptions) => {
     emailStatus: () => http.get<PlatformEmailStatus>('/v1/platform/email'),
     sendTestEmail: (to: string) =>
       http.post<{ ok: boolean; error: string | null }>('/v1/platform/email/test', { to }),
+    emailSuppressions: () => http.get<EmailSuppression[]>('/v1/platform/email/suppressions'),
+    unblockEmail: (email: string) =>
+      http.delete<null>(`/v1/platform/email/suppressions/${encodeURIComponent(email)}`),
     audit: (query: AuditQuery = {}) => http.get<AuditEntry[]>('/v1/platform/audit', query),
     admins: () => http.get<PlatformAdmin[]>('/v1/platform/admins'),
     addAdmin: (input: AddPlatformAdminInput) =>

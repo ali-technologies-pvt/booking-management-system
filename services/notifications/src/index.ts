@@ -1,5 +1,5 @@
 import { notificationJobSchema, type NotificationJob } from '@platform/contracts';
-import { createDb } from '@platform/db';
+import { createDb, suppressedEmails } from '@platform/db';
 import { sendAccountEmail } from './account-email';
 import { sendCampaignBatch } from './campaigns';
 import { dispatch, RetryLater } from './dispatch';
@@ -30,7 +30,11 @@ export default {
     const db = createDb(env.DB);
     const email =
       env.RESEND_API_KEY && env.EMAIL_FROM
-        ? { apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM }
+        ? {
+            apiKey: env.RESEND_API_KEY,
+            from: env.EMAIL_FROM,
+            suppressed: (addresses: string[]) => suppressedEmails(db, addresses),
+          }
         : null;
 
     for (const message of batch.messages) {
