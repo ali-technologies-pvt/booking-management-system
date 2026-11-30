@@ -434,7 +434,7 @@ const RequestForm = ({
                 aria-pressed={on}
                 onClick={() => toggleLanguage(code)}
                 className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold ring-1 transition ${
-                  on ? 'bg-brand text-white ring-brand' : 'bg-surface text-ink ring-line'
+                  on ? 'bg-brand text-on-brand ring-brand' : 'bg-surface text-ink ring-line'
                 }`}
               >
                 {on ? <Check className="size-3.5" /> : null}

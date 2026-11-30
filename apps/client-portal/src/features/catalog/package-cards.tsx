@@ -33,7 +33,7 @@ export const PackageCards = ({
           >
             <span
               className={`absolute right-4 top-4 grid size-6 place-items-center rounded-full transition ${
-                on ? 'bg-brand text-white' : 'border-2 border-line text-transparent'
+                on ? 'bg-brand text-on-brand' : 'border-2 border-line text-transparent'
               }`}
             >
               <Check className="size-3.5" strokeWidth={3} />

@@ -33,7 +33,7 @@ export const PromiseTape = ({ data }: { data: PublicProfile | undefined }) => {
   ];
   const run = [...items, ...items];
   return (
-    <div className="-mx-4 overflow-hidden bg-navy py-3.5 text-white sm:-mx-6 lg:mx-0 lg:rounded-2xl">
+    <div className="-mx-4 overflow-hidden bg-brand py-4 text-on-brand sm:-mx-8 xl:-mx-16">
       <ul className="flex w-max animate-[tape_38s_linear_infinite] motion-reduce:animate-none">
         {run.map((text, i) => (
           <li
@@ -41,7 +41,7 @@ export const PromiseTape = ({ data }: { data: PublicProfile | undefined }) => {
             aria-hidden={i >= items.length}
             className="flex shrink-0 items-center gap-3 pr-10 font-display text-[15px] font-semibold whitespace-nowrap"
           >
-            <Sparkles className="size-4 text-sky" /> {text}
+            <Sparkles className="size-4 opacity-70" /> {text}
           </li>
         ))}
       </ul>
@@ -59,13 +59,13 @@ export const WhyBook = ({ data }: { data: PublicProfile | undefined }) => {
       title: 'Booked in a minute',
       body: 'Pick a treatment and a time. You get a confirmation straight away.',
       tone: 'bg-navy text-white',
-      iconTone: 'bg-sky text-navy',
+      iconTone: 'bg-brand-accent text-on-accent',
     },
     {
       icon: RefreshCcw,
       title: hours > 0 ? `Free changes up to ${hours}h` : 'Change it online',
       body: 'Move or cancel your visit yourself from your booking link.',
-      tone: 'bg-brand text-white',
+      tone: 'bg-brand text-on-brand',
       iconTone: 'bg-white text-brand',
     },
     {
@@ -74,7 +74,7 @@ export const WhyBook = ({ data }: { data: PublicProfile | undefined }) => {
       body: tenant.onlinePayments
         ? 'Pay securely online now, or at the clinic when you arrive.'
         : 'No card needed to book. Pay at the clinic when you visit.',
-      tone: 'bg-sky text-navy',
+      tone: 'bg-brand-accent text-on-accent',
       iconTone: 'bg-navy text-white',
     },
     {
@@ -82,7 +82,7 @@ export const WhyBook = ({ data }: { data: PublicProfile | undefined }) => {
       title: 'We remind you',
       body: 'A reminder reaches you before your visit, so nothing slips.',
       tone: 'bg-surface text-ink ring-1 ring-line',
-      iconTone: 'bg-brand text-white',
+      iconTone: 'bg-brand text-on-brand',
     },
   ];
   return (
@@ -104,7 +104,7 @@ export const WhyBook = ({ data }: { data: PublicProfile | undefined }) => {
   );
 };
 
-const tones = ['bg-navy text-white', 'bg-brand text-white', 'bg-sky text-navy'];
+const tones = ['bg-navy text-on-brand', 'bg-brand text-on-brand', 'bg-brand-accent text-on-accent'];
 
 const initial = (name: string) =>
   name
@@ -129,7 +129,7 @@ export const TeamSection = ({
           <p className="mt-1 text-ink-muted">Choose who you would like to see.</p>
         </div>
       </Reveal>
-      <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-3 lg:px-0">
+      <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-3 lg:px-0 2xl:grid-cols-4">
         {team.map((person, i) => {
           const theirs = services.filter((s) => s.staffIds.includes(person.id));
           const first = person.displayName
@@ -173,7 +173,7 @@ export const TeamSection = ({
                               ? `/services/${s.id}`
                               : `/book/${s.id}?staff=${person.id}`
                           }
-                          className="rounded-full bg-brand-soft px-3 py-1.5 text-[13px] font-semibold text-brand-ink transition hover:bg-brand hover:text-white"
+                          className="rounded-full bg-brand-soft px-3 py-1.5 text-[13px] font-semibold text-brand-ink transition hover:bg-brand hover:text-on-brand"
                         >
                           {s.name}
                         </Link>
@@ -244,7 +244,7 @@ export const HoursAndVisit = ({ data }: { data: PublicProfile }) => {
                           animationDelay: `${i * 70}ms`,
                         }}
                         className={`absolute inset-y-0 flex origin-left animate-grow-x items-center justify-center rounded-xl px-2 text-xs font-semibold whitespace-nowrap ${
-                          today ? 'bg-brand text-white' : 'bg-navy text-white'
+                          today ? 'bg-brand text-on-brand' : 'bg-navy text-on-brand'
                         }`}
                       >
                         <span className="truncate">
@@ -259,10 +259,10 @@ export const HoursAndVisit = ({ data }: { data: PublicProfile }) => {
                     {today && now.minute > DAY_START && now.minute < DAY_END ? (
                       <span
                         style={{ left: pct(now.minute) }}
-                        className="absolute inset-y-0 w-0.5 bg-sky"
+                        className="absolute inset-y-0 w-0.5 bg-brand-accent"
                         title="Now"
                       >
-                        <span className="absolute -top-0.5 -left-[3px] size-2 rounded-full bg-sky" />
+                        <span className="absolute -top-0.5 -left-[3px] size-2 rounded-full bg-brand-accent" />
                       </span>
                     ) : null}
                   </span>
@@ -290,7 +290,7 @@ export const HoursAndVisit = ({ data }: { data: PublicProfile }) => {
           <h2 className="text-2xl font-bold">Visit us</h2>
           {profile.address ? (
             <p className="mt-2 flex gap-2 text-[15px] text-white/85">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-sky" /> {profile.address}
+              <MapPin className="mt-0.5 size-4 shrink-0 text-brand-accent" /> {profile.address}
             </p>
           ) : null}
           <div className="mt-auto flex flex-wrap gap-2 pt-6">
@@ -299,14 +299,14 @@ export const HoursAndVisit = ({ data }: { data: PublicProfile }) => {
                 href={directions}
                 target="_blank"
                 rel="noreferrer"
-                className="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-navy transition hover:bg-sky"
+                className="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-navy transition hover:bg-brand-accent"
               >
                 <Navigation className="size-4" /> Get directions
               </a>
             ) : null}
             <a
               href="#treatments"
-              className="flex h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold transition hover:bg-brand-strong"
+              className="flex h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-on-brand transition hover:bg-brand-strong"
             >
               <CalendarCheck className="size-4" /> Book a visit
             </a>
@@ -323,7 +323,7 @@ export const InstallCard = () => {
   const { available, ios, install } = useInstallApp();
   if (!available) return null;
   return (
-    <Reveal className="flex flex-col gap-5 rounded-[var(--radius-panel)] bg-sky p-6 text-navy sm:flex-row sm:items-center sm:p-8">
+    <Reveal className="flex flex-col gap-5 rounded-[var(--radius-panel)] bg-brand-accent p-6 text-on-accent sm:flex-row sm:items-center sm:p-8">
       <span className="grid size-16 shrink-0 place-items-center rounded-3xl bg-navy text-white">
         <Smartphone className="size-7" />
       </span>
@@ -381,7 +381,7 @@ export const StickyBookBar = ({
             rel="noreferrer"
             tabIndex={show ? 0 : -1}
             aria-label="Chat on WhatsApp"
-            className="grid size-12 shrink-0 place-items-center rounded-xl bg-sky text-navy transition hover:bg-white"
+            className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-accent text-on-accent transition hover:bg-white"
           >
             <WhatsAppGlyph className="size-5" />
           </a>
@@ -390,7 +390,7 @@ export const StickyBookBar = ({
           type="button"
           onClick={onBook}
           tabIndex={show ? 0 : -1}
-          className="group flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-6 font-semibold text-white transition hover:bg-brand-strong sm:flex-none"
+          className="group flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-6 font-semibold text-on-brand transition hover:bg-brand-strong sm:flex-none"
         >
           Book now
           <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />

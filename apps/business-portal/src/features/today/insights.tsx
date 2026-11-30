@@ -70,7 +70,7 @@ const Kpi = ({
   <div
     className={clsx(
       'flex flex-col gap-3 rounded-[var(--radius-card)] p-5',
-      featured ? 'bg-brand text-white' : 'bg-surface ring-1 ring-line',
+      featured ? 'bg-brand text-on-brand' : 'bg-surface ring-1 ring-line',
     )}
   >
     <p className={clsx('text-sm font-medium', featured ? 'text-white/80' : 'text-ink-muted')}>

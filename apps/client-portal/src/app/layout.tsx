@@ -11,10 +11,13 @@ export const Layout = () => {
   const location = useLocation();
   const customer = useCustomerSession(tenant.slug);
   useLiveSlots();
+  // The business page uses the full screen width; booking steps stay in a focused column.
+  const wide = location.pathname === '/' || location.pathname === '';
+  const frame = wide ? 'w-full px-4 sm:px-8 xl:px-16' : 'max-w-5xl px-4 sm:px-6';
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-10 border-b border-line bg-surface">
-        <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4 sm:px-6">
+        <div className={`mx-auto flex h-16 items-center gap-3 ${frame}`}>
           <Link to="/" className="flex min-w-0 items-center gap-3">
             {tenant.branding.logoUrl ? (
               <img
@@ -23,7 +26,7 @@ export const Layout = () => {
                 className="size-9 rounded-xl object-cover"
               />
             ) : (
-              <span className="grid size-9 place-items-center rounded-xl bg-brand font-display text-lg font-bold text-white">
+              <span className="grid size-9 place-items-center rounded-xl bg-brand font-display text-lg font-bold text-on-brand">
                 {tenant.name.charAt(0)}
               </span>
             )}
@@ -53,7 +56,7 @@ export const Layout = () => {
               `flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-semibold transition ${
                 isActive
                   ? 'bg-navy text-white'
-                  : 'bg-brand-soft text-brand-ink hover:bg-brand hover:text-white'
+                  : 'bg-brand-soft text-brand-ink hover:bg-brand hover:text-on-brand'
               }`
             }
           >
@@ -67,7 +70,7 @@ export const Layout = () => {
           <ThemeToggle />
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 pt-6 pb-24 sm:px-6">
+      <main className={`mx-auto pt-6 pb-24 ${frame}`}>
         <div key={location.pathname} className="animate-rise">
           <Outlet />
         </div>

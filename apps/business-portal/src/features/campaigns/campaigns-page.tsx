@@ -273,7 +273,7 @@ const Composer = ({
                   key={idea.subject}
                   type="button"
                   onClick={() => setDraft((d) => ({ ...d, ...idea }))}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand-ink transition hover:bg-brand hover:text-white"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand-ink transition hover:bg-brand hover:text-on-brand"
                 >
                   <Sparkles className="size-3.5" />
                   {idea.subject}

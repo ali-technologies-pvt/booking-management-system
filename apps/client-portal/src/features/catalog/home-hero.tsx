@@ -63,7 +63,7 @@ export const Hero = ({ data, services, onBook }: Props) => {
   }[];
 
   return (
-    <section className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.25fr)] lg:gap-10">
+    <section className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.25fr)] lg:gap-10 xl:grid-cols-[minmax(0,0.75fr)_minmax(0,1.35fr)] xl:gap-14">
       <div className="lg:order-2">
         {data ? (
           <PhotoMosaic photos={photos} name={tenant.name} onOpen={setViewer} />
@@ -90,7 +90,7 @@ export const Hero = ({ data, services, onBook }: Props) => {
             <button
               type="button"
               onClick={onBook}
-              className="flex items-center gap-1.5 rounded-full bg-sky px-3 py-1.5 text-sm font-semibold text-navy transition hover:bg-navy hover:text-white"
+              className="flex items-center gap-1.5 rounded-full bg-brand-accent px-3 py-1.5 text-sm font-semibold text-on-accent transition hover:bg-navy hover:text-white"
             >
               <Zap className="size-3.5" />
               Next free{' '}
@@ -102,11 +102,11 @@ export const Hero = ({ data, services, onBook }: Props) => {
           ) : null}
         </div>
 
-        <h1 className="mt-4 flex flex-wrap items-center gap-x-3 text-[2.6rem] leading-[1.02] font-bold text-ink sm:text-[3.4rem]">
+        <h1 className="mt-4 flex flex-wrap items-center gap-x-3 text-[2.6rem] leading-[1.02] font-bold text-ink sm:text-[3.4rem] xl:text-[4rem]">
           <span className="animate-reveal">{tenant.name}</span>
           <span
             title="Verified business"
-            className="grid size-8 animate-pop place-items-center rounded-full bg-brand text-white [animation-delay:500ms] sm:size-9"
+            className="grid size-8 animate-pop place-items-center rounded-full bg-brand text-on-brand [animation-delay:500ms] sm:size-9"
           >
             <BadgeCheck className="size-5 sm:size-6" />
             <span className="sr-only">Verified business</span>
@@ -154,11 +154,11 @@ export const Hero = ({ data, services, onBook }: Props) => {
               ))}
             {cheapest !== null && services?.[0] ? (
               <StatTile delay={200} href="#treatments" tone="navy">
-                <CalendarCheck className="size-4 text-sky" />
+                <CalendarCheck className="size-4 text-brand-accent" />
                 <dd className="num mt-2 truncate text-[1.75rem] leading-none font-bold text-white">
                   {formatMoney(cheapest, services[0].currency).replace(/\.00$/, '')}
                 </dd>
-                <dt className="mt-1 text-[13px] font-medium text-sky">Prices from</dt>
+                <dt className="mt-1 text-[13px] font-medium text-brand-accent">Prices from</dt>
               </StatTile>
             ) : null}
           </dl>
@@ -167,7 +167,7 @@ export const Hero = ({ data, services, onBook }: Props) => {
         <button
           type="button"
           onClick={onBook}
-          className="group mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-[17px] font-semibold text-white shadow-[var(--shadow-lift)] transition hover:bg-navy active:scale-[0.99]"
+          className="group mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-[17px] font-semibold text-on-brand shadow-[var(--shadow-lift)] transition hover:bg-navy active:scale-[0.99]"
         >
           Book now
           <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
@@ -274,7 +274,7 @@ const PhotoMosaic = ({
 
       {/* Wide screens: a mosaic like a magazine spread. */}
       <div
-        className={`hidden h-[440px] gap-3 lg:grid ${second ? 'grid-cols-[minmax(0,2fr)_minmax(0,1fr)] grid-rows-2' : ''}`}
+        className={`hidden h-[460px] gap-3 lg:grid xl:h-[560px] ${second ? 'grid-cols-[minmax(0,2fr)_minmax(0,1fr)] grid-rows-2' : ''}`}
       >
         {first ? (
           <MosaicTile photo={first} name={name} className="row-span-2" onClick={() => onOpen(0)} />
@@ -335,7 +335,7 @@ const MosaicTile = ({
 
 /** Shown until the business adds photos: a bold block built from booking-slot shapes. */
 const NoPhotoArt = ({ name }: { name: string }) => (
-  <div className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-[var(--radius-panel)] bg-navy lg:aspect-auto lg:h-[440px]">
+  <div className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-[var(--radius-panel)] bg-navy lg:aspect-auto lg:h-[460px] xl:h-[560px]">
     <div aria-hidden className="absolute inset-0 grid grid-cols-6 gap-3 p-6 opacity-90">
       {Array.from({ length: 24 }, (_, i) => (
         <span
@@ -343,7 +343,7 @@ const NoPhotoArt = ({ name }: { name: string }) => (
           style={{ animationDelay: `${(i % 6) * 70 + Math.floor(i / 6) * 120}ms` }}
           className={`animate-pop rounded-xl ${
             [3, 8, 14, 19].includes(i)
-              ? 'bg-sky'
+              ? 'bg-brand-accent'
               : [5, 10, 16].includes(i)
                 ? 'bg-brand'
                 : 'bg-white/8'
@@ -389,14 +389,14 @@ const ActionRow = ({ profile }: { profile: PublicProfile['profile'] }) => {
       label: 'Call',
       icon: <Phone className="size-5" />,
       href: `tel:${profile.phone}`,
-      tone: 'bg-brand text-white hover:bg-brand-strong',
+      tone: 'bg-brand text-on-brand hover:bg-brand-strong',
     },
     profile.whatsapp && {
       key: 'whatsapp',
       label: 'WhatsApp',
       icon: <WhatsAppGlyph className="size-5" />,
       href: whatsappLink(profile.whatsapp),
-      tone: 'bg-sky text-navy hover:bg-navy hover:text-white',
+      tone: 'bg-brand-accent text-on-accent hover:bg-navy hover:text-white',
     },
     profile.instagram && {
       key: 'instagram',

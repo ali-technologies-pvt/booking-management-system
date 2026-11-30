@@ -107,7 +107,7 @@ export const DateStrip = ({
               className={clsx(
                 'flex w-[4.25rem] shrink-0 flex-col items-center rounded-2xl pt-2.5 pb-2 ring-1 transition',
                 selected
-                  ? 'bg-brand text-white ring-brand shadow-card'
+                  ? 'bg-brand text-on-brand ring-brand shadow-card'
                   : none
                     ? 'bg-surface-muted text-ink-faint ring-transparent'
                     : 'bg-surface text-ink ring-line hover:ring-ink-faint',
@@ -301,8 +301,8 @@ export const SlotGrid = ({
                 onClick={() => onPick(slot)}
                 className={clsx(
                   'h-12 rounded-xl bg-surface font-semibold text-ink ring-1 ring-line transition',
-                  'hover:bg-brand hover:text-white hover:ring-brand disabled:opacity-60',
-                  busySlot === slot.startsAt && 'animate-shimmer bg-brand text-white',
+                  'hover:bg-brand hover:text-on-brand hover:ring-brand disabled:opacity-60',
+                  busySlot === slot.startsAt && 'animate-shimmer bg-brand text-on-brand',
                 )}
               >
                 {formatTime(slot.startsAt, tenant.timezone, tenant.country)}

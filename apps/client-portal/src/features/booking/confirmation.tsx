@@ -96,7 +96,7 @@ export const Confirmation = ({ booking }: { booking: BookingConfirmation }) => {
 
       {install.available ? (
         <div className="flex items-center gap-4 rounded-[var(--radius-card)] bg-surface p-5 ring-1 ring-line">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand text-white">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand text-on-brand">
             <Smartphone className="size-5" />
           </span>
           <div className="min-w-0 flex-1">

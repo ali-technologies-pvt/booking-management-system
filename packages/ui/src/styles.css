@@ -31,6 +31,9 @@
   --color-brand-accent: var(--brand-accent, #d8bf8f);
   --color-brand-soft: color-mix(in oklab, var(--brand, #1f5a48) 11%, var(--surface));
   --color-brand-ink: var(--brand-ink);
+  /* Readable text on the business's own colours; applyBrand picks white or ink per colour. */
+  --color-on-brand: var(--on-brand, #ffffff);
+  --color-on-accent: var(--on-accent, #1b1a1f);
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);

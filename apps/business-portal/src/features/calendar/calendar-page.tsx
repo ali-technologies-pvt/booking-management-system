@@ -46,7 +46,7 @@ const visibleWindow = (
 
 const blockTone: Record<string, string> = {
   pending_payment: 'bg-warn-soft text-warn border-2 border-dashed border-warn/60',
-  confirmed: 'bg-brand text-white',
+  confirmed: 'bg-brand text-on-brand',
   checked_in: 'bg-sky text-navy',
   completed: 'bg-surface-muted text-ink-muted border border-line',
   cancelled: 'bg-surface-muted text-ink-faint line-through opacity-60',
@@ -239,7 +239,7 @@ export const CalendarPage = () => {
                 ))}
                 {nowMin !== null && nowMin >= view.start && nowMin <= view.end ? (
                   <span
-                    className="num absolute right-1 z-10 -translate-y-1/2 rounded bg-brand px-1 text-[10px] font-semibold text-white"
+                    className="num absolute right-1 z-10 -translate-y-1/2 rounded bg-brand px-1 text-[10px] font-semibold text-on-brand"
                     style={{ top: (nowMin - view.start) * PX_PER_MIN }}
                   >
                     {minutesToClock(nowMin)}

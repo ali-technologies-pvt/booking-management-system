@@ -97,7 +97,7 @@ export const ServicePage = () => {
               type="button"
               onClick={() => void book()}
               disabled={needsChoice}
-              className="flex w-fit animate-pop items-center gap-2 rounded-full bg-sky px-4 py-2 text-sm font-semibold text-navy transition enabled:hover:bg-navy enabled:hover:text-white"
+              className="flex w-fit animate-pop items-center gap-2 rounded-full bg-brand-accent px-4 py-2 text-sm font-semibold text-on-accent transition enabled:hover:bg-navy enabled:hover:text-white"
             >
               <Zap className="size-4" />
               Next free{' '}

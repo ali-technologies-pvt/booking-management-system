@@ -8,7 +8,7 @@ export const Steps = ({ current }: { current: 1 | 2 | 3 }) => (
         <li key={label} className="flex items-center gap-2">
           <span
             className={`grid size-6 place-items-center rounded-full text-xs ${
-              state === 'next' ? 'bg-surface-muted text-ink-faint' : 'bg-brand text-white'
+              state === 'next' ? 'bg-surface-muted text-ink-faint' : 'bg-brand text-on-brand'
             }`}
           >
             {step}

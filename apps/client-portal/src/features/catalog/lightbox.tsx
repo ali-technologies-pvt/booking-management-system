@@ -64,7 +64,7 @@ export const Lightbox = ({
           type="button"
           aria-label="Close photos"
           onClick={onClose}
-          className="grid size-10 place-items-center rounded-full bg-white text-navy transition hover:bg-sky"
+          className="grid size-10 place-items-center rounded-full bg-white text-navy transition hover:bg-brand-accent hover:text-on-accent"
         >
           <X className="size-5" />
         </button>
@@ -95,7 +95,7 @@ export const Lightbox = ({
               type="button"
               aria-label="Previous photo"
               onClick={() => go(-1)}
-              className="absolute left-3 top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-white text-navy transition hover:scale-105 hover:bg-sky sm:grid"
+              className="absolute left-3 top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-white text-navy transition hover:scale-105 hover:bg-brand-accent hover:text-on-accent sm:grid"
             >
               <ChevronLeft className="size-6" />
             </button>
@@ -103,7 +103,7 @@ export const Lightbox = ({
               type="button"
               aria-label="Next photo"
               onClick={() => go(1)}
-              className="absolute right-3 top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-white text-navy transition hover:scale-105 hover:bg-sky sm:grid"
+              className="absolute right-3 top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-white text-navy transition hover:scale-105 hover:bg-brand-accent hover:text-on-accent sm:grid"
             >
               <ChevronRight className="size-6" />
             </button>
@@ -122,7 +122,7 @@ export const Lightbox = ({
               aria-current={i === index}
               onClick={() => setIndex(i)}
               className={`h-14 w-20 shrink-0 overflow-hidden rounded-xl ring-2 transition ${
-                i === index ? 'ring-sky' : 'opacity-50 ring-transparent hover:opacity-100'
+                i === index ? 'ring-brand-accent' : 'opacity-50 ring-transparent hover:opacity-100'
               }`}
             >
               <img

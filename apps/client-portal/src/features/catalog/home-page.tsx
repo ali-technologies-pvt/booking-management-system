@@ -111,7 +111,7 @@ const Treatments = ({ services }: { services: Service[] }) => {
         </div>
       </Reveal>
 
-      <div className="sticky top-16 z-[5] -mx-4 flex flex-col gap-3 bg-canvas px-4 py-3 sm:-mx-6 sm:px-6">
+      <div className="sticky top-16 z-[5] -mx-4 flex flex-col gap-3 bg-canvas px-4 py-3 sm:-mx-8 sm:px-8 xl:-mx-16 xl:px-16">
         <label className="relative block">
           <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink-faint" />
           <input
@@ -154,7 +154,7 @@ const Treatments = ({ services }: { services: Service[] }) => {
                 >
                   {key === ALL ? 'All' : key}
                   <span
-                    className={`num rounded-full px-1.5 text-xs ${on ? 'bg-sky text-navy' : 'bg-surface-muted text-ink-faint'}`}
+                    className={`num rounded-full px-1.5 text-xs ${on ? 'bg-brand-accent text-on-accent' : 'bg-surface-muted text-ink-faint'}`}
                   >
                     {count}
                   </span>
@@ -166,7 +166,7 @@ const Treatments = ({ services }: { services: Service[] }) => {
       </div>
 
       {shown.length ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {shown.map((service, i) => (
             <ServiceCard key={service.id} service={service} index={i} />
           ))}
@@ -287,7 +287,7 @@ const ServiceCard = ({ service, index }: { service: Service; index: number }) =>
               ) : null}
               {formatMoney(fromPrice(service), service.currency)}
             </p>
-            <span className="flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-all group-hover:gap-2.5 group-hover:bg-navy">
+            <span className="flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand transition-all group-hover:gap-2.5 group-hover:bg-navy">
               Book <ArrowRight className="size-4" />
             </span>
           </div>
