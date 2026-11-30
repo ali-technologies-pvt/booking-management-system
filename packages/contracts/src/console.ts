@@ -255,6 +255,8 @@ export type PlatformSettings = z.infer<typeof platformSettingsSchema>;
 /** Whether client emails can go out, and how they have been doing over the last 7 days. */
 export const platformEmailStatusSchema = z.object({
   configured: z.boolean(),
+  /** Which service sends the emails. */
+  provider: z.enum(['resend', 'brevo']).nullable(),
   /** The sender address clients see (with each business's name in front). */
   from: z.string().nullable(),
   sent7d: z.number().int(),

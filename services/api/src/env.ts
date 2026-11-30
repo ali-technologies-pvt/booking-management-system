@@ -34,6 +34,8 @@ export interface Env {
   API_PUBLIC_URL?: string;
   /** Resend key for client emails. Optional: without it, the email test in Super Admin is off. */
   RESEND_API_KEY?: string;
+  /** Brevo key; used instead of Resend when set. */
+  BREVO_API_KEY?: string;
   /** Sender verified in Resend, e.g. "Bookings <bookings@quickslogix.com>". */
   EMAIL_FROM?: string;
   /** "whsec_..." from the Resend webhook the deploy script creates. Empty turns bounce tracking off. */

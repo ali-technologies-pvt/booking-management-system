@@ -1,5 +1,6 @@
 import { notificationJobSchema, type NotificationJob } from '@platform/contracts';
 import { createDb, suppressedEmails } from '@platform/db';
+import { emailSettingsFromEnv } from '@platform/email';
 import { sendAccountEmail } from './account-email';
 import { sendCampaignBatch } from './campaigns';
 import { dispatch, RetryLater } from './dispatch';
@@ -11,6 +12,8 @@ export interface Env {
   ENCRYPTION_KEY: string;
   /** Optional: without it, email is skipped and only WhatsApp/SMS go out. */
   RESEND_API_KEY?: string;
+  /** Brevo key (free plan, 300 a day). Used instead of Resend when set. */
+  BREVO_API_KEY?: string;
   EMAIL_FROM?: string;
   /** Where Client Portals live, e.g. https://yourdomain.com. Used for "manage booking" links. */
   CLIENT_PORTAL_URL?: string;
@@ -28,14 +31,10 @@ export default {
   /** Sends the messages for each queued job. Temporary failures retry with a growing delay. */
   async queue(batch: MessageBatch<unknown>, env: Env): Promise<void> {
     const db = createDb(env.DB);
-    const email =
-      env.RESEND_API_KEY && env.EMAIL_FROM
-        ? {
-            apiKey: env.RESEND_API_KEY,
-            from: env.EMAIL_FROM,
-            suppressed: (addresses: string[]) => suppressedEmails(db, addresses),
-          }
-        : null;
+    const settings = emailSettingsFromEnv(env);
+    const email = settings
+      ? { ...settings, suppressed: (addresses: string[]) => suppressedEmails(db, addresses) }
+      : null;
 
     for (const message of batch.messages) {
       const parsed = notificationJobSchema.safeParse(message.body);

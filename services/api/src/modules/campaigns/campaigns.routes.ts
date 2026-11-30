@@ -9,7 +9,13 @@ import {
   type Country,
 } from '@platform/contracts';
 import { branches, campaigns, clients, tenants, type Database } from '@platform/db';
-import { campaignEmail, offerText, sendEmail, untilText } from '@platform/email';
+import {
+  campaignEmail,
+  emailSettingsFromEnv,
+  offerText,
+  sendEmail,
+  untilText,
+} from '@platform/email';
 import { verifyBookingLink } from '@platform/secrets';
 import type { AppEnv } from '../../env';
 import { requireFeature } from '../console/entitlements';
@@ -51,7 +57,7 @@ export const campaignRoutes = new Hono<AppEnv>()
     c.json({
       data: {
         ...(await audienceCounts(c.var.db, c.var.auth.tenantId)),
-        emailReady: Boolean(c.env.RESEND_API_KEY && c.env.EMAIL_FROM),
+        emailReady: emailSettingsFromEnv(c.env) !== null,
       },
     }),
   )
@@ -105,7 +111,8 @@ export const campaignRoutes = new Hono<AppEnv>()
   })
   .post('/campaigns/test', async (c) => {
     const input = parse(campaignTestInputSchema, await readJson(c.req.raw));
-    if (!c.env.RESEND_API_KEY || !c.env.EMAIL_FROM) {
+    const settings = emailSettingsFromEnv(c.env);
+    if (!settings) {
       throw new AppError('VALIDATION_FAILED', 'Email is not switched on for the platform yet');
     }
     const tenant = c.var.tenant;
@@ -133,10 +140,12 @@ export const campaignRoutes = new Hono<AppEnv>()
       bookUrl: clientPortalUrl(c.env.CLIENT_PORTAL_URL, tenant.slug),
       address: profile.address,
     });
-    const result = await sendEmail(
-      { apiKey: c.env.RESEND_API_KEY, from: c.env.EMAIL_FROM },
-      { to: input.to, ...email, subject: `Test: ${email.subject}`, fromName: tenant.name },
-    );
+    const result = await sendEmail(settings, {
+      to: input.to,
+      ...email,
+      subject: `Test: ${email.subject}`,
+      fromName: tenant.name,
+    });
     if (!result.ok)
       throw new AppError('VALIDATION_FAILED', `The email was refused: ${result.error}`);
     return c.json({ data: { ok: true } });

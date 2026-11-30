@@ -19,9 +19,10 @@
  * .secrets/production.txt (never committed): keep it in a password manager. Losing
  * ENCRYPTION_KEY means every business reconnects WhatsApp, SMS and payments.
  *
- * Client emails (Resend): verify the sending domain in Resend, then add a line
+ * Client emails: Brevo (free, 300 a day) or Resend. Authenticate the sending domain there,
+ * then add one line to .secrets/production.txt and run this again:
+ *   BREVO_API_KEY=xkeysib-...     (used when present)
  *   RESEND_API_KEY=re_...
- * to .secrets/production.txt (or set RESEND_API_KEY in the environment) and run this again.
  * The sender defaults to bookings@<your domain without its first part>, e.g.
  * bookings@quickslogix.com for booking.quickslogix.com; change it with --email-from.
  * With a Full access key, this also checks the domain is verified and sets up the bounce and
@@ -173,6 +174,8 @@ const vapid = async () => {
 const senderDomain = (host) =>
   host.split('.').length > 2 ? host.split('.').slice(1).join('.') : host;
 const resendKey = (process.env.RESEND_API_KEY ?? saved.RESEND_API_KEY ?? '').trim();
+const brevoKey = (process.env.BREVO_API_KEY ?? saved.BREVO_API_KEY ?? '').trim();
+const emailOn = Boolean(resendKey || brevoKey);
 const emailFrom = (
   args['email-from'] ??
   saved.EMAIL_FROM ??
@@ -185,6 +188,7 @@ const secrets = {
     ? { VAPID_PUBLIC_KEY: saved.VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY: saved.VAPID_PRIVATE_KEY }
     : await vapid()),
   ...(resendKey ? { RESEND_API_KEY: resendKey } : {}),
+  ...(brevoKey ? { BREVO_API_KEY: brevoKey } : {}),
   ...(emailFrom ? { EMAIL_FROM: emailFrom } : {}),
   ...(resendKey && saved.RESEND_WEBHOOK_SECRET
     ? { RESEND_WEBHOOK_SECRET: saved.RESEND_WEBHOOK_SECRET }
@@ -242,9 +246,34 @@ const resend = async (method, path, body) => {
   }
 };
 const emailNotes = [];
-if (resendKey) {
+const sendingDomain = emailFrom.match(/@([^>\s]+)/)?.[1];
+if (brevoKey) {
+  step('Client emails (Brevo)');
+  try {
+    const res = await fetch('https://api.brevo.com/v3/senders/domains', {
+      headers: { 'api-key': brevoKey, Accept: 'application/json' },
+    });
+    if (res.status === 401) {
+      fail('Brevo did not accept BREVO_API_KEY in .secrets/production.txt. Copy the key again.');
+    }
+    const json = await res.json().catch(() => ({}));
+    const found = json.domains?.find((d) => d.domain_name === sendingDomain);
+    if (!found) {
+      emailNotes.push(
+        `${sendingDomain} is not added in Brevo yet: Senders, Domains & Dedicated IPs > Domains > Add a domain.`,
+      );
+    } else if (!found.authenticated) {
+      emailNotes.push(
+        `${sendingDomain} is not authenticated in Brevo yet. Finish it there; emails start once it is.`,
+      );
+    } else {
+      console.log(`${sendingDomain}: authenticated in Brevo`);
+    }
+  } catch (error) {
+    emailNotes.push(`Could not check Brevo: ${error?.message ?? error}`);
+  }
+} else if (resendKey) {
   step('Client emails (Resend)');
-  const sendingDomain = emailFrom.match(/@([^>\s]+)/)?.[1];
   const domains = await resend('GET', '/domains');
   if (domains.error && domains.status === 401) {
     fail('Resend did not accept RESEND_API_KEY in .secrets/production.txt. Copy the key again.');
@@ -295,6 +324,7 @@ for (const name of [
   'JWT_SECRET',
   'ENCRYPTION_KEY',
   ...(resendKey ? ['RESEND_API_KEY'] : []),
+  ...(brevoKey ? ['BREVO_API_KEY'] : []),
   ...(secrets.RESEND_WEBHOOK_SECRET ? ['RESEND_WEBHOOK_SECRET'] : []),
 ]) {
   wrangler(['secret', 'put', name, '--config', join(apiDir, 'wrangler.production.jsonc')], {
@@ -343,6 +373,7 @@ for (const name of [
   'ENCRYPTION_KEY',
   'VAPID_PRIVATE_KEY',
   ...(resendKey ? ['RESEND_API_KEY'] : []),
+  ...(brevoKey ? ['BREVO_API_KEY'] : []),
 ]) {
   wrangler(['secret', 'put', name, '--config', notificationsConfig], {
     cwd: notificationsDir,
@@ -398,7 +429,7 @@ Live:
   API                 ${api}/health
 
 Keys saved to .secrets/production.txt. Put a copy in your password manager.
-Client emails: ${resendKey ? `on, from ${emailFrom}` : 'off until RESEND_API_KEY is added (see the top of this script)'}${emailNotes.map((n) => `\n  ${n}`).join('')}${resendKey ? '\n  Test it: Super Admin > Settings > Send a test email.' : ''}
+Client emails: ${emailOn ? `on via ${brevoKey ? 'Brevo' : 'Resend'}, from ${emailFrom}` : 'off until BREVO_API_KEY (or RESEND_API_KEY) is added (see the top of this script)'}${emailNotes.map((n) => `\n  ${n}`).join('')}${emailOn ? '\n  Test it: Super Admin > Settings > Send a test email.' : ''}
 Make your super admin:
   pnpm --filter @platform/api admin:create --email you@company.com --name "Your Name" --remote --config wrangler.production.jsonc
 `);

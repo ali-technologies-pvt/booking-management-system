@@ -38,6 +38,11 @@ With `pnpm deploy:cloudflare`, just add `RESEND_API_KEY=re_...` to `.secrets/pro
 and run it again: both workers get the key, and the sender becomes `bookings@<your domain>`
 (override with `--email-from "Bookings <bookings@example.com>"`).
 
+Brevo instead of Resend (free, 300 emails a day): add `BREVO_API_KEY=xkeysib-...` to
+`.secrets/production.txt`. When it is present it is used instead of Resend. Authenticate the
+domain in Brevo (Senders, Domains & Dedicated IPs); the deploy script checks it. Brevo blocks hard
+bounces and spam reports by itself, so no webhook is needed.
+
 Resend domain: in Resend, add the domain (e.g. `quickslogix.com`) and use "Auto configure" with
 Cloudflare. It adds a DKIM record (`resend._domainkey`) and an MX + SPF record on the `send`
 subdomain only, so existing mail on the root domain (e.g. Hostinger MX and SPF) is untouched.

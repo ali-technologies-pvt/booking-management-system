@@ -23,7 +23,7 @@ import {
   type Session,
 } from '@platform/contracts';
 import { emailSuppressions, notifications, platformAdmins, tenants } from '@platform/db';
-import { sampleBookingEmail, sendEmail } from '@platform/email';
+import { emailSettingsFromEnv, sampleBookingEmail, sendEmail } from '@platform/email';
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import type { AppEnv } from '../../env';
 import {
@@ -301,12 +301,14 @@ export const consoleRoutes = new Hono<AppEnv>()
       .orderBy(desc(notifications.createdAt))
       .get();
     const status: PlatformEmailStatus = {
-      configured: Boolean(c.env.RESEND_API_KEY && c.env.EMAIL_FROM),
+      configured: emailSettingsFromEnv(c.env) !== null,
+      provider: emailSettingsFromEnv(c.env)?.provider ?? null,
       from: c.env.EMAIL_FROM || null,
       sent7d: counts.find((row) => row.status === 'sent')?.n ?? 0,
       failed7d: counts.find((row) => row.status === 'failed')?.n ?? 0,
       lastError: lastFailure?.error ?? null,
-      bounceTracking: Boolean(c.env.RESEND_WEBHOOK_SECRET),
+      // Brevo blocks hard bounces and spam reports on its own; Resend needs our webhook.
+      bounceTracking: Boolean(c.env.BREVO_API_KEY) || Boolean(c.env.RESEND_WEBHOOK_SECRET),
       suppressedCount:
         (
           await c.var.db
@@ -335,17 +337,15 @@ export const consoleRoutes = new Hono<AppEnv>()
   })
   .post('/email/test', async (c) => {
     const { to } = parse(platformEmailTestInputSchema, await readJson(c.req.raw));
-    if (!c.env.RESEND_API_KEY || !c.env.EMAIL_FROM) {
+    const settings = emailSettingsFromEnv(c.env);
+    if (!settings) {
       throw new AppError(
         'VALIDATION_FAILED',
-        'Email is not set up yet. Add the Resend key and run the deploy again.',
+        'Email is not set up yet. Add the Brevo key and run the deploy again.',
       );
     }
     const email = sampleBookingEmail();
-    const result = await sendEmail(
-      { apiKey: c.env.RESEND_API_KEY, from: c.env.EMAIL_FROM },
-      { to, ...email, fromName: 'Lumière Skin Clinic' },
-    );
+    const result = await sendEmail(settings, { to, ...email, fromName: 'Lumière Skin Clinic' });
     await audit(c.var.db, actorOf(c), 'platform.email_test', 'platform', null, null, to);
     return c.json({
       data: result.ok

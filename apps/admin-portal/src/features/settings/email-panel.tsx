@@ -35,7 +35,9 @@ export const EmailPanel = () => {
               <Tile label="Sent, 7 days" value={s.sent7d} />
               <Tile label="Failed, 7 days" value={s.failed7d} warn={s.failed7d > 0} />
               <div className="rounded-xl bg-surface-muted p-3">
-                <p className="text-xs font-medium text-ink-muted">Sender</p>
+                <p className="text-xs font-medium text-ink-muted">
+                  Sender{s.provider ? ` via ${s.provider === 'brevo' ? 'Brevo' : 'Resend'}` : ''}
+                </p>
                 <p className="mt-1 truncate text-sm font-semibold text-ink" title={s.from ?? ''}>
                   {s.from}
                 </p>
@@ -49,13 +51,13 @@ export const EmailPanel = () => {
         ) : (
           <ol className="flex list-decimal flex-col gap-2 rounded-xl bg-surface-muted py-4 pr-4 pl-9 text-sm text-ink">
             <li>
-              In Resend, add the domain quickslogix.com and choose “Auto configure” with Cloudflare.
-              It turns green in a few minutes.
+              Create a free Brevo account, then under Senders, Domains, add quickslogix.com and
+              authenticate it.
             </li>
             <li>
-              Create an API key with <strong>Full access</strong> (so bounce tracking can be set up
-              too), and add it to <code className="font-mono text-xs">.secrets/production.txt</code>{' '}
-              as <code className="font-mono text-xs">RESEND_API_KEY=re_...</code>
+              Under SMTP &amp; API, create an API key and add it to{' '}
+              <code className="font-mono text-xs">.secrets/production.txt</code> as{' '}
+              <code className="font-mono text-xs">BREVO_API_KEY=xkeysib-...</code>
             </li>
             <li>Run the deploy again. Emails start straight away.</li>
           </ol>

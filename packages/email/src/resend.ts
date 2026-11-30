@@ -1,3 +1,5 @@
+import { sendBrevo } from './brevo';
+
 /** Result of one delivery attempt. `retryable` failures go back on the queue. */
 export type SendResult =
   { ok: true; providerRef: string | null } | { ok: false; retryable: boolean; error: string };
@@ -5,7 +7,11 @@ export type SendResult =
 /** Lets tests replace the network. Workers' global fetch is used in production. */
 export type Fetcher = typeof fetch;
 
+export type EmailProvider = 'resend' | 'brevo';
+
 export interface EmailSettings {
+  /** Which service sends the email. Resend when left out. */
+  provider?: EmailProvider;
   apiKey: string;
   /** Platform sender verified in Resend, e.g. "Bookings <bookings@quickslogix.com>". */
   from: string;
@@ -75,6 +81,7 @@ export const sendEmail = async (
   if ((await settings.suppressed?.([message.to]))?.has(message.to.trim().toLowerCase())) {
     return { ok: false, retryable: false, error: SUPPRESSED };
   }
+  if (settings.provider === 'brevo') return sendBrevo(settings, message, fetcher);
   const response = await fetcher('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${settings.apiKey}`, 'Content-Type': 'application/json' },
@@ -85,7 +92,7 @@ export const sendEmail = async (
   return { ok: true, providerRef: json.id ?? null };
 };
 
-const failed = async (response: Response): Promise<SendResult & { ok: false }> => {
+export const failed = async (response: Response): Promise<SendResult & { ok: false }> => {
   const body = await response.text().catch(() => '');
   return {
     ok: false,
@@ -112,7 +119,10 @@ export const sendEmailBatch = async (
       results.set(m, { ok: false, retryable: false, error: SUPPRESSED });
     } else valid.push(m);
   }
-  if (valid.length > 0) {
+  if (valid.length > 0 && settings.provider === 'brevo') {
+    // Brevo has no batch of different emails; campaign batches are small, so one by one.
+    for (const m of valid) results.set(m, await sendBrevo(settings, m, fetcher));
+  } else if (valid.length > 0) {
     const response = await fetcher('https://api.resend.com/emails/batch', {
       method: 'POST',
       headers: { Authorization: `Bearer ${settings.apiKey}`, 'Content-Type': 'application/json' },
@@ -151,3 +161,20 @@ const payload = (settings: EmailSettings, message: EmailMessage) => ({
     : {}),
   ...(message.headers ? { headers: message.headers } : {}),
 });
+
+/**
+ * Email settings from a worker's environment: Brevo when BREVO_API_KEY is set, otherwise
+ * Resend when RESEND_API_KEY is set. Null (email off) without a key or a sender.
+ */
+export const emailSettingsFromEnv = (env: {
+  BREVO_API_KEY?: string;
+  RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
+}): EmailSettings | null => {
+  if (!env.EMAIL_FROM) return null;
+  if (env.BREVO_API_KEY)
+    return { provider: 'brevo', apiKey: env.BREVO_API_KEY, from: env.EMAIL_FROM };
+  if (env.RESEND_API_KEY)
+    return { provider: 'resend', apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM };
+  return null;
+};
