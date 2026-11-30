@@ -33,7 +33,7 @@ export const LoginPage = () => {
       <div className="w-full max-w-sm animate-rise">
         <div className="mb-6 text-center text-white">
           <BrandMark size={52} tone="blue" className="mx-auto mb-5 shadow-[var(--shadow-pop)]" />
-          <h1 className="text-[2rem] leading-tight font-bold">Super Admin</h1>
+          <h1 className="text-[2rem] leading-tight font-bold">Seralia Console</h1>
           <p className="mt-1 text-white/70">For the platform team only.</p>
         </div>
         <Card className="p-6 sm:p-8">

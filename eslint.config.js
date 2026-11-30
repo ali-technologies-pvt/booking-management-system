@@ -10,6 +10,8 @@ export default tseslint.config(
       '**/dist/**',
       // Plain scripts served as-is, such as the push service worker.
       'apps/*/public/**',
+      // The Seralia website: static HTML, CSS and a small browser script, no build step.
+      'apps/landing/**',
       '**/.wrangler/**',
       '**/node_modules/**',
       '**/.turbo/**',

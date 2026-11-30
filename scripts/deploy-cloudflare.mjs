@@ -6,7 +6,8 @@
  *   pnpm deploy:cloudflare --domain booking.example.com
  *
  * With --domain everything lives on that one address (it must be on this Cloudflare account):
- *   /           Business Portal          /admin     Super Admin Portal
+ *   /           Seralia website (Business Portal once signed in)
+ *   /login      Business Portal          /admin     Super Admin Portal
  *   /b/<name>   each business's booking  /api       API
  * Without it, each portal gets its own workers.dev address.
  *
@@ -30,7 +31,15 @@
  */
 import { execFileSync } from 'node:child_process';
 import { randomBytes, webcrypto } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -398,6 +407,20 @@ if (site) {
   for (const [app, base] of Object.entries(bases)) {
     pnpm(['--filter', `./apps/${app}`, 'build'], { ...portalEnv, PORTAL_BASE: base });
     cpSync(join(root, 'apps', app, 'dist'), join(dist, base), { recursive: true });
+  }
+
+  // The Seralia website: shown at / to visitors, with robots.txt and sitemap.xml at the root.
+  const landing = join(root, 'apps', 'landing');
+  const forDomain = (text) =>
+    text
+      .replaceAll('https://booking.quickslogix.com', `https://${domain}`)
+      .replaceAll('__DOMAIN__', domain)
+      .replaceAll('__DATE__', new Date().toISOString().slice(0, 10));
+  cpSync(join(landing, 'site'), join(dist, 'site'), { recursive: true });
+  const page = join(dist, 'site', 'index.html');
+  writeFileSync(page, forDomain(readFileSync(page, 'utf8')));
+  for (const file of readdirSync(join(landing, 'root'))) {
+    writeFileSync(join(dist, file), forDomain(readFileSync(join(landing, 'root', file), 'utf8')));
   }
 
   step(`Putting it all on ${domain}`);

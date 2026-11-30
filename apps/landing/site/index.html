@@ -1,0 +1,1244 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Seralia: Booking Software for Clinics, Spas and Med Spas</title>
+    <meta
+      name="description"
+      content="Seralia is online booking and practice software for aesthetic clinics, med spas, day spas and medical practices in the USA, UK and Pakistan. Live slots, patient records, WhatsApp, SMS and email reminders, and Stripe or PayFast payments."
+    />
+    <link rel="canonical" href="https://booking.quickslogix.com/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#f6f2ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f0e12" media="(prefers-color-scheme: dark)" />
+    <meta name="application-name" content="Seralia" />
+    <meta name="apple-mobile-web-app-title" content="Seralia" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Seralia" />
+    <meta property="og:url" content="https://booking.quickslogix.com/" />
+    <meta property="og:title" content="Seralia: Booking Software for Clinics, Spas and Med Spas" />
+    <meta
+      property="og:description"
+      content="Your own booking page, a live calendar, patient records, WhatsApp reminders and online payments. Built for clinics and spas in the USA, UK and Pakistan."
+    />
+    <meta property="og:image" content="https://booking.quickslogix.com/site/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The Seralia dashboard for a clinic, with today's visits and takings"
+    />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Seralia: Booking Software for Clinics, Spas and Med Spas" />
+    <meta
+      name="twitter:description"
+      content="Online booking, live calendar, patient records, WhatsApp reminders and payments for clinics and spas."
+    />
+    <meta name="twitter:image" content="https://booking.quickslogix.com/site/og-image.png" />
+
+    <link rel="icon" href="/site/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/site/brand/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/site/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/site/site.webmanifest" />
+
+    <link
+      rel="preload"
+      href="/site/fonts/bricolage.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/site/fonts/instrument-sans.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/site/shots/d-today-1600.webp"
+      as="image"
+      type="image/webp"
+      media="(min-width: 700px)"
+    />
+    <link rel="stylesheet" href="/site/site.css" />
+
+    <script>
+      // Theme first, so the page never flashes the wrong colours. Shared with the portals.
+      try {
+        var saved = localStorage.getItem('portal:theme');
+        document.documentElement.dataset.theme =
+          saved === 'dark' || (!saved && matchMedia('(prefers-color-scheme: dark)').matches)
+            ? 'dark'
+            : 'light';
+      } catch (e) {}
+      // A business that is signed in on this browser goes straight to its portal.
+      try {
+        var raw = localStorage.getItem('business:session');
+        var s = raw && JSON.parse(raw);
+        if (s && Date.parse(s.expiresAt) > Date.now() && !sessionStorage.getItem('seralia:sent')) {
+          sessionStorage.setItem('seralia:sent', '1');
+          document.cookie =
+            'seralia_portal=1; Path=/; Max-Age=2592000; SameSite=Lax' +
+            (location.protocol === 'https:' ? '; Secure' : '');
+          location.replace('/');
+        }
+      } catch (e) {}
+    </script>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://booking.quickslogix.com/#org",
+            "name": "Seralia",
+            "url": "https://booking.quickslogix.com/",
+            "logo": "https://booking.quickslogix.com/site/brand/icon-512.png",
+            "areaServed": ["US", "GB", "PK"]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://booking.quickslogix.com/#website",
+            "name": "Seralia",
+            "url": "https://booking.quickslogix.com/",
+            "publisher": { "@id": "https://booking.quickslogix.com/#org" },
+            "inLanguage": "en"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Seralia",
+            "applicationCategory": "BusinessApplication",
+            "applicationSubCategory": "Appointment booking and practice management",
+            "operatingSystem": "Web, iOS, Android (installable web app)",
+            "url": "https://booking.quickslogix.com/",
+            "image": "https://booking.quickslogix.com/site/og-image.png",
+            "description": "Online booking, live calendar, patient records, WhatsApp, SMS and email reminders, campaigns and online payments for clinics, med spas and spas.",
+            "publisher": { "@id": "https://booking.quickslogix.com/#org" },
+            "featureList": [
+              "Branded online booking page",
+              "Real-time availability with no double bookings",
+              "Treatment packages and multi-treatment booking",
+              "Patient records, notes, photos and printable prescriptions",
+              "WhatsApp, SMS and email confirmations and reminders",
+              "Marketing campaigns with consent and unsubscribe",
+              "Stripe and PayFast online payments and deposits",
+              "Team logins with roles",
+              "Reports and insights",
+              "Installable app for staff and clients"
+            ],
+            "offers": {
+              "@type": "AggregateOffer",
+              "priceCurrency": "USD",
+              "lowPrice": "29",
+              "highPrice": "149",
+              "offerCount": "3"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What kind of businesses is Seralia for?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Aesthetic and skin clinics, med spas, day spas, dermatology, dental and physiotherapy practices, and salons that book appointments by time and staff member."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can two clients book the same time slot?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. When a client taps a time, Seralia holds it for them for 10 minutes and every other booking page and the staff calendar update live, so the same slot can never be booked twice."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Do reminders go out on WhatsApp?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Confirmations and reminders go by email, SMS and WhatsApp from your own business number. Our team sets up the WhatsApp and SMS sender for you."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which payment providers are supported?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Stripe for the USA and UK, and PayFast for Pakistan (cards, bank accounts, JazzCash and Easypaisa). Money goes straight to your own account. You can also take deposits or let clients pay at the clinic."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I keep patient records in Seralia?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Each patient has a record with visit history, clinical notes, before and after photos and prescriptions you can print on your own letterhead. Access is limited by team role."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is there an app?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Seralia installs as an app on iPhone, Android and desktop straight from the browser, for your team and for your clients. No app store download is needed."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is there a free trial?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Every plan starts with a 14-day free trial. You can create your business and take real bookings the same day."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which countries and currencies does Seralia support?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "The USA (USD), the UK (GBP) and Pakistan (PKR), with each business in its own time zone."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav" data-nav>
+      <div class="wrap nav-inner">
+        <a href="/" class="brand" aria-label="Seralia home">
+          <img src="/site/brand/seralia-mark.svg" width="36" height="36" alt="" />
+          <span>Seralia</span>
+        </a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="#product">Product tour</a>
+          <a href="#countries">USA, UK, Pakistan</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <div class="nav-actions">
+          <button
+            class="icon-btn"
+            type="button"
+            data-theme-toggle
+            aria-label="Switch light or dark theme"
+          >
+            <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+            </svg>
+            <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+              />
+            </svg>
+          </button>
+          <a class="link-quiet" href="/login">Log in</a>
+          <a class="btn btn-primary btn-sm" href="/signup">Start free</a>
+          <button
+            class="icon-btn menu-btn"
+            type="button"
+            data-menu
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+            aria-label="Open menu"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="mobile-menu" id="mobile-menu" hidden>
+        <a href="#features">Features</a>
+        <a href="#product">Product tour</a>
+        <a href="#countries">USA, UK, Pakistan</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+        <a href="/login">Log in</a>
+        <a class="btn btn-primary" href="/signup">Start your free trial</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- Hero -->
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div class="hero-copy">
+            <p class="pill reveal">
+              <span class="dot"></span> Booking software for clinics and spas
+            </p>
+            <h1 class="reveal">The booking system <em>premium clinics</em> run on.</h1>
+            <p class="lead reveal">
+              Seralia gives your clinic, med spa or spa a beautiful booking page, a live calendar,
+              patient records, WhatsApp reminders and online payments. One system for the front
+              desk, the doctors and your clients.
+            </p>
+            <div class="cta-row reveal">
+              <a class="btn btn-primary btn-lg" href="/signup">
+                Start your 14-day free trial
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </a>
+              <a class="btn btn-ghost btn-lg" href="#product">See it in action</a>
+            </div>
+            <ul class="hero-points reveal">
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>Live on
+                your own link today
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>No card
+                needed to try
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>USA, UK
+                and Pakistan
+              </li>
+            </ul>
+          </div>
+
+          <div class="hero-visual" aria-label="Seralia on desktop and phone">
+            <figure class="frame frame-desktop rise">
+              <div class="frame-bar"><i></i><i></i><i></i><span>booking.quickslogix.com</span></div>
+              <picture class="only-light">
+                <source media="(max-width: 699px)" srcset="/site/shots/d-today-900.webp" />
+                <img
+                  src="/site/shots/d-today-1600.webp"
+                  width="1600"
+                  height="1000"
+                  alt="Seralia Today screen: visits, arrivals, expected takings and a live timeline per staff member"
+                  fetchpriority="high"
+                />
+              </picture>
+              <img
+                class="only-dark"
+                loading="lazy"
+                src="/site/shots/d-today-dark-1600.webp"
+                srcset="
+                  /site/shots/d-today-dark-900.webp   900w,
+                  /site/shots/d-today-dark-1600.webp 1600w
+                "
+                sizes="(max-width: 900px) 92vw, 680px"
+                width="1600"
+                height="1000"
+                alt="Seralia Today screen in dark mode"
+              />
+            </figure>
+            <figure class="frame frame-phone rise" style="--d: 220ms">
+              <img
+                src="/site/shots/m-slots-600.webp"
+                width="600"
+                height="1298"
+                alt="A client choosing a day on the clinic's booking page on a phone"
+                fetchpriority="high"
+              />
+            </figure>
+            <div class="toast toast-booking rise" style="--d: 520ms" aria-hidden="true">
+              <span class="toast-icon">
+                <svg viewBox="0 0 24 24">
+                  <rect x="3" y="5" width="18" height="16" rx="3" />
+                  <path d="M3 10h18M8 3v4M16 3v4" />
+                </svg>
+              </span>
+              <span><b>New booking</b><small>Signature HydraFacial, Tue 14:45</small></span>
+            </div>
+            <div class="toast toast-wa rise" style="--d: 760ms" aria-hidden="true">
+              <span class="toast-icon wa">
+                <svg viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20Z" /></svg>
+              </span>
+              <span><b>Reminder sent</b><small>WhatsApp, 24 hours before</small></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Business types -->
+      <section class="marquee" aria-label="Who uses Seralia">
+        <div class="marquee-track">
+          <ul>
+            <li>Aesthetic clinics</li>
+            <li>Med spas</li>
+            <li>Day spas</li>
+            <li>Dermatology</li>
+            <li>Skin and laser clinics</li>
+            <li>Dental practices</li>
+            <li>Physiotherapy</li>
+            <li>Hair and beauty salons</li>
+            <li>Massage and wellness</li>
+            <li>IV and wellness lounges</li>
+          </ul>
+          <ul aria-hidden="true">
+            <li>Aesthetic clinics</li>
+            <li>Med spas</li>
+            <li>Day spas</li>
+            <li>Dermatology</li>
+            <li>Skin and laser clinics</li>
+            <li>Dental practices</li>
+            <li>Physiotherapy</li>
+            <li>Hair and beauty salons</li>
+            <li>Massage and wellness</li>
+            <li>IV and wellness lounges</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Numbers -->
+      <section class="numbers">
+        <div class="wrap numbers-grid">
+          <div class="reveal">
+            <p class="num"><span data-count="24">24</span>/7</p>
+            <p>Clients book while you sleep, from Instagram, Google or WhatsApp.</p>
+          </div>
+          <div class="reveal">
+            <p class="num"><span data-count="0">0</span></p>
+            <p>Double bookings. Every slot is held live while a client books it.</p>
+          </div>
+          <div class="reveal">
+            <p class="num"><span data-count="10">10</span> min</p>
+            <p>A tapped time is held for the client while they add their details.</p>
+          </div>
+          <div class="reveal">
+            <p class="num"><span data-count="3">3</span></p>
+            <p>Countries, currencies and payment rails: USA, UK and Pakistan.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Feature stories -->
+      <section id="features" class="section">
+        <div class="wrap">
+          <header class="section-head reveal">
+            <p class="kicker">Everything in one place</p>
+            <h2>Clinic booking software that feels as premium as your treatments.</h2>
+            <p>
+              From the first tap on your booking link to the follow-up after the visit, Seralia runs
+              the whole journey.
+            </p>
+          </header>
+
+          <article class="story">
+            <div class="story-copy reveal">
+              <p class="kicker">Your booking page</p>
+              <h3>A booking page clients actually enjoy using.</h3>
+              <p>
+                Your logo, your colours, your photos. Clients see your treatments, prices, team and
+                opening hours, then book in under a minute on any phone. Share one link on
+                Instagram, Google and WhatsApp.
+              </p>
+              <ul class="ticks">
+                <li>Your own address, e.g. <code>/b/your-clinic</code></li>
+                <li>Treatment photos, packages and prices</li>
+                <li>Client accounts, My bookings, reschedule and cancel</li>
+                <li>Add to calendar, directions, call and WhatsApp buttons</li>
+              </ul>
+            </div>
+            <div class="story-media reveal">
+              <figure class="frame frame-desktop">
+                <div class="frame-bar">
+                  <i></i><i></i><i></i><span>booking.quickslogix.com/b/maison-lumiere</span>
+                </div>
+                <img
+                  loading="lazy"
+                  src="/site/shots/d-client-1600.webp"
+                  srcset="/site/shots/d-client-900.webp 900w, /site/shots/d-client-1600.webp 1600w"
+                  sizes="(max-width: 900px) 92vw, 640px"
+                  width="1600"
+                  height="1000"
+                  alt="A clinic's own Seralia booking page with photos, opening hours and a Book now button"
+                />
+              </figure>
+              <figure class="frame frame-phone frame-phone-side">
+                <img
+                  loading="lazy"
+                  src="/site/shots/m-client-600.webp"
+                  width="600"
+                  height="1298"
+                  alt="The same booking page on a phone with bottom navigation"
+                />
+              </figure>
+            </div>
+          </article>
+
+          <article class="story story-flip">
+            <div class="story-copy reveal">
+              <p class="kicker">Real-time slots</p>
+              <h3>Live availability. Never a double booking.</h3>
+              <p>
+                Slots come from each team member's hours, time off, treatment length and buffers.
+                When a client taps a time it is held for them, and every screen updates instantly,
+                so the front desk and the website never clash.
+              </p>
+              <ul class="ticks">
+                <li>Next free time shown up front</li>
+                <li>Pick a person or "anyone available"</li>
+                <li>Buffers before and after each treatment</li>
+                <li>Book outside hours from the desk when you need to</li>
+              </ul>
+            </div>
+            <div class="story-media reveal">
+              <figure class="frame frame-desktop">
+                <div class="frame-bar"><i></i><i></i><i></i><span>Choose a time</span></div>
+                <img
+                  loading="lazy"
+                  src="/site/shots/d-slots-1600.webp"
+                  srcset="/site/shots/d-slots-900.webp 900w, /site/shots/d-slots-1600.webp 1600w"
+                  sizes="(max-width: 900px) 92vw, 640px"
+                  width="1600"
+                  height="1000"
+                  alt="Choosing a package, a specialist, a day and a time slot on the Seralia booking page"
+                />
+              </figure>
+            </div>
+          </article>
+
+          <article class="story">
+            <div class="story-copy reveal">
+              <p class="kicker">Packages and multi-treatment booking</p>
+              <h3>Sell packages. Book several treatments in one go.</h3>
+              <p>
+                Offer options like "1 area, 2 areas, 3 areas" or "60 or 90 minutes", each with its
+                own price and length. Clients can add a facial and a massage to the same visit and
+                pay once.
+              </p>
+              <ul class="ticks">
+                <li>Up to 20 packages per treatment</li>
+                <li>Deposits, fixed or percentage</li>
+                <li>Promo codes for launches and quiet days</li>
+              </ul>
+            </div>
+            <div class="story-media reveal">
+              <figure class="frame frame-desktop">
+                <div class="frame-bar"><i></i><i></i><i></i><span>Services</span></div>
+                <img
+                  loading="lazy"
+                  src="/site/shots/d-services-1600.webp"
+                  srcset="
+                    /site/shots/d-services-900.webp   900w,
+                    /site/shots/d-services-1600.webp 1600w
+                  "
+                  sizes="(max-width: 900px) 92vw, 640px"
+                  width="1600"
+                  height="1000"
+                  alt="The Services screen with treatment photos, categories, packages and prices"
+                />
+              </figure>
+              <figure class="frame frame-phone frame-phone-side">
+                <img
+                  loading="lazy"
+                  src="/site/shots/m-service-600.webp"
+                  width="600"
+                  height="1298"
+                  alt="A treatment page on a phone with photo, price and a Choose a package button"
+                />
+              </figure>
+            </div>
+          </article>
+
+          <article class="story story-flip">
+            <div class="story-copy reveal">
+              <p class="kicker">Patient records</p>
+              <h3>Patient records and prescriptions, built in.</h3>
+              <p>
+                Every patient's visits, notes, before and after photos and prescriptions in one
+                place. Print a prescription on your own letterhead in one click. Only the roles you
+                choose can open records.
+              </p>
+              <ul class="ticks">
+                <li>Search by name or phone number</li>
+                <li>Clinical notes and photo history</li>
+                <li>Prescription designer with your letterhead</li>
+              </ul>
+            </div>
+            <div class="story-media reveal">
+              <figure class="frame frame-desktop">
+                <div class="frame-bar"><i></i><i></i><i></i><span>Patients</span></div>
+                <img
+                  loading="lazy"
+                  src="/site/shots/d-patients-1600.webp"
+                  srcset="
+                    /site/shots/d-patients-900.webp   900w,
+                    /site/shots/d-patients-1600.webp 1600w
+                  "
+                  sizes="(max-width: 900px) 92vw, 640px"
+                  width="1600"
+                  height="1000"
+                  alt="The Patients screen with a searchable list of patients and their visit counts"
+                />
+              </figure>
+            </div>
+          </article>
+
+          <article class="story">
+            <div class="story-copy reveal">
+              <p class="kicker">WhatsApp, SMS and email</p>
+              <h3>Reminders that cut no-shows, from your own number.</h3>
+              <p>
+                Confirmations, reminders and changes go out automatically on WhatsApp, SMS and email
+                from your business's own sender. Our team sets the numbers up for you, so there is
+                nothing technical to do.
+              </p>
+              <ul class="ticks">
+                <li>Branded emails for clients and your team</li>
+                <li>Campaigns to clients who said yes to offers</li>
+                <li>One-tap unsubscribe and daily send limits</li>
+              </ul>
+            </div>
+            <div class="story-media reveal">
+              <figure class="frame frame-desktop">
+                <div class="frame-bar"><i></i><i></i><i></i><span>Campaigns</span></div>
+                <img
+                  loading="lazy"
+                  src="/site/shots/d-campaigns-1600.webp"
+                  srcset="
+                    /site/shots/d-campaigns-900.webp   900w,
+                    /site/shots/d-campaigns-1600.webp 1600w
+                  "
+                  sizes="(max-width: 900px) 92vw, 640px"
+                  width="1600"
+                  height="1000"
+                  alt="Writing a campaign to clients with email, SMS and WhatsApp previews"
+                />
+              </figure>
+            </div>
+          </article>
+
+          <article class="story story-flip">
+            <div class="story-copy reveal">
+              <p class="kicker">Payments</p>
+              <h3>Get paid upfront with Stripe or PayFast.</h3>
+              <p>
+                Take a deposit or the full price when clients book. Money goes straight to your own
+                Stripe account in the USA and UK, or your PayFast account in Pakistan, with cards,
+                bank accounts, JazzCash and Easypaisa.
+              </p>
+              <ul class="ticks">
+                <li>Unpaid holds release themselves</li>
+                <li>Pay at the clinic still available</li>
+                <li>Card details never touch your desk</li>
+              </ul>
+            </div>
+            <div class="story-media reveal">
+              <div class="pay-card">
+                <div class="pay-head">
+                  <span>Signature HydraFacial</span>
+                  <b>£120.00</b>
+                </div>
+                <p class="pay-sub">Deposit due now</p>
+                <p class="pay-amount">£30.00</p>
+                <div class="pay-options">
+                  <span class="pay-opt is-on"
+                    ><b>Pay now by card</b><small>Stripe, Apple Pay, Google Pay</small></span
+                  >
+                  <span class="pay-opt"
+                    ><b>Pay online in Pakistan</b><small>PayFast, JazzCash, Easypaisa</small></span
+                  >
+                  <span class="pay-opt"><b>Pay at the clinic</b><small>Keep it simple</small></span>
+                </div>
+                <span class="pay-badge">Paid, booking confirmed</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="story">
+            <div class="story-copy reveal">
+              <p class="kicker">Reports and insights</p>
+              <h3>Know your takings, your best treatments and your busiest people.</h3>
+              <p>
+                Takings over time, visits, missed appointments, online share, new clients,
+                treatments by revenue and takings per team member. Choose 7, 30 or 90 days or any
+                range.
+              </p>
+              <ul class="ticks">
+                <li>Daily takings chart and live Today screen</li>
+                <li>Missed and cancelled visits tracked</li>
+                <li>Per-person and per-treatment breakdowns</li>
+              </ul>
+            </div>
+            <div class="story-media reveal">
+              <figure class="frame frame-desktop">
+                <div class="frame-bar"><i></i><i></i><i></i><span>Reports</span></div>
+                <img
+                  loading="lazy"
+                  src="/site/shots/d-reports-1600.webp"
+                  srcset="
+                    /site/shots/d-reports-900.webp   900w,
+                    /site/shots/d-reports-1600.webp 1600w
+                  "
+                  sizes="(max-width: 900px) 92vw, 640px"
+                  width="1600"
+                  height="1000"
+                  alt="Seralia reports with takings, visits, missed visits and a takings chart"
+                />
+              </figure>
+              <figure class="frame frame-phone frame-phone-side">
+                <img
+                  loading="lazy"
+                  src="/site/shots/m-reports-600.webp"
+                  width="600"
+                  height="1298"
+                  alt="Reports on a phone"
+                />
+              </figure>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Product tour -->
+      <section id="product" class="section tour">
+        <div class="wrap">
+          <header class="section-head reveal">
+            <p class="kicker">Product tour</p>
+            <h2>Every screen your team needs. Nothing it doesn't.</h2>
+          </header>
+          <div class="tabs reveal" role="tablist" aria-label="Seralia screens">
+            <button
+              role="tab"
+              aria-selected="true"
+              aria-controls="tour-panel"
+              data-shot="d-today"
+              data-caption="Today: who is in, who is next and what you will take today."
+            >
+              Today
+            </button>
+            <button
+              role="tab"
+              aria-selected="false"
+              aria-controls="tour-panel"
+              data-shot="d-calendar"
+              data-caption="Calendar: every team member side by side, with drag-free booking from the desk."
+            >
+              Calendar
+            </button>
+            <button
+              role="tab"
+              aria-selected="false"
+              aria-controls="tour-panel"
+              data-shot="d-clients"
+              data-caption="Clients: visits, spend and contact details for everyone who has booked."
+            >
+              Clients
+            </button>
+            <button
+              role="tab"
+              aria-selected="false"
+              aria-controls="tour-panel"
+              data-shot="d-team"
+              data-caption="Team: working hours, time off and logins with roles for each person."
+            >
+              Team
+            </button>
+            <button
+              role="tab"
+              aria-selected="false"
+              aria-controls="tour-panel"
+              data-shot="d-settings"
+              data-caption="Settings: your booking link, branding, cancellation rules, messaging and payments."
+            >
+              Settings
+            </button>
+            <button
+              role="tab"
+              aria-selected="false"
+              aria-controls="tour-panel"
+              data-shot="d-today-dark"
+              data-caption="Dark mode: easy on the eyes for late clinics. One tap to switch."
+            >
+              Dark mode
+            </button>
+          </div>
+          <figure class="frame frame-desktop tour-frame reveal" id="tour-panel" role="tabpanel">
+            <div class="frame-bar"><i></i><i></i><i></i><span>Seralia Business</span></div>
+            <img
+              loading="lazy"
+              src="/site/shots/d-today-1600.webp"
+              srcset="/site/shots/d-today-900.webp 900w, /site/shots/d-today-1600.webp 1600w"
+              sizes="(max-width: 1200px) 94vw, 1120px"
+              width="1600"
+              height="1000"
+              alt="Seralia product screen"
+              data-tour-img
+            />
+          </figure>
+          <p class="tour-caption" data-tour-caption aria-live="polite">
+            Today: who is in, who is next and what you will take today.
+          </p>
+        </div>
+      </section>
+
+      <!-- Feature grid -->
+      <section class="section grid-section">
+        <div class="wrap">
+          <header class="section-head reveal">
+            <p class="kicker">All features</p>
+            <h2>Built for how clinics and spas really work.</h2>
+          </header>
+          <ul class="feature-grid">
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24">
+                  <rect x="3" y="5" width="18" height="16" rx="3" />
+                  <path d="M3 10h18M8 3v4M16 3v4" /></svg
+              ></span>
+              <h3>Online booking page</h3>
+              <p>Branded, fast and mobile first, on your own link.</p>
+            </li>
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" /></svg
+              ></span>
+              <h3>Real-time slots</h3>
+              <p>Live holds, buffers, time off and "next free time".</p>
+            </li>
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM8 7V4h8v3" /></svg
+              ></span>
+              <h3>Packages</h3>
+              <p>Areas, durations and options, each with its own price.</p>
+            </li>
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18" /></svg
+              ></span>
+              <h3>Multi-treatment visits</h3>
+              <p>Several treatments in one booking and one payment.</p>
+            </li>
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24">
+                  <path d="M6 3h9l3 3v15H6z" />
+                  <path d="M9 10h6M9 14h6M9 18h4" /></svg
+              ></span>
+              <h3>Patient records</h3>
+              <p>Notes, photos and history, guarded by role.</p>
+            </li>
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24">
+                  <path d="M7 3h10v18H7z" />
+                  <path d="M10 8h4M10 12h4" /></svg
+              ></span>
+              <h3>Prescriptions</h3>
+              <p>Design once, print on your letterhead every time.</p>
+            </li>
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20Z" /></svg
+              ></span>
+              <h3>WhatsApp and SMS</h3>
+              <p>Confirmations and reminders from your own number.</p>
+            </li>
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="m3 7 9 6 9-6" /></svg
+              ></span>
+              <h3>Email</h3>
+              <p>Beautiful branded emails for clients and staff.</p>
+            </li>
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24">
+                  <path d="M3 11v2l13 5V6L3 11Z" />
+                  <path d="M16 9h2a3 3 0 0 1 0 6h-2" /></svg
+              ></span>
+              <h3>Campaigns</h3>
+              <p>Offers to clients who opted in, with unsubscribe.</p>
+            </li>
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24">
+                  <rect x="3" y="6" width="18" height="13" rx="2" />
+                  <path d="M3 10h18M7 15h3" /></svg
+              ></span>
+              <h3>Stripe and PayFast</h3>
+              <p>Deposits or full payment straight to your account.</p>
+            </li>
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24"><path d="M20 12h-4l-3 7L9 5l-3 7H2" /></svg
+              ></span>
+              <h3>Reports</h3>
+              <p>Takings, visits, no-shows, treatments and team.</p>
+            </li>
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24">
+                  <circle cx="9" cy="8" r="3" />
+                  <circle cx="17" cy="9" r="2.5" />
+                  <path d="M3 20a6 6 0 0 1 12 0M15 20a4 4 0 0 1 6-3.5" /></svg
+              ></span>
+              <h3>Team logins and roles</h3>
+              <p>Owner, manager, front desk and practitioner access.</p>
+            </li>
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24">
+                  <path d="M12 2v6M12 2l-3 3M12 2l3 3" />
+                  <rect x="6" y="9" width="12" height="13" rx="3" /></svg
+              ></span>
+              <h3>Install as an app</h3>
+              <p>On iPhone, Android and desktop, no app store needed.</p>
+            </li>
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24">
+                  <path d="M12 3a9 9 0 1 0 9 9" />
+                  <path d="M12 3v9h9" /></svg
+              ></span>
+              <h3>Promo codes</h3>
+              <p>Percentage or fixed discounts with limits and dates.</p>
+            </li>
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24">
+                  <path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z" /></svg
+              ></span>
+              <h3>Private by design</h3>
+              <p>Encrypted keys, role-based access and audit history.</p>
+            </li>
+            <li class="reveal">
+              <span class="f-icon"
+                ><svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg
+              ></span>
+              <h3>Multi-currency</h3>
+              <p>USD, GBP and PKR, each in your own time zone.</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Countries -->
+      <section id="countries" class="section countries">
+        <div class="wrap">
+          <header class="section-head reveal">
+            <p class="kicker">Made for your market</p>
+            <h2>Booking software for clinics in the USA, UK and Pakistan.</h2>
+          </header>
+          <div class="country-grid">
+            <article class="country reveal">
+              <p class="flag">USA</p>
+              <h3>Med spas and aesthetic clinics in the United States</h3>
+              <ul class="ticks">
+                <li>Prices in USD, your own time zone</li>
+                <li>Stripe cards, Apple Pay and Google Pay</li>
+                <li>SMS and email reminders</li>
+                <li>Role-based access to patient records, built with HIPAA expectations in mind</li>
+              </ul>
+            </article>
+            <article class="country reveal">
+              <p class="flag">UK</p>
+              <h3>Skin clinics and spas in the United Kingdom</h3>
+              <ul class="ticks">
+                <li>Prices in GBP, UK time</li>
+                <li>Stripe payments and deposits</li>
+                <li>WhatsApp, SMS and email reminders</li>
+                <li>Marketing only with consent, one-tap unsubscribe, designed for UK GDPR</li>
+              </ul>
+            </article>
+            <article class="country reveal">
+              <p class="flag">PK</p>
+              <h3>Clinics and salons in Pakistan</h3>
+              <ul class="ticks">
+                <li>Prices in PKR, Pakistan time</li>
+                <li>PayFast with cards, bank, JazzCash and Easypaisa</li>
+                <li>WhatsApp first reminders</li>
+                <li>Our team sets up your WhatsApp and SMS sender</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Apps -->
+      <section class="section apps">
+        <div class="wrap apps-grid">
+          <div class="apps-copy reveal">
+            <p class="kicker">On every phone</p>
+            <h2>Install Seralia like an app. For you and your clients.</h2>
+            <p>
+              Your team gets the Today screen, calendar and patients on their phone with push alerts
+              for new bookings. Your clients can add your booking page to their home screen. No app
+              store, no updates to chase.
+            </p>
+            <a class="btn btn-primary btn-lg" href="/signup">Create your clinic</a>
+          </div>
+          <div class="apps-phones reveal">
+            <figure class="frame frame-phone">
+              <img
+                loading="lazy"
+                src="/site/shots/m-today-600.webp"
+                width="600"
+                height="1298"
+                alt="The Today screen on a phone"
+              />
+            </figure>
+            <figure class="frame frame-phone">
+              <img
+                loading="lazy"
+                src="/site/shots/m-calendar-600.webp"
+                width="600"
+                height="1298"
+                alt="The team calendar on a phone"
+              />
+            </figure>
+            <figure class="frame frame-phone">
+              <img
+                loading="lazy"
+                src="/site/shots/m-client-600.webp"
+                width="600"
+                height="1298"
+                alt="A clinic's booking page on a phone"
+              />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- Done for you -->
+      <section class="section care">
+        <div class="wrap care-grid">
+          <div class="reveal">
+            <p class="kicker">Set up for you</p>
+            <h2>Not technical? You don't need to be.</h2>
+          </div>
+          <ol class="steps">
+            <li class="reveal">
+              <b>1</b>
+              <h3>Create your clinic</h3>
+              <p>
+                Add your name, country and first treatment. Your booking link is live straight away.
+              </p>
+            </li>
+            <li class="reveal">
+              <b>2</b>
+              <h3>We connect your messaging</h3>
+              <p>Tap "Request setup" and our team connects your WhatsApp and SMS sender for you.</p>
+            </li>
+            <li class="reveal">
+              <b>3</b>
+              <h3>Share your link</h3>
+              <p>Put it on Instagram, Google Business and WhatsApp. Bookings start arriving.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- Pricing -->
+      <section id="pricing" class="section pricing">
+        <div class="wrap">
+          <header class="section-head reveal">
+            <p class="kicker">Pricing</p>
+            <h2>Simple plans. Every plan starts with a 14-day free trial.</h2>
+            <div class="currency" role="radiogroup" aria-label="Currency">
+              <button role="radio" aria-checked="true" data-cur="usd">USD</button>
+              <button role="radio" aria-checked="false" data-cur="gbp">GBP</button>
+              <button role="radio" aria-checked="false" data-cur="pkr">PKR</button>
+            </div>
+          </header>
+          <div class="plans">
+            <article class="plan reveal">
+              <h3>Starter</h3>
+              <p class="plan-for">For a solo practitioner or a small studio.</p>
+              <p class="price">
+                <span data-price data-usd="$29" data-gbp="£24" data-pkr="Rs 4,999">$29</span
+                ><small>/month</small>
+              </p>
+              <ul class="ticks">
+                <li>Up to 3 team members</li>
+                <li>300 bookings a month</li>
+                <li>Booking page and live calendar</li>
+                <li>Email and SMS reminders</li>
+                <li>Patient records and reports</li>
+              </ul>
+              <a class="btn btn-ghost" href="/signup">Start free</a>
+            </article>
+            <article class="plan plan-featured reveal">
+              <p class="plan-tag">Most popular</p>
+              <h3>Growth</h3>
+              <p class="plan-for">For a busy clinic with a front desk.</p>
+              <p class="price">
+                <span data-price data-usd="$79" data-gbp="£65" data-pkr="Rs 12,999">$79</span
+                ><small>/month</small>
+              </p>
+              <ul class="ticks">
+                <li>Up to 10 team members</li>
+                <li>1,500 bookings a month</li>
+                <li>WhatsApp reminders</li>
+                <li>Online payments and deposits</li>
+                <li>Promo codes and campaigns</li>
+                <li>Team notifications</li>
+              </ul>
+              <a class="btn btn-champagne" href="/signup">Start free</a>
+            </article>
+            <article class="plan reveal">
+              <h3>Pro</h3>
+              <p class="plan-for">Unlimited team and bookings, every feature.</p>
+              <p class="price">
+                <span data-price data-usd="$149" data-gbp="£119" data-pkr="Rs 24,999">$149</span
+                ><small>/month</small>
+              </p>
+              <ul class="ticks">
+                <li>Unlimited team members</li>
+                <li>Unlimited bookings</li>
+                <li>Everything in Growth</li>
+                <li>Priority setup help</li>
+              </ul>
+              <a class="btn btn-ghost" href="/signup">Start free</a>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq" class="section faq">
+        <div class="wrap faq-grid">
+          <header class="reveal">
+            <p class="kicker">FAQ</p>
+            <h2>Questions clinics ask us.</h2>
+            <p>
+              Something else? Start a free trial and use Help in your portal, we answer quickly.
+            </p>
+          </header>
+          <div class="faq-list">
+            <details class="reveal" open>
+              <summary>What kind of businesses is Seralia for?</summary>
+              <p>
+                Aesthetic and skin clinics, med spas, day spas, dermatology, dental and
+                physiotherapy practices, and salons that book appointments by time and staff member.
+              </p>
+            </details>
+            <details class="reveal">
+              <summary>Can two clients book the same time slot?</summary>
+              <p>
+                No. When a client taps a time, Seralia holds it for them for 10 minutes and every
+                other booking page and the staff calendar update live, so the same slot can never be
+                booked twice.
+              </p>
+            </details>
+            <details class="reveal">
+              <summary>Do reminders go out on WhatsApp?</summary>
+              <p>
+                Yes. Confirmations and reminders go by email, SMS and WhatsApp from your own
+                business number. Our team sets up the WhatsApp and SMS sender for you.
+              </p>
+            </details>
+            <details class="reveal">
+              <summary>Which payment providers are supported?</summary>
+              <p>
+                Stripe for the USA and UK, and PayFast for Pakistan (cards, bank accounts, JazzCash
+                and Easypaisa). Money goes straight to your own account. You can also take deposits
+                or let clients pay at the clinic.
+              </p>
+            </details>
+            <details class="reveal">
+              <summary>Can I keep patient records in Seralia?</summary>
+              <p>
+                Yes. Each patient has a record with visit history, clinical notes, before and after
+                photos and prescriptions you can print on your own letterhead. Access is limited by
+                team role.
+              </p>
+            </details>
+            <details class="reveal">
+              <summary>Is there an app?</summary>
+              <p>
+                Seralia installs as an app on iPhone, Android and desktop straight from the browser,
+                for your team and for your clients. No app store download is needed.
+              </p>
+            </details>
+            <details class="reveal">
+              <summary>Is there a free trial?</summary>
+              <p>
+                Yes. Every plan starts with a 14-day free trial. You can create your business and
+                take real bookings the same day.
+              </p>
+            </details>
+            <details class="reveal">
+              <summary>Which countries and currencies does Seralia support?</summary>
+              <p>
+                The USA (USD), the UK (GBP) and Pakistan (PKR), with each business in its own time
+                zone.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Final CTA -->
+      <section class="final">
+        <div class="wrap final-inner reveal">
+          <img
+            src="/site/brand/seralia-symbol-light.svg"
+            width="56"
+            height="70"
+            alt=""
+            class="final-mark"
+          />
+          <h2>Give your clinic the booking experience it deserves.</h2>
+          <p>Set up in minutes. Your first 14 days are free.</p>
+          <div class="cta-row">
+            <a class="btn btn-champagne btn-lg" href="/signup">Start your free trial</a>
+            <a class="btn btn-on-dark btn-lg" href="/login">Log in</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-grid">
+        <div>
+          <a href="/" class="brand" aria-label="Seralia home">
+            <img src="/site/brand/seralia-mark.svg" width="32" height="32" alt="" />
+            <span>Seralia</span>
+          </a>
+          <p>
+            Online booking and practice software for clinics, med spas and spas in the USA, UK and
+            Pakistan.
+          </p>
+        </div>
+        <nav aria-label="Product">
+          <h3>Product</h3>
+          <a href="#features">Features</a>
+          <a href="#product">Product tour</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <nav aria-label="For">
+          <h3>For</h3>
+          <a href="#countries">Clinics in the USA</a>
+          <a href="#countries">Clinics in the UK</a>
+          <a href="#countries">Clinics in Pakistan</a>
+        </nav>
+        <nav aria-label="Account">
+          <h3>Account</h3>
+          <a href="/signup">Start free trial</a>
+          <a href="/login">Business log in</a>
+        </nav>
+      </div>
+      <div class="wrap footer-base">
+        <p>© <span data-year>2026</span> Seralia. All rights reserved.</p>
+        <p>Photos in product screens via Unsplash.</p>
+      </div>
+    </footer>
+
+    <script src="/site/site.js" defer></script>
+  </body>
+</html>

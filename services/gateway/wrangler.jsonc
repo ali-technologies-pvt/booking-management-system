@@ -4,6 +4,12 @@
   "name": "booking-web",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
-  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "none" },
+  // The home address always reaches the worker: it picks the website or the Business Portal.
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "none",
+    "run_worker_first": ["/"],
+  },
   "services": [{ "binding": "API", "service": "booking-api" }],
 }

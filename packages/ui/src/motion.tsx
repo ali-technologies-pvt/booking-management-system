@@ -51,7 +51,14 @@ export const CountUp = ({
   );
 };
 
-/** The platform mark: three booking slots. `animated` fills them in a loop while waiting. */
+/** The Seralia S as a path, shared by the mark and anything that draws it. */
+export const SERALIA_S_PATH = 'M41.6 17.4A10.4 9.9 0 1 0 32 32A10.4 9.9 0 1 1 22.4 46.6';
+
+/**
+ * The Seralia mark: an S drawn as one stroke, with a champagne dot for the booked moment.
+ * `tone` picks the tile: emerald ('blue', the brand default) or deep ink ('navy').
+ * `animated` draws the S and drops the dot in a loop while waiting.
+ */
 export const BrandMark = ({
   size = 40,
   animated = false,
@@ -62,41 +69,50 @@ export const BrandMark = ({
   animated?: boolean;
   tone?: 'navy' | 'blue';
   className?: string;
-}) => {
-  const bars = [
-    { width: '100%', colour: '#d8bf8f' },
-    { width: '66%', colour: '#ffffff' },
-    { width: '84%', colour: tone === 'navy' ? '#1f5a48' : '#1b1a1f' },
-  ];
-  return (
-    <span
-      aria-hidden
-      className={clsx('flex shrink-0 flex-col justify-center', className)}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.28,
-        background: tone === 'navy' ? '#1b1a1f' : '#1f5a48',
-        gap: size * 0.11,
-        padding: `0 ${size * 0.22}px`,
-      }}
-    >
-      {bars.map((bar, i) => (
-        <span
-          key={i}
-          className="block origin-left"
-          style={{
-            width: bar.width,
-            height: size * 0.11,
-            borderRadius: size,
-            background: bar.colour,
-            animation: animated ? `slot 1.6s ${i * 150}ms var(--ease-out-quint) infinite` : '',
-          }}
-        />
-      ))}
-    </span>
-  );
-};
+}) => (
+  <span
+    aria-hidden
+    className={clsx('block shrink-0 overflow-hidden', className)}
+    style={{
+      width: size,
+      height: size,
+      borderRadius: size * 0.26,
+      background: tone === 'navy' ? '#1b1a1f' : '#1f5a48',
+    }}
+  >
+    <svg viewBox="0 0 64 64" width={size} height={size} className="block">
+      <path
+        d={SERALIA_S_PATH}
+        fill="none"
+        stroke="#f6f2ea"
+        strokeWidth={6.6}
+        strokeLinecap="round"
+        style={
+          animated
+            ? {
+                strokeDasharray: 80,
+                animation: 'mark-draw 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite',
+              }
+            : undefined
+        }
+      />
+      <circle
+        cx={47.6}
+        cy={12.6}
+        r={4.1}
+        fill="#d8bf8f"
+        style={
+          animated
+            ? {
+                transformOrigin: '47.6px 12.6px',
+                animation: 'mark-dot 1.8s var(--ease-out-quint) infinite',
+              }
+            : undefined
+        }
+      />
+    </svg>
+  </span>
+);
 
 /** Full-area wait with the animated mark. For first loads, not for every small fetch. */
 export const Preloader = ({ label = 'Loading' }: { label?: string }) => (

@@ -58,7 +58,7 @@ const AuthFrame = ({
     <aside className="relative hidden flex-col justify-between overflow-hidden bg-navy p-12 text-white lg:flex xl:p-16">
       <div className="flex items-center gap-3">
         <BrandMark size={40} tone="blue" />
-        <span className="font-display text-lg font-semibold">Business Portal</span>
+        <span className="font-display text-lg font-semibold">Seralia</span>
       </div>
       <div>
         <h2 className="max-w-lg text-[2.75rem] leading-[1.02] font-bold xl:text-[3.25rem]">
@@ -137,7 +137,7 @@ export const LoginPage = () => {
   };
 
   return (
-    <AuthFrame title="Welcome back" subtitle="Sign in to your Business Portal.">
+    <AuthFrame title="Welcome back" subtitle="Sign in to Seralia Business.">
       <form onSubmit={submit} className="flex flex-col gap-4">
         {login.error instanceof ApiRequestError ? <Notice>{login.error.message}</Notice> : null}
         <Field label="Business web address" hint="The name in your booking link, e.g. glow">

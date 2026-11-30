@@ -36,8 +36,8 @@ export const Shell = () => {
         <div className="mb-8 flex items-center gap-3 px-2">
           <BrandMark size={40} tone="blue" />
           <div>
-            <p className="font-display text-[17px] font-semibold">Super Admin</p>
-            <p className="text-xs text-sky/80">Platform control</p>
+            <p className="font-display text-[17px] font-semibold">Seralia</p>
+            <p className="text-xs text-sky/80">Super Admin console</p>
           </div>
         </div>
         <nav className="scrollbar-thin -mx-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2">

@@ -162,7 +162,7 @@ export const Shell = () => {
             <p className="truncate font-display text-[17px] leading-tight font-semibold">
               {business.name}
             </p>
-            <p className="text-xs text-ink-faint">Business Portal</p>
+            <p className="text-xs text-ink-faint">Seralia Business</p>
           </div>
         </div>
         <nav
@@ -234,7 +234,7 @@ export const Shell = () => {
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-[15px] font-semibold">{business.name}</p>
-          <p className="text-[11px] text-ink-faint">Business Portal</p>
+          <p className="text-[11px] text-ink-faint">Seralia Business</p>
         </div>
         <div className="flex items-center [&_button]:text-ink-muted [&_button:hover]:bg-surface-muted [&_button:hover]:text-ink">
           {can(session.user.role, 'manageStaff') ? (

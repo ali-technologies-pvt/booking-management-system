@@ -1,6 +1,7 @@
 /**
  * The front door when everything lives on one domain (e.g. booking.quickslogix.com):
  *
+ *   /               -> the Seralia website, or the Business Portal for a signed-in business
  *   /api/...        -> the API worker (the /api prefix is removed)
  *   /admin/...      -> Super Admin Portal
  *   /b/<business>/  -> that business's Client Portal (booking page)
@@ -13,6 +14,13 @@ interface Env {
   ASSETS: Fetcher;
   API: Fetcher;
 }
+
+/** Set by the Business Portal while a business is signed in on this browser (no token in it). */
+const PORTAL_COOKIE = 'seralia_portal';
+const signedIn = (request: Request): boolean =>
+  (request.headers.get('Cookie') ?? '')
+    .split(';')
+    .some((part) => part.trim() === `${PORTAL_COOKIE}=1`);
 
 const appFor = (pathname: string): string => {
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return '/admin/';
@@ -43,11 +51,14 @@ export default {
       });
     }
 
-    const app = appFor(url.pathname);
+    // The home address: visitors and search engines get the website, businesses their portal.
+    const home = url.pathname === '/';
+    const app = home && !signedIn(request) ? '/site/' : appFor(url.pathname);
     const page = await env.ASSETS.fetch(new Request(new URL(app, url), request));
     const headers = new Headers(page.headers);
     // Pages always come fresh, so a new release shows up straight away.
     headers.set('Cache-Control', 'no-cache');
+    if (home) headers.set('Vary', 'Cookie');
     return new Response(page.body, { status: page.ok ? 200 : page.status, headers });
   },
 } satisfies ExportedHandler<Env>;
