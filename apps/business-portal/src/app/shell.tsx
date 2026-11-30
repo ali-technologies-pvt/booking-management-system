@@ -13,6 +13,7 @@ import {
   Settings,
   Store,
   LayoutDashboard,
+  Megaphone,
   Tag,
   Users,
   UserRound,
@@ -50,6 +51,13 @@ const navigation = [
     icon: Store,
     end: false,
     show: (role: Parameters<typeof can>[0]) => can(role, 'manageSettings'),
+  },
+  {
+    to: '/campaigns',
+    label: 'Campaigns',
+    icon: Megaphone,
+    end: false,
+    show: (role: Parameters<typeof can>[0]) => can(role, 'manageCatalog'),
   },
   {
     to: '/promotions',

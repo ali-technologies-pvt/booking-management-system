@@ -1,4 +1,8 @@
 import type {
+  Campaign,
+  CampaignAudienceCounts,
+  CampaignInput,
+  CampaignTestInput,
   NotificationOverview,
   NotificationSetupRequestInput,
   MyPlan,
@@ -84,6 +88,11 @@ export const createBusinessApi = (options: ClientOptions) => {
       http.patch<Branding>('/v1/settings/branding', input),
     updateBookingRules: (input: Partial<TenantSettings>) =>
       http.put<TenantSettings>('/v1/settings/booking', input),
+    campaigns: () => http.get<Campaign[]>('/v1/campaigns'),
+    campaignAudience: () => http.get<CampaignAudienceCounts>('/v1/campaigns/audience'),
+    sendCampaign: (input: CampaignInput) => http.post<Campaign>('/v1/campaigns', input),
+    testCampaign: (input: CampaignTestInput) =>
+      http.post<{ ok: true }>('/v1/campaigns/test', input),
     notificationSetup: () => http.get<NotificationOverview>('/v1/settings/notification-setup'),
     requestNotificationSetup: (input: NotificationSetupRequestInput) =>
       http.post<NotificationOverview>('/v1/settings/notification-setup/request', input),

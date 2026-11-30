@@ -1,6 +1,7 @@
 import { notificationJobSchema, type NotificationJob } from '@platform/contracts';
 import { createDb } from '@platform/db';
 import { sendAccountEmail } from './account-email';
+import { sendCampaignBatch } from './campaigns';
 import { dispatch, RetryLater } from './dispatch';
 import { dueReminders, releaseUnpaidBookings } from './reminders';
 
@@ -15,6 +16,8 @@ export interface Env {
   CLIENT_PORTAL_URL?: string;
   /** Where the Business Portal lives, for the "Open calendar" button in new-booking emails. */
   BUSINESS_PORTAL_URL?: string;
+  /** The API's public address, for "stop these emails" links in offers. */
+  API_PUBLIC_URL?: string;
   /** Optional: without these, team notifications on phones and computers are skipped. */
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
@@ -38,6 +41,18 @@ export default {
         continue;
       }
       try {
+        if (parsed.data.type === 'campaign.send') {
+          const next = await sendCampaignBatch(parsed.data, {
+            db,
+            encryptionKey: env.ENCRYPTION_KEY,
+            email,
+            clientPortalUrl: env.CLIENT_PORTAL_URL,
+            apiPublicUrl: env.API_PUBLIC_URL,
+          });
+          if (next) await env.NOTIFICATIONS.send(next);
+          message.ack();
+          continue;
+        }
         if (parsed.data.type === 'account.email') {
           await sendAccountEmail(parsed.data, { db, email });
           message.ack();

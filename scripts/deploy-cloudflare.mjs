@@ -257,6 +257,7 @@ step('Notifications worker');
 const notificationsConfig = productionConfig(notificationsDir, {
   CLIENT_PORTAL_URL: clientPortal,
   BUSINESS_PORTAL_URL: businessPortal,
+  API_PUBLIC_URL: api,
   EMAIL_FROM: emailFrom,
   VAPID_PUBLIC_KEY: secrets.VAPID_PUBLIC_KEY,
 });

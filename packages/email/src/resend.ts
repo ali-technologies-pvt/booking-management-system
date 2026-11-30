@@ -28,6 +28,8 @@ export interface EmailMessage {
   /** Where the client's reply goes, usually the business's own inbox. */
   replyTo?: string | null;
   attachments?: EmailAttachment[];
+  /** Extra headers, e.g. List-Unsubscribe on offers. */
+  headers?: Record<string, string>;
 }
 
 /** The bare address from "Name <address>" or "address". */
@@ -52,7 +54,7 @@ const toBase64 = (text: string): string => {
 /** 5xx and 429 are temporary; 4xx means the request itself is wrong and retrying won't help. */
 const isRetryableStatus = (status: number): boolean => status === 429 || status >= 500;
 
-const isEmailAddress = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+export const isEmailAddress = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 /** Sends one email through Resend, with an HTML and a plain-text version. */
 export const sendEmail = async (
@@ -66,34 +68,69 @@ export const sendEmail = async (
   const response = await fetcher('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${settings.apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: senderWithName(settings.from, message.fromName),
-      to: [message.to],
-      subject: message.subject,
-      html: message.html,
-      text: message.text,
-      ...(message.replyTo && isEmailAddress(message.replyTo)
-        ? { reply_to: [message.replyTo] }
-        : {}),
-      ...(message.attachments?.length
-        ? {
-            attachments: message.attachments.map((file) => ({
-              filename: file.filename,
-              content: toBase64(file.content),
-              content_type: file.contentType,
-            })),
-          }
-        : {}),
-    }),
+    body: JSON.stringify(payload(settings, message)),
   });
-  if (!response.ok) {
-    const body = await response.text().catch(() => '');
-    return {
-      ok: false,
-      retryable: isRetryableStatus(response.status),
-      error: `HTTP ${response.status}: ${body.slice(0, 300)}`,
-    };
-  }
+  if (!response.ok) return failed(response);
   const json = (await response.json().catch(() => ({}))) as { id?: string };
   return { ok: true, providerRef: json.id ?? null };
 };
+
+const failed = async (response: Response): Promise<SendResult & { ok: false }> => {
+  const body = await response.text().catch(() => '');
+  return {
+    ok: false,
+    retryable: isRetryableStatus(response.status),
+    error: `HTTP ${response.status}: ${body.slice(0, 300)}`,
+  };
+};
+
+/**
+ * Sends up to 100 different emails in one request (Resend's batch endpoint, no attachments).
+ * Either all are accepted or none are; the result per email is in the same order.
+ */
+export const sendEmailBatch = async (
+  settings: EmailSettings,
+  messages: EmailMessage[],
+  fetcher: Fetcher = fetch,
+): Promise<SendResult[]> => {
+  const valid = messages.filter((m) => isEmailAddress(m.to));
+  const results = new Map<EmailMessage, SendResult>();
+  if (valid.length > 0) {
+    const response = await fetcher('https://api.resend.com/emails/batch', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${settings.apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(valid.map((m) => payload(settings, { ...m, attachments: [] }))),
+    });
+    if (!response.ok) {
+      const failure = await failed(response);
+      for (const m of valid) results.set(m, failure);
+    } else {
+      const json = (await response.json().catch(() => ({}))) as { data?: { id?: string }[] };
+      valid.forEach((m, i) =>
+        results.set(m, { ok: true, providerRef: json.data?.[i]?.id ?? null }),
+      );
+    }
+  }
+  return messages.map(
+    (m) => results.get(m) ?? { ok: false, retryable: false, error: 'No valid email address' },
+  );
+};
+
+const payload = (settings: EmailSettings, message: EmailMessage) => ({
+  from: senderWithName(settings.from, message.fromName),
+  to: [message.to],
+  subject: message.subject,
+  html: message.html,
+  text: message.text,
+  ...(message.replyTo && isEmailAddress(message.replyTo) ? { reply_to: [message.replyTo] } : {}),
+  ...(message.attachments?.length
+    ? {
+        attachments: message.attachments.map((file) => ({
+          filename: file.filename,
+          content: toBase64(file.content),
+          content_type: file.contentType,
+        })),
+      }
+    : {}),
+  ...(message.headers ? { headers: message.headers } : {}),
+});

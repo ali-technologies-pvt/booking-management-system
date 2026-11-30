@@ -90,6 +90,9 @@ importers:
       '@platform/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@platform/email':
+        specifier: workspace:*
+        version: link:../../packages/email
       '@platform/scheduling':
         specifier: workspace:*
         version: link:../../packages/scheduling

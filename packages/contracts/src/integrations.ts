@@ -103,6 +103,13 @@ export const notificationJobSchema = z.discriminatedUnion('type', [
     appointmentId: z.string(),
     reminder: z.enum(['24h', '2h']),
   }),
+  /** Sends the next batch of a campaign, from `cursor` (the last client id done) onward. */
+  z.object({
+    type: z.literal('campaign.send'),
+    tenantId: z.string(),
+    campaignId: z.string(),
+    cursor: z.string().nullable(),
+  }),
   /** Account emails for a client of a business: confirm the address, or reset the password. */
   z.object({
     type: z.literal('account.email'),

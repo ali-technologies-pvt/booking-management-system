@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@platform/contracts": "workspace:*",
+    "@platform/email": "workspace:*",
     "@platform/scheduling": "workspace:*",
     "@platform/sdk": "workspace:*",
     "@platform/ui": "workspace:*",

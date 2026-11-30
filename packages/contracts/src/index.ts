@@ -11,6 +11,7 @@ export * from './platform';
 export * from './links';
 export * from './payments';
 export * from './promotions';
+export * from './campaigns';
 export * from './push';
 export * from './reports';
 export * from './console';

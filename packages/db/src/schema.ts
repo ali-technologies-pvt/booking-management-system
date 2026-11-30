@@ -417,6 +417,36 @@ export const promotions = sqliteTable(
 );
 
 /**
+ * An offer or announcement a business sends to the clients who agreed to hear from it.
+ * Each recipient's delivery is a row in `notifications` with template `campaign:<id>`.
+ */
+export const campaigns = sqliteTable(
+  'campaigns',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    /** Email subject, also the headline. */
+    subject: text('subject').notNull(),
+    message: text('message').notNull(),
+    promotionId: text('promotion_id').references(() => promotions.id, { onDelete: 'set null' }),
+    audience: text('audience', { enum: ['all', 'recent', 'lapsed'] }).notNull(),
+    /** JSON list of channels: email, sms. */
+    channels: text('channels', { mode: 'json' }).$type<('email' | 'sms')[]>().notNull(),
+    status: text('status', { enum: ['sending', 'sent', 'failed'] })
+      .notNull()
+      .default('sending'),
+    /** How many clients matched when it was sent. */
+    audienceSize: integer('audience_size').notNull().default(0),
+    sentCount: integer('sent_count').notNull().default(0),
+    failedCount: integer('failed_count').notNull().default(0),
+    createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    finishedAt: integer('finished_at'),
+  },
+  (t) => [index('campaigns_tenant_idx').on(t.tenantId, t.createdAt)],
+);
+
+/**
  * What the platform sells: a plan's price per currency, its limits and switched-on features.
  * Prices are monthly, in minor units. A null limit means no limit.
  */

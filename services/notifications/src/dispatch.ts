@@ -62,7 +62,7 @@ export interface DispatchDeps {
 /** Thrown when a provider had a temporary problem; the queue will try the job again later. */
 export class RetryLater extends Error {}
 
-export type AppointmentJob = Exclude<NotificationJob, { type: 'account.email' }>;
+export type AppointmentJob = Exclude<NotificationJob, { type: 'account.email' | 'campaign.send' }>;
 
 const kindFor = (job: AppointmentJob): MessageKind => {
   if (job.type === 'appointment.confirmed') return 'confirmation';
