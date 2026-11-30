@@ -125,8 +125,8 @@ export const Shell = () => {
   const items = navigation.filter((item) => item.show(session.user.role));
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col bg-rail px-4 py-6 text-white lg:flex">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr] print:block">
+      <aside className="sticky top-0 hidden h-dvh flex-col bg-rail px-4 py-6 text-white lg:flex print:hidden">
         <div className="mb-9 flex items-center gap-3 px-2">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky font-display text-lg font-bold text-navy">
             {business.name.charAt(0)}
@@ -195,7 +195,7 @@ export const Shell = () => {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 flex items-center gap-3 bg-rail px-4 py-3 text-white lg:hidden">
+      <header className="sticky top-0 z-20 flex items-center gap-3 bg-rail px-4 py-3 text-white lg:hidden print:hidden">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-sky font-display text-base font-bold text-navy">
           {business.name.charAt(0)}
         </span>

@@ -294,6 +294,26 @@ export const tenantIntegrations = sqliteTable(
   (t) => [uniqueIndex('tenant_integrations_kind_idx').on(t.tenantId, t.kind)],
 );
 
+/**
+ * WhatsApp and SMS setup done for the business by the platform team ("we set it up for
+ * you"). The business asks, the platform team enters the credentials and marks it live.
+ */
+export const notificationSetups = sqliteTable('notification_setups', {
+  tenantId: text('tenant_id')
+    .primaryKey()
+    .references(() => tenants.id, { onDelete: 'cascade' }),
+  status: text('status', { enum: ['requested', 'in_progress', 'live'] })
+    .notNull()
+    .default('requested'),
+  /** What the business told us, as JSON: contact, numbers, languages, notes. */
+  details: text('details', { mode: 'json' }).notNull(),
+  requestedBy: text('requested_by').references(() => users.id, { onDelete: 'set null' }),
+  /** A short note from the platform team the business can see, e.g. "Waiting for Meta review". */
+  adminNote: text('admin_note'),
+  requestedAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
 /** One browser or phone where a team member turned on notifications. */
 export const pushSubscriptions = sqliteTable(
   'push_subscriptions',

@@ -17,6 +17,7 @@ import { mediaRoutes } from './modules/media/media.routes';
 import { catalogRoutes } from './modules/catalog/catalog.routes';
 import { clientRoutes } from './modules/clients/clients.routes';
 import { integrationRoutes } from './modules/integrations/integrations.routes';
+import { notificationSetupRoutes } from './modules/notification-setup/notification-setup.routes';
 import { platformRoutes } from './modules/platform/platform.routes';
 import { accountRoutes } from './modules/console/account.routes';
 import { consoleRoutes } from './modules/console/console.routes';
@@ -53,6 +54,7 @@ export const createApp = () => {
     .route('/appointments', appointmentRoutes)
     .route('/clients', clientRoutes)
     .route('/settings/integrations', integrationRoutes)
+    .route('/settings/notification-setup', notificationSetupRoutes)
     .route('/', realtimeRoutes)
     .route('/', accountRoutes)
     .route('/platform', platformRoutes)

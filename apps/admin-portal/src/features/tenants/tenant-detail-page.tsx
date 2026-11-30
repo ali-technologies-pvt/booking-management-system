@@ -36,8 +36,9 @@ import { StatusBadge } from './status-badge';
 import { TenantManageTab } from './tenant-manage-tab';
 import { TenantPlanTab } from './tenant-plan-tab';
 import { TenantTeamTab } from './tenant-team-tab';
+import { TenantMessagingTab } from './tenant-messaging-tab';
 
-type Tab = 'overview' | 'plan' | 'team' | 'support' | 'manage';
+type Tab = 'overview' | 'plan' | 'team' | 'messaging' | 'support' | 'manage';
 
 /** One business: numbers, plan and billing, its people, support and the controls. */
 export const TenantDetailPage = () => {
@@ -176,6 +177,7 @@ export const TenantDetailPage = () => {
           { value: 'overview', label: 'Overview' },
           { value: 'plan', label: 'Plan and billing' },
           { value: 'team', label: 'Team' },
+          { value: 'messaging', label: 'Messaging' },
           { value: 'support', label: 'Support', count: openTickets },
           { value: 'manage', label: 'Manage' },
         ]}
@@ -184,6 +186,7 @@ export const TenantDetailPage = () => {
       {tab === 'overview' ? <OverviewTab tenant={tenant} /> : null}
       {tab === 'plan' ? <TenantPlanTab tenant={tenant} /> : null}
       {tab === 'team' ? <TenantTeamTab tenantId={tenant.id} /> : null}
+      {tab === 'messaging' ? <TenantMessagingTab tenantId={tenant.id} /> : null}
       {tab === 'support' ? <SupportTab tenantId={tenant.id} /> : null}
       {tab === 'manage' ? <TenantManageTab tenant={tenant} /> : null}
 

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { AlarmClock, ArrowRight, LifeBuoy, TriangleAlert } from 'lucide-react';
+import { AlarmClock, ArrowRight, LifeBuoy, MessageCircle, TriangleAlert } from 'lucide-react';
 import type { Country } from '@platform/contracts';
 import {
   Avatar,
@@ -30,7 +30,21 @@ export const OverviewPage = () => {
     queryKey: ['platform', 'tickets', 'open'],
     queryFn: () => api.tickets({ status: 'open' }),
   });
+  const messaging = useQuery({
+    queryKey: ['platform', 'messaging-queue'],
+    queryFn: () => api.messagingQueue(),
+  });
+  const waiting = messaging.data ?? [];
   const attention = [
+    {
+      to: waiting[0] ? `/businesses/${waiting[0].tenantId}?tab=messaging` : '/businesses',
+      icon: MessageCircle,
+      count: waiting.length,
+      label:
+        waiting.length === 1
+          ? `business wants messaging set up (${waiting[0]?.tenantName ?? ''})`
+          : 'businesses want messaging set up',
+    },
     {
       to: '/support',
       icon: LifeBuoy,

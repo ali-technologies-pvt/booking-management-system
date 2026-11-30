@@ -27,6 +27,11 @@ const PromotionsPage = lazy(() =>
 const ReportsPage = lazy(() =>
   import('./features/reports/reports-page').then((m) => ({ default: m.ReportsPage })),
 );
+const MessagingChecklistPage = lazy(() =>
+  import('./features/settings/messaging-setup').then((m) => ({
+    default: m.MessagingChecklistPage,
+  })),
+);
 const SettingsPage = lazy(() =>
   import('./features/settings/settings-page').then((m) => ({ default: m.SettingsPage })),
 );
@@ -132,6 +137,14 @@ const router = createBrowserRouter(
                   element: (
                     <RequirePermission permission="manageSettings">
                       <SettingsPage />
+                    </RequirePermission>
+                  ),
+                },
+                {
+                  path: 'settings/messaging-checklist',
+                  element: (
+                    <RequirePermission permission="manageSettings">
+                      <MessagingChecklistPage />
                     </RequirePermission>
                   ),
                 },

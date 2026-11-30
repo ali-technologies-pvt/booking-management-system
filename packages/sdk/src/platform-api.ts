@@ -1,4 +1,10 @@
 import type {
+  NotificationOverview,
+  NotificationSetupStatus,
+  NotificationTestInput,
+  NotificationTestResult,
+  SmsConfig,
+  WhatsappConfig,
   AddPlatformAdminInput,
   AddTenantUserInput,
   AuditEntry,
@@ -66,6 +72,29 @@ export const createPlatformApi = (options: ClientOptions) => {
       id: string,
       input: Omit<RecordPaymentInput, 'reference' | 'note'> & Partial<RecordPaymentInput>,
     ) => http.post<Subscription>(`${tenant(id)}/payments`, input),
+
+    /** Messaging the platform team sets up for a business. */
+    messagingQueue: () =>
+      http.get<
+        {
+          tenantId: string;
+          tenantName: string;
+          tenantSlug: string;
+          status: NotificationSetupStatus;
+          requestedAt: string;
+        }[]
+      >('/v1/platform/notification-setups'),
+    messaging: (id: string) => http.get<NotificationOverview>(`${tenant(id)}/notifications`),
+    setMessagingStatus: (id: string, status: NotificationSetupStatus, adminNote: string | null) =>
+      http.put<NotificationOverview>(`${tenant(id)}/notifications/status`, { status, adminNote }),
+    saveWhatsapp: (id: string, config: Partial<WhatsappConfig>) =>
+      http.put<NotificationOverview>(`${tenant(id)}/notifications/whatsapp`, config),
+    saveSms: (id: string, config: Partial<SmsConfig>) =>
+      http.put<NotificationOverview>(`${tenant(id)}/notifications/sms`, config),
+    removeMessaging: (id: string, kind: 'whatsapp' | 'sms') =>
+      http.delete<NotificationOverview>(`${tenant(id)}/notifications/${kind}`),
+    testMessaging: (id: string, input: NotificationTestInput) =>
+      http.post<NotificationTestResult>(`${tenant(id)}/notifications/test`, input),
 
     tenantUsers: (id: string) => http.get<TenantUser[]>(`${tenant(id)}/users`),
     addTenantUser: (id: string, input: AddTenantUserInput) =>

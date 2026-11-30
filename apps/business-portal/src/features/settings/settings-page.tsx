@@ -5,7 +5,7 @@ import { useBusiness } from '../../app/business';
 import { bookingLink } from '../../lib/config';
 import { BookingRulesCard } from './booking-rules-card';
 import { BrandingCard } from './branding-card';
-import { MessagingCard } from './messaging-card';
+import { MessagingCard } from './messaging-setup';
 import { PaymentsCard } from './payments-card';
 
 const ShareLinkCard = () => {

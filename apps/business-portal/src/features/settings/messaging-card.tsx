@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MessageCircle, MessageSquareText } from 'lucide-react';
 import type { IntegrationStatus } from '@platform/contracts';
 import { ApiRequestError } from '@platform/sdk';
-import { Badge, Button, Card, Field, Input, Notice, Skeleton } from '@platform/ui';
+import { Badge, Button, Field, Input, Notice, Skeleton } from '@platform/ui';
 import { useSignedIn } from '../../app/session';
 
 /** Saves a connection, then refreshes the status list and closes the form. */
@@ -13,6 +13,7 @@ const useConnect = (connect: () => Promise<unknown>, onSaved: () => void) => {
     mutationFn: connect,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['integrations'] });
+      await queryClient.invalidateQueries({ queryKey: ['notification-setup'] });
       onSaved();
     },
   });
@@ -188,7 +189,10 @@ const ChannelRow = ({ status }: { status: IntegrationStatus & { kind: 'whatsapp'
   const [editing, setEditing] = useState(false);
   const disconnect = useMutation({
     mutationFn: () => api.disconnect(status.kind),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['integrations'] }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['integrations'] });
+      await queryClient.invalidateQueries({ queryKey: ['notification-setup'] });
+    },
   });
   const { title, body, icon: Icon } = channels[status.kind];
 
@@ -238,32 +242,22 @@ const ChannelRow = ({ status }: { status: IntegrationStatus & { kind: 'whatsapp'
   );
 };
 
-/** Each business sends from its own WhatsApp and SMS accounts. Email is included for everyone. */
-export const MessagingCard = () => {
+/** The do-it-yourself forms, for businesses with their own technical person. */
+export const AdvancedChannels = () => {
   const { api } = useSignedIn();
   const integrations = useQuery({ queryKey: ['integrations'], queryFn: () => api.integrations() });
-
-  return (
-    <Card className="p-6">
-      <h2 className="font-semibold text-ink">Client messages</h2>
-      <p className="text-sm text-ink-muted">
-        Clients get a confirmation when they book and reminders 24 hours and 2 hours before. Email
-        is always on.
-      </p>
-      {integrations.isPending ? (
-        <Skeleton className="mt-4 h-32" />
-      ) : (
-        <ul className="divide-y divide-line/70">
-          {(integrations.data ?? [])
-            .filter(
-              (s): s is IntegrationStatus & { kind: 'whatsapp' | 'sms' } =>
-                s.kind === 'whatsapp' || s.kind === 'sms',
-            )
-            .map((status) => (
-              <ChannelRow key={status.kind} status={status} />
-            ))}
-        </ul>
-      )}
-    </Card>
+  return integrations.isPending ? (
+    <Skeleton className="mt-4 h-32" />
+  ) : (
+    <ul className="divide-y divide-line/70">
+      {(integrations.data ?? [])
+        .filter(
+          (s): s is IntegrationStatus & { kind: 'whatsapp' | 'sms' } =>
+            s.kind === 'whatsapp' || s.kind === 'sms',
+        )
+        .map((status) => (
+          <ChannelRow key={status.kind} status={status} />
+        ))}
+    </ul>
   );
 };

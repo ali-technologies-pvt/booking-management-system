@@ -1,4 +1,6 @@
 import type {
+  NotificationOverview,
+  NotificationSetupRequestInput,
   MyPlan,
   NewTicketInput,
   Ticket,
@@ -82,6 +84,9 @@ export const createBusinessApi = (options: ClientOptions) => {
       http.patch<Branding>('/v1/settings/branding', input),
     updateBookingRules: (input: TenantSettings) =>
       http.put<TenantSettings>('/v1/settings/booking', input),
+    notificationSetup: () => http.get<NotificationOverview>('/v1/settings/notification-setup'),
+    requestNotificationSetup: (input: NotificationSetupRequestInput) =>
+      http.post<NotificationOverview>('/v1/settings/notification-setup/request', input),
     integrations: () => http.get<IntegrationStatus[]>('/v1/settings/integrations'),
     connectWhatsapp: (config: Partial<WhatsappConfig>) =>
       http.put<IntegrationStatus>('/v1/settings/integrations/whatsapp', config),

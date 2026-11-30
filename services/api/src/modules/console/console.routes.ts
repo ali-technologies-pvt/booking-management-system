@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
+  notificationTestInputSchema,
+  updateNotificationSetupInputSchema,
   addPlatformAdminInputSchema,
   addTenantUserInputSchema,
   auditQuerySchema,
@@ -20,6 +22,18 @@ import {
 import { platformAdmins, tenants } from '@platform/db';
 import { eq } from 'drizzle-orm';
 import type { AppEnv } from '../../env';
+import {
+  removeIntegration,
+  saveIntegration,
+  sendTestMessage,
+} from '../integrations/integrations.service';
+import {
+  findSetup,
+  notificationOverview,
+  pendingSetups,
+  updateSetupStatus,
+} from '../notification-setup/notification-setup.service';
+import { findTenantById } from '../tenants/tenants.repository';
 import { AppError, notFound } from '../../lib/errors';
 import { issueAccessToken, IMPERSONATION_MINUTES } from '../../lib/tokens';
 import { parse, readJson } from '../../lib/validate';
@@ -67,6 +81,12 @@ const actorOf = (c: {
 });
 
 const tenantIdParam = (value: string) => parse(idSchema, value);
+
+const tenantOrThrow = async (db: AppEnv['Variables']['db'], id: string) => {
+  const tenant = await findTenantById(db, id);
+  if (!tenant) throw notFound('Business');
+  return tenant;
+};
 
 export const consoleRoutes = new Hono<AppEnv>()
   /* Plans ------------------------------------------------------------------ */
@@ -130,6 +150,61 @@ export const consoleRoutes = new Hono<AppEnv>()
     const id = tenantIdParam(c.req.param('id'));
     const input = parse(recordPaymentInputSchema, await readJson(c.req.raw));
     return c.json({ data: await recordPayment(c.var.db, actorOf(c), id, input) }, 201);
+  })
+  /* Messaging set up for the business ("we do it for you") ---------------- */
+  .get('/notification-setups', async (c) => c.json({ data: await pendingSetups(c.var.db) }))
+  .get('/tenants/:id/notifications', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    await tenantOrThrow(c.var.db, id);
+    return c.json({ data: await notificationOverview(c.var.db, c.env.ENCRYPTION_KEY, id) });
+  })
+  .put('/tenants/:id/notifications/status', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    await tenantOrThrow(c.var.db, id);
+    const input = parse(updateNotificationSetupInputSchema, await readJson(c.req.raw));
+    await updateSetupStatus(c.var.db, id, input);
+    await audit(c.var.db, actorOf(c), 'platform.messaging_status', 'tenant', id, id, input.status);
+    return c.json({ data: await notificationOverview(c.var.db, c.env.ENCRYPTION_KEY, id) });
+  })
+  .put('/tenants/:id/notifications/:kind', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    const kind = parse(z.enum(['whatsapp', 'sms']), c.req.param('kind'));
+    const tenant = await tenantOrThrow(c.var.db, id);
+    await saveIntegration(c.var.db, c.env.ENCRYPTION_KEY, tenant, kind, await readJson(c.req.raw));
+    // Credentials entered means the work has started.
+    const current = await findSetup(c.var.db, id);
+    if (!current || current.status === 'requested') {
+      await updateSetupStatus(c.var.db, id, {
+        status: 'in_progress',
+        adminNote: current?.adminNote ?? null,
+      });
+    }
+    await audit(c.var.db, actorOf(c), 'platform.messaging_saved', 'tenant', id, id, kind);
+    return c.json({ data: await notificationOverview(c.var.db, c.env.ENCRYPTION_KEY, id) });
+  })
+  .delete('/tenants/:id/notifications/:kind', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    const kind = parse(z.enum(['whatsapp', 'sms']), c.req.param('kind'));
+    await tenantOrThrow(c.var.db, id);
+    await removeIntegration(c.var.db, id, kind);
+    await audit(c.var.db, actorOf(c), 'platform.messaging_removed', 'tenant', id, id, kind);
+    return c.json({ data: await notificationOverview(c.var.db, c.env.ENCRYPTION_KEY, id) });
+  })
+  .post('/tenants/:id/notifications/test', async (c) => {
+    const id = tenantIdParam(c.req.param('id'));
+    const tenant = await tenantOrThrow(c.var.db, id);
+    const input = parse(notificationTestInputSchema, await readJson(c.req.raw));
+    const result = await sendTestMessage(c.var.db, c.env.ENCRYPTION_KEY, tenant, input);
+    await audit(
+      c.var.db,
+      actorOf(c),
+      'platform.messaging_test',
+      'tenant',
+      id,
+      id,
+      `${input.channel}: ${result.ok ? 'sent' : 'failed'}`,
+    );
+    return c.json({ data: result });
   })
   .get('/tenants/:id/users', async (c) => {
     const id = tenantIdParam(c.req.param('id'));
