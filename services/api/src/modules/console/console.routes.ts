@@ -11,16 +11,19 @@ import {
   idSchema,
   impersonateInputSchema,
   planInputSchema,
+  platformEmailTestInputSchema,
   platformSettingsSchema,
   recordPaymentInputSchema,
   subscriptionInputSchema,
   ticketReplyInputSchema,
   ticketStatusSchema,
   updateTenantInputSchema,
+  type PlatformEmailStatus,
   type Session,
 } from '@platform/contracts';
-import { platformAdmins, tenants } from '@platform/db';
-import { eq } from 'drizzle-orm';
+import { notifications, platformAdmins, tenants } from '@platform/db';
+import { sampleBookingEmail, sendEmail } from '@platform/email';
+import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import type { AppEnv } from '../../env';
 import {
   removeIntegration,
@@ -281,6 +284,49 @@ export const consoleRoutes = new Hono<AppEnv>()
     await writeSettings(c.var.db, input);
     await audit(c.var.db, actorOf(c), 'platform.settings_changed', 'platform', null, null);
     return c.json({ data: await readSettings(c.var.db) });
+  })
+  .get('/email', async (c) => {
+    const since = Date.now() - 7 * 86_400_000;
+    const counts = await c.var.db
+      .select({ status: notifications.status, n: sql<number>`count(*)` })
+      .from(notifications)
+      .where(and(eq(notifications.channel, 'email'), gte(notifications.createdAt, since)))
+      .groupBy(notifications.status)
+      .all();
+    const lastFailure = await c.var.db
+      .select({ error: notifications.error })
+      .from(notifications)
+      .where(and(eq(notifications.channel, 'email'), eq(notifications.status, 'failed')))
+      .orderBy(desc(notifications.createdAt))
+      .get();
+    const status: PlatformEmailStatus = {
+      configured: Boolean(c.env.RESEND_API_KEY && c.env.EMAIL_FROM),
+      from: c.env.EMAIL_FROM || null,
+      sent7d: counts.find((row) => row.status === 'sent')?.n ?? 0,
+      failed7d: counts.find((row) => row.status === 'failed')?.n ?? 0,
+      lastError: lastFailure?.error ?? null,
+    };
+    return c.json({ data: status });
+  })
+  .post('/email/test', async (c) => {
+    const { to } = parse(platformEmailTestInputSchema, await readJson(c.req.raw));
+    if (!c.env.RESEND_API_KEY || !c.env.EMAIL_FROM) {
+      throw new AppError(
+        'VALIDATION_FAILED',
+        'Email is not set up yet. Add the Resend key and run the deploy again.',
+      );
+    }
+    const email = sampleBookingEmail();
+    const result = await sendEmail(
+      { apiKey: c.env.RESEND_API_KEY, from: c.env.EMAIL_FROM },
+      { to, ...email, fromName: 'Lumière Skin Clinic' },
+    );
+    await audit(c.var.db, actorOf(c), 'platform.email_test', 'platform', null, null, to);
+    return c.json({
+      data: result.ok
+        ? { ok: true as const, error: null }
+        : { ok: false as const, error: result.error },
+    });
   })
   .get('/audit', async (c) => {
     const query = parse(auditQuerySchema, {

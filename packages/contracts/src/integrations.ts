@@ -90,6 +90,13 @@ export const notificationJobSchema = z.discriminatedUnion('type', [
     tenantId: z.string(),
     appointmentId: z.string(),
   }),
+  /** The booking moved to a new time. `startsAt` is the new time, so each move is told once. */
+  z.object({
+    type: z.literal('appointment.rescheduled'),
+    tenantId: z.string(),
+    appointmentId: z.string(),
+    startsAt: z.string(),
+  }),
   z.object({
     type: z.literal('appointment.reminder'),
     tenantId: z.string(),

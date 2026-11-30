@@ -32,6 +32,10 @@ export interface Env {
    * https://booking.example.com/api. Empty means the address the request came in on.
    */
   API_PUBLIC_URL?: string;
+  /** Resend key for client emails. Optional: without it, the email test in Super Admin is off. */
+  RESEND_API_KEY?: string;
+  /** Sender verified in Resend, e.g. "Bookings <bookings@quickslogix.com>". */
+  EMAIL_FROM?: string;
   /** Public VAPID key for browser notifications. Empty turns notifications off. */
   VAPID_PUBLIC_KEY: string;
   APP_ENV: 'development' | 'test' | 'staging' | 'production';

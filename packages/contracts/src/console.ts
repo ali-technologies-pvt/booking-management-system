@@ -252,6 +252,20 @@ export const platformSettingsSchema = z.object({
 });
 export type PlatformSettings = z.infer<typeof platformSettingsSchema>;
 
+/** Whether client emails can go out, and how they have been doing over the last 7 days. */
+export const platformEmailStatusSchema = z.object({
+  configured: z.boolean(),
+  /** The sender address clients see (with each business's name in front). */
+  from: z.string().nullable(),
+  sent7d: z.number().int(),
+  failed7d: z.number().int(),
+  lastError: z.string().nullable(),
+});
+export type PlatformEmailStatus = z.infer<typeof platformEmailStatusSchema>;
+
+export const platformEmailTestInputSchema = z.object({ to: emailSchema });
+export type PlatformEmailTestInput = z.infer<typeof platformEmailTestInputSchema>;
+
 export const defaultPlatformSettings: PlatformSettings = {
   signupOpen: true,
   defaultPlanId: null,

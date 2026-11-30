@@ -8,7 +8,7 @@ import {
   rescheduleBookingInputSchema,
 } from '@platform/contracts';
 import type { AppEnv } from '../../env';
-import { calendarFile } from '../../lib/ics';
+import { calendarFile } from '@platform/email';
 import { readProfile } from '../tenants/tenants.repository';
 import { resolvePublicTenant } from '../../middleware/tenant';
 import { parse, readJson } from '../../lib/validate';

@@ -18,6 +18,12 @@
  * Secrets are made here and stored straight in Cloudflare. A copy goes to
  * .secrets/production.txt (never committed): keep it in a password manager. Losing
  * ENCRYPTION_KEY means every business reconnects WhatsApp, SMS and payments.
+ *
+ * Client emails (Resend): verify the sending domain in Resend, then add a line
+ *   RESEND_API_KEY=re_...
+ * to .secrets/production.txt (or set RESEND_API_KEY in the environment) and run this again.
+ * The sender defaults to bookings@<your domain without its first part>, e.g.
+ * bookings@quickslogix.com for booking.quickslogix.com; change it with --email-from.
  */
 import { execFileSync } from 'node:child_process';
 import { randomBytes, webcrypto } from 'node:crypto';
@@ -27,7 +33,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const { values: args } = parseArgs({ options: { domain: { type: 'string' } } });
+const { values: args } = parseArgs({
+  options: { domain: { type: 'string' }, 'email-from': { type: 'string' } },
+});
 const domain = args.domain
   ?.trim()
   .toLowerCase()
@@ -159,12 +167,23 @@ const vapid = async () => {
     VAPID_PRIVATE_KEY: jwk.d,
   };
 };
+/** bookings@quickslogix.com for booking.quickslogix.com; the domain itself when it has two parts. */
+const senderDomain = (host) =>
+  host.split('.').length > 2 ? host.split('.').slice(1).join('.') : host;
+const resendKey = (process.env.RESEND_API_KEY ?? saved.RESEND_API_KEY ?? '').trim();
+const emailFrom = (
+  args['email-from'] ??
+  saved.EMAIL_FROM ??
+  (domain ? `Bookings <bookings@${senderDomain(domain)}>` : '')
+).trim();
 const secrets = {
   JWT_SECRET: saved.JWT_SECRET ?? randomBytes(48).toString('base64'),
   ENCRYPTION_KEY: saved.ENCRYPTION_KEY ?? randomBytes(32).toString('base64'),
   ...(saved.VAPID_PRIVATE_KEY
     ? { VAPID_PUBLIC_KEY: saved.VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY: saved.VAPID_PRIVATE_KEY }
     : await vapid()),
+  ...(resendKey ? { RESEND_API_KEY: resendKey } : {}),
+  ...(emailFrom ? { EMAIL_FROM: emailFrom } : {}),
 };
 mkdirSync(dirname(secretsFile), { recursive: true });
 writeFileSync(
@@ -184,6 +203,7 @@ const apiConfig = () =>
   productionConfig(apiDir, {
     APP_ENV: 'production',
     VAPID_PUBLIC_KEY: secrets.VAPID_PUBLIC_KEY,
+    EMAIL_FROM: emailFrom,
     ...urls.apiVars,
   });
 const urls = { apiVars: {} };
@@ -199,7 +219,7 @@ const businessPortal = site ?? at('booking-business');
 const adminPortal = site ? `${site}/admin` : at('booking-admin');
 
 step('Secrets');
-for (const name of ['JWT_SECRET', 'ENCRYPTION_KEY']) {
+for (const name of ['JWT_SECRET', 'ENCRYPTION_KEY', ...(resendKey ? ['RESEND_API_KEY'] : [])]) {
   wrangler(['secret', 'put', name, '--config', join(apiDir, 'wrangler.production.jsonc')], {
     input: secrets[name],
     quiet: true,
@@ -236,10 +256,16 @@ out = wrangler(['deploy', '--config', apiConfig()], { quiet: true });
 step('Notifications worker');
 const notificationsConfig = productionConfig(notificationsDir, {
   CLIENT_PORTAL_URL: clientPortal,
+  BUSINESS_PORTAL_URL: businessPortal,
+  EMAIL_FROM: emailFrom,
   VAPID_PUBLIC_KEY: secrets.VAPID_PUBLIC_KEY,
 });
 wrangler(['deploy', '--config', notificationsConfig], { cwd: notificationsDir, quiet: true });
-for (const name of ['ENCRYPTION_KEY', 'VAPID_PRIVATE_KEY']) {
+for (const name of [
+  'ENCRYPTION_KEY',
+  'VAPID_PRIVATE_KEY',
+  ...(resendKey ? ['RESEND_API_KEY'] : []),
+]) {
   wrangler(['secret', 'put', name, '--config', notificationsConfig], {
     cwd: notificationsDir,
     input: secrets[name],
@@ -294,6 +320,7 @@ Live:
   API                 ${api}/health
 
 Keys saved to .secrets/production.txt. Put a copy in your password manager.
+Client emails: ${resendKey ? `on, from ${emailFrom}` : 'off until RESEND_API_KEY is added (see the top of this script)'}
 Make your super admin:
   pnpm --filter @platform/api admin:create --email you@company.com --name "Your Name" --remote --config wrangler.production.jsonc
 `);

@@ -87,6 +87,8 @@ export const tenantSettingsSchema = z.object({
     .int()
     .min(0)
     .max(14 * 24),
+  /** Email the business when a client books or cancels online. Missing means on. */
+  emailNewBookings: z.boolean().optional(),
 });
 export type TenantSettings = z.infer<typeof tenantSettingsSchema>;
 

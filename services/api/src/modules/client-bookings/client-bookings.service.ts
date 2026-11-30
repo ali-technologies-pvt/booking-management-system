@@ -107,7 +107,7 @@ export const cancelByClient = async (
   return updateAppointmentStatus(db, env, tenant.id, null, appointment.id, 'cancelled');
 };
 
-/** Moves the booking to another free time with the same person, then re-sends the confirmation. */
+/** Moves the booking to another free time with the same person, then tells the client the new time. */
 export const rescheduleByClient = async (
   db: Database,
   env: Env,
@@ -150,9 +150,10 @@ export const rescheduleByClient = async (
   if (!moved) throw notFound('Booking');
   if (moved.status === 'confirmed') {
     await env.NOTIFICATIONS.send({
-      type: 'appointment.confirmed',
+      type: 'appointment.rescheduled',
       tenantId: tenant.id,
       appointmentId: moved.id,
+      startsAt: moved.startsAt,
     });
   }
   return moved;

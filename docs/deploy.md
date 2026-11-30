@@ -33,6 +33,11 @@ npx wrangler secret put ENCRYPTION_KEY      # the SAME value as the API
 npx wrangler secret put RESEND_API_KEY      # for email; optional
 ```
 
+The API worker takes the same `RESEND_API_KEY` too (only for the test email in Super Admin).
+With `pnpm deploy:cloudflare`, just add `RESEND_API_KEY=re_...` to `.secrets/production.txt`
+and run it again: both workers get the key, and the sender becomes `bookings@<your domain>`
+(override with `--email-from "Bookings <bookings@example.com>"`).
+
 Losing `ENCRYPTION_KEY` means every business has to reconnect WhatsApp and SMS, and every "manage booking" link already sent stops working, so keep a copy in
 your password manager.
 
@@ -44,7 +49,9 @@ your password manager.
   `admin`, `app` and `api` are reserved, so no business can take them.
 - `services/api/wrangler.jsonc`: also set `CLIENT_PORTAL_URL` to `https://yourdomain.com` (used for the
   return links after paying).
-- `services/notifications/wrangler.jsonc`: set `EMAIL_FROM` to a sender verified in Resend, and
+- `services/notifications/wrangler.jsonc`: set `EMAIL_FROM` to a sender verified in Resend (each
+  email shows the business's name in front of it, and replies go to the business's profile email),
+  `BUSINESS_PORTAL_URL` for the "Open calendar" button in new-booking emails, and
   `CLIENT_PORTAL_URL` to `https://yourdomain.com` (each business's link is `<slug>.yourdomain.com`).
   Without it, messages go out without the "manage booking" link.
 - `apps/client-portal/.env.production`: `VITE_API_URL=https://api.yourdomain.com`,

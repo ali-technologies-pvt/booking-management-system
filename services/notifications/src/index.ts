@@ -13,6 +13,8 @@ export interface Env {
   EMAIL_FROM?: string;
   /** Where Client Portals live, e.g. https://yourdomain.com. Used for "manage booking" links. */
   CLIENT_PORTAL_URL?: string;
+  /** Where the Business Portal lives, for the "Open calendar" button in new-booking emails. */
+  BUSINESS_PORTAL_URL?: string;
   /** Optional: without these, team notifications on phones and computers are skipped. */
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
@@ -46,6 +48,7 @@ export default {
           encryptionKey: env.ENCRYPTION_KEY,
           email,
           clientPortalUrl: env.CLIENT_PORTAL_URL,
+          businessPortalUrl: env.BUSINESS_PORTAL_URL,
           vapid:
             env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY
               ? {

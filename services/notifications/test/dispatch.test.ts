@@ -186,7 +186,86 @@ describe('dispatch', () => {
       deps(net.fetcher, true),
     );
     expect(net.calls[0]?.url).toBe('https://api.resend.com/emails');
-    expect(JSON.parse(net.calls[0]?.body ?? '{}').subject).toContain('Booking confirmed');
+    const body = JSON.parse(net.calls[0]?.body ?? '{}');
+    expect(body.subject).toBe("You're booked: HydraFacial, Tuesday 1 December at 11:00\u00a0am");
+    expect(body.from).toBe('"Glow" <b@example.com>');
+    expect(body.html).toContain('You’re booked');
+    expect(body.html).toContain('Dr. Sara');
+    expect(body.text).toContain('HydraFacial with Dr. Sara');
+    expect(body.attachments[0].filename).toBe('booking.ics');
+    expect(atob(body.attachments[0].content)).toContain('DTSTART:20261201T060000Z');
+  });
+
+  it('sends replies to the business and tells it about the online booking', async () => {
+    const { tenantId, appointmentId } = await seed();
+    await env.DB.prepare(`UPDATE tenants SET profile = ? WHERE id = ?`)
+      .bind(
+        JSON.stringify({ email: 'desk@glow.example', address: '1 Mall Road, Lahore' }),
+        tenantId,
+      )
+      .run();
+    const net = fakeFetch(200, 200);
+    await dispatch(
+      { type: 'appointment.confirmed', tenantId, appointmentId },
+      { ...deps(net.fetcher, true), businessPortalUrl: 'https://app.example.com' },
+    );
+    const [client, team] = net.calls.map((call) => JSON.parse(call.body));
+    expect(client.reply_to).toEqual(['desk@glow.example']);
+    expect(client.html).toContain('1 Mall Road, Lahore');
+    expect(team.to).toEqual(['desk@glow.example']);
+    expect(team.subject).toContain('New booking: Fatima Ali');
+    expect(team.html).toContain('https://app.example.com/calendar');
+
+    // Switched off in settings: only the client hears.
+    const second = await seed();
+    await env.DB.prepare(`UPDATE tenants SET profile = ?, settings = ? WHERE id = ?`)
+      .bind(
+        JSON.stringify({ email: 'desk@glow.example' }),
+        JSON.stringify({
+          minNoticeMin: 0,
+          bookingWindowDays: 30,
+          cancellationHours: 24,
+          emailNewBookings: false,
+        }),
+        second.tenantId,
+      )
+      .run();
+    const quiet = fakeFetch(200);
+    await dispatch({ type: 'appointment.confirmed', ...second }, deps(quiet.fetcher, true));
+    expect(quiet.calls).toHaveLength(1);
+  });
+
+  it('tells the client about each move, but only for the latest time', async () => {
+    const { tenantId, appointmentId } = await seed();
+    const net = fakeFetch(200, 200);
+    const job = {
+      type: 'appointment.rescheduled' as const,
+      tenantId,
+      appointmentId,
+      startsAt: new Date(START).toISOString(),
+    };
+    await dispatch(job, deps(net.fetcher, true));
+    await dispatch(job, deps(net.fetcher, true));
+    expect(net.calls).toHaveLength(1);
+    expect(JSON.parse(net.calls[0]?.body ?? '{}').subject).toContain('moved to');
+
+    // A job for an older time is skipped once the booking has moved again.
+    await dispatch(
+      { ...job, startsAt: new Date(START - 3_600_000).toISOString() },
+      deps(net.fetcher, true),
+    );
+    expect(net.calls).toHaveLength(1);
+  });
+
+  it('skips email for clients without an address', async () => {
+    const { tenantId, appointmentId } = await seed();
+    await env.DB.prepare(`UPDATE clients SET email = '' WHERE tenant_id = ?`).bind(tenantId).run();
+    const net = fakeFetch(200);
+    await dispatch(
+      { type: 'appointment.confirmed', tenantId, appointmentId },
+      deps(net.fetcher, true),
+    );
+    expect(net.calls).toHaveLength(0);
   });
 
   it('puts the client’s private manage link in the message', async () => {

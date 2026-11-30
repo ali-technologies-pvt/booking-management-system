@@ -75,7 +75,8 @@ export const tenantRoutes = new Hono<AppEnv>()
     return c.json({ data: branding });
   })
   .put('/settings/booking', requireAuth, requirePermission('manageSettings'), async (c) => {
-    const settings = parse(tenantSettingsSchema, await readJson(c.req.raw));
+    const changes = parse(tenantSettingsSchema.partial(), await readJson(c.req.raw));
+    const settings = parse(tenantSettingsSchema, { ...c.var.tenant.settings, ...changes });
     await updateSettings(c.var.db, c.var.auth.tenantId, settings);
     return c.json({ data: settings });
   });

@@ -82,7 +82,7 @@ export const createBusinessApi = (options: ClientOptions) => {
     deleteMedia: (id: string) => http.delete<undefined>(`/v1/settings/media/${id}`),
     updateBranding: (input: UpdateBrandingInput) =>
       http.patch<Branding>('/v1/settings/branding', input),
-    updateBookingRules: (input: TenantSettings) =>
+    updateBookingRules: (input: Partial<TenantSettings>) =>
       http.put<TenantSettings>('/v1/settings/booking', input),
     notificationSetup: () => http.get<NotificationOverview>('/v1/settings/notification-setup'),
     requestNotificationSetup: (input: NotificationSetupRequestInput) =>

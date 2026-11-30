@@ -1,36 +1,10 @@
 import { eq } from 'drizzle-orm';
-import type { NotificationJob } from '@platform/contracts';
+import { brandingSchema, defaultBranding, type NotificationJob } from '@platform/contracts';
 import { tenants, type Database } from '@platform/db';
-import { sendEmail, type EmailSettings } from './channels/email';
-import type { Fetcher } from './channels/types';
+import { accountEmail, sendEmail, type EmailSettings, type Fetcher } from '@platform/email';
 import { RetryLater } from './dispatch';
 
 export type AccountEmailJob = Extract<NotificationJob, { type: 'account.email' }>;
-
-export const accountEmailText = (job: AccountEmailJob, businessName: string) =>
-  job.purpose === 'verify'
-    ? {
-        subject: `Confirm your email for ${businessName}`,
-        text: [
-          `Hi ${job.name},`,
-          '',
-          `Thanks for making an account with ${businessName}. Please confirm your email address:`,
-          job.link,
-          '',
-          'The link works for 3 days.',
-        ].join('\n'),
-      }
-    : {
-        subject: `Reset your ${businessName} password`,
-        text: [
-          `Hi ${job.name},`,
-          '',
-          'Someone asked to reset the password for your account. To choose a new one, open:',
-          job.link,
-          '',
-          'The link works for 1 hour. If this was not you, you can ignore this email.',
-        ].join('\n'),
-      };
 
 /** Sends one account email. Without an email service there is nothing to send it with. */
 export const sendAccountEmail = async (
@@ -42,15 +16,21 @@ export const sendAccountEmail = async (
     return;
   }
   const tenant = await deps.db
-    .select({ name: tenants.name })
+    .select({ name: tenants.name, branding: tenants.branding })
     .from(tenants)
     .where(eq(tenants.id, job.tenantId))
     .get();
-  const businessName = tenant?.name ?? 'your clinic';
-  const { subject, text } = accountEmailText(job, businessName);
+  const name = tenant?.name ?? 'your clinic';
+  const look = brandingSchema.catch(defaultBranding).parse(tenant?.branding);
+  const email = accountEmail({
+    purpose: job.purpose,
+    brand: { name, color: look.primaryColor, logoUrl: look.logoUrl },
+    name: job.name,
+    link: job.link,
+  });
   const result = await sendEmail(
     deps.email,
-    { to: job.to, subject, text, replyToName: businessName },
+    { to: job.to, ...email, fromName: name },
     deps.fetcher,
   );
   if (!result.ok && result.retryable) throw new RetryLater();

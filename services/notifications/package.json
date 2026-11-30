@@ -13,6 +13,7 @@
   "dependencies": {
     "@platform/contracts": "workspace:*",
     "@platform/db": "workspace:*",
+    "@platform/email": "workspace:*",
     "@platform/secrets": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "ulid": "^3.0.2"

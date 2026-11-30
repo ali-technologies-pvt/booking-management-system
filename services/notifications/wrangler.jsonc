@@ -33,5 +33,6 @@
     "VAPID_SUBJECT": "mailto:support@example.com",
     // Where Client Portals live; each business is <slug>.<this host> (localhost uses ?tenant=).
     "CLIENT_PORTAL_URL": "http://localhost:5173",
+    "BUSINESS_PORTAL_URL": "http://localhost:5174",
   },
 }

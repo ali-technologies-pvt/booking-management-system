@@ -110,6 +110,36 @@ const ChannelLine = ({
   </li>
 );
 
+/** The business's own heads-up email when a client books or cancels online. */
+const TeamEmailToggle = () => {
+  const { api } = useSignedIn();
+  const business = useBusiness();
+  const queryClient = useQueryClient();
+  const on = business.booking.emailNewBookings !== false;
+  const save = useMutation({
+    mutationFn: (next: boolean) => api.updateBookingRules({ emailNewBookings: next }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['business'] }),
+  });
+  const checked = save.isPending ? Boolean(save.variables) : on;
+  return (
+    <label className="mt-3 flex items-start gap-3 rounded-xl bg-surface-muted p-3 text-sm text-ink">
+      <input
+        type="checkbox"
+        className="mt-0.5 size-4 accent-[var(--brand)]"
+        checked={checked}
+        disabled={save.isPending}
+        onChange={(e) => save.mutate(e.target.checked)}
+      />
+      <span>
+        <span className="block font-semibold">Email me when clients book or cancel online</span>
+        <span className="block text-ink-muted">
+          Sent to the email on your profile, or the owner’s sign-in email.
+        </span>
+      </span>
+    </label>
+  );
+};
+
 const dateOf = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
@@ -144,7 +174,7 @@ export const MessagingCard = () => {
           <ChannelLine
             icon={<Mail className="size-5" />}
             title="Email"
-            note="On for every booking. Sent with your business name."
+            note="Every booking, with a calendar invite."
             badge={<Badge tone="good">On</Badge>}
           />
           <ChannelLine
@@ -160,6 +190,7 @@ export const MessagingCard = () => {
             badge={stateBadge[sms]}
           />
         </ul>
+        <TeamEmailToggle />
       </div>
 
       {allLive ? null : (

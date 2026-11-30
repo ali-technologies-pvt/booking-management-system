@@ -19,6 +19,7 @@ import {
 import { useSignedIn } from '../../app/session';
 import { OneTimePassword, Toggle } from '../../components/bits';
 import { formatDate } from '../../lib/format';
+import { EmailPanel } from './email-panel';
 
 /** Platform-wide switches and the people who run the platform. */
 export const SettingsPage = () => (
@@ -26,7 +27,10 @@ export const SettingsPage = () => (
     <PageHeader title="Settings" subtitle="Rules for the whole platform and who can manage it." />
     <div className="grid gap-6 xl:grid-cols-2">
       <PlatformSettingsForm />
-      <AdminTeam />
+      <div className="flex flex-col gap-6">
+        <EmailPanel />
+        <AdminTeam />
+      </div>
     </div>
   </>
 );
