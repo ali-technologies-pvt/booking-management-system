@@ -139,10 +139,10 @@ export const DetailsForm = ({
                 {i + 1}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-ink">
-                  {item.service.name}
+                <p className="line-clamp-2 font-semibold text-ink">
+                  {item.packageName ?? item.service.name}
                   {item.packageName ? (
-                    <span className="text-ink-muted">, {item.packageName}</span>
+                    <span className="font-normal text-ink-muted"> ({item.service.name})</span>
                   ) : null}
                 </p>
                 <p className="text-sm text-ink-muted">

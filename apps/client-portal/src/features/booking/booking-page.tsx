@@ -1,5 +1,5 @@
 import { goToCheckout } from '../../lib/checkout';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -40,7 +40,14 @@ const localDate = (iso: string, timeZone: string) =>
 /** Opens the booking flow fresh for each treatment; the visit's basket carries across. */
 export const BookingPage = () => {
   const { serviceId = '' } = useParams();
-  return <BookingFlow key={serviceId} serviceId={serviceId} />;
+  const [params] = useSearchParams();
+  // Each package in a multi-package visit gets a fresh picker.
+  return (
+    <BookingFlow
+      key={`${serviceId}:${params.get('queue') ?? ''}:${params.get('chain') ?? ''}`}
+      serviceId={serviceId}
+    />
+  );
 };
 
 /**
@@ -94,6 +101,9 @@ const BookingFlow = ({ serviceId }: { serviceId: string }) => {
     visitDay ??
     ((freeByDay?.get(today) ?? 0) === 0 && days.data?.nextFree ? days.data.nextFree.date : today);
   const rightAfter = last && visitDay === date ? last.hold.endsAt : null;
+  // Packages still to place after this one, when several were ticked on the service page.
+  const queue = (params.get('queue') ?? '').split(',').filter(Boolean);
+  const chain = params.get('chain') === '1';
   const pickDay = (day: string) => setPickedDate(day);
   const choosePackage = (id: string) => {
     setParams({ package: id }, { replace: true });
@@ -117,11 +127,34 @@ const BookingFlow = ({ serviceId }: { serviceId: string }) => {
         staffName:
           staff.data?.find((person) => person.id === result.staffId)?.displayName ?? 'our team',
       });
-      setStep({ name: 'details' });
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      const [nextPackage, ...rest] = queue;
+      if (nextPackage) {
+        void navigate(
+          `/book/${serviceId}?package=${nextPackage}${rest.length ? `&queue=${rest.join(',')}` : ''}&chain=1`,
+        );
+        return;
+      }
+      setStep({ name: 'details' });
     },
     onError: () => queryClient.invalidateQueries({ queryKey: ['availability'] }),
   });
+
+  // For the next package of a multi-package visit, take the time straight after the last one
+  // when it is free, so the client does not have to pick it.
+  const autoTried = useRef(false);
+  const afterLast = useQuery({
+    queryKey: ['availability', serviceId, packageId ?? '', staffId, date],
+    queryFn: () =>
+      api.availability(serviceId, date, staffId === ANYONE ? undefined : staffId, packageId),
+    enabled: chain && rightAfter !== null && priced,
+  });
+  useEffect(() => {
+    if (!chain || autoTried.current || !rightAfter || !afterLast.data) return;
+    autoTried.current = true;
+    const slot = afterLast.data.slots.find((s) => s.startsAt === rightAfter);
+    if (slot) hold.mutate(slot);
+  }, [chain, rightAfter, afterLast.data, hold]);
 
   // Books every treatment in the visit, one after another. Each one booked leaves the basket
   // straight away, so a retry after a failure never books the same treatment twice.
@@ -277,7 +310,8 @@ const BookingFlow = ({ serviceId }: { serviceId: string }) => {
                       `${i.service.name} at ${formatTime(i.hold.startsAt, tenant.timezone, tenant.country)}`,
                   )
                   .join(', ')}
-                . Pick a time for {service.name} to add it.
+                . Pick a time for {service.name}
+                {chosenPackage ? `, ${chosenPackage.name}` : ''} to add it.
               </p>
             </div>
             <Button
