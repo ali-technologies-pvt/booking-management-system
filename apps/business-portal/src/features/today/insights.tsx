@@ -34,7 +34,7 @@ const Delta = ({
       className={clsx(
         'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold',
         dark
-          ? 'bg-white/15 text-white'
+          ? 'bg-on-brand/15 text-on-brand'
           : flat
             ? 'bg-surface-muted text-ink-muted'
             : up
@@ -73,20 +73,20 @@ const Kpi = ({
       featured ? 'bg-brand text-on-brand' : 'bg-surface ring-1 ring-line',
     )}
   >
-    <p className={clsx('text-sm font-medium', featured ? 'text-white/80' : 'text-ink-muted')}>
+    <p className={clsx('text-sm font-medium', featured ? 'text-on-brand/80' : 'text-ink-muted')}>
       {label}
     </p>
     <p
       className={clsx(
         'font-display text-[2rem] leading-none font-bold tracking-tight',
-        featured ? 'text-white' : 'text-ink',
+        featured ? 'text-on-brand' : 'text-ink',
       )}
     >
       <CountUp value={value} format={format} />
     </p>
     <div className="flex items-center gap-2">
       <Delta current={value} previous={previous} dark={featured} />
-      <span className={clsx('text-xs', featured ? 'text-white/70' : 'text-ink-faint')}>
+      <span className={clsx('text-xs', featured ? 'text-on-brand/70' : 'text-ink-faint')}>
         vs {format ? format(previous) : previous} last month
       </span>
     </div>
@@ -161,7 +161,7 @@ const WeekAhead = ({ data }: { data: Insights['weekAhead'] }) => {
                     <div
                       className={clsx(
                         'absolute inset-x-0 bottom-0 origin-bottom rounded-md animate-grow-y',
-                        i === 0 ? 'bg-navy' : 'bg-brand',
+                        i === 0 ? 'bg-brand-accent' : 'bg-brand',
                       )}
                       style={{
                         height: `${Math.round(share * 100)}%`,
@@ -225,10 +225,10 @@ const Heatmap = ({ cells }: { cells: Insights['heatmap'] }) => {
   const shade = (n: number) => {
     if (n === 0) return 'bg-surface-muted';
     const level = n / max;
-    if (level > 0.75) return 'bg-navy';
-    if (level > 0.5) return 'bg-brand';
-    if (level > 0.25) return 'bg-slate';
-    return 'bg-sky';
+    if (level > 0.75) return 'bg-brand';
+    if (level > 0.5) return 'bg-brand/70';
+    if (level > 0.25) return 'bg-brand/45';
+    return 'bg-brand/20';
   };
   return (
     <Panel
@@ -280,9 +280,11 @@ const Heatmap = ({ cells }: { cells: Insights['heatmap'] }) => {
           </div>
           <div className="mt-4 flex items-center justify-end gap-1.5 text-[11px] text-ink-faint">
             Quiet
-            {['bg-surface-muted', 'bg-sky', 'bg-slate', 'bg-brand', 'bg-navy'].map((c) => (
-              <span key={c} className={clsx('size-3 rounded-[3px]', c)} />
-            ))}
+            {['bg-surface-muted', 'bg-brand/20', 'bg-brand/45', 'bg-brand/70', 'bg-brand'].map(
+              (c) => (
+                <span key={c} className={clsx('size-3 rounded-[3px]', c)} />
+              ),
+            )}
             Busy
           </div>
         </div>
@@ -292,23 +294,26 @@ const Heatmap = ({ cells }: { cells: Insights['heatmap'] }) => {
 };
 
 const Tips = ({ tips }: { tips: Insights['tips'] }) => (
-  <section className="flex flex-col gap-3 rounded-[var(--radius-panel)] bg-navy p-6 text-white">
+  <section className="flex flex-col gap-3 rounded-[var(--radius-panel)] bg-surface p-6 text-ink ring-1 ring-line">
     <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
-      <Lightbulb className="size-5 text-sky" /> Ideas for you
+      <span className="grid size-8 place-items-center rounded-lg bg-brand-accent text-on-accent">
+        <Lightbulb className="size-4" />
+      </span>{' '}
+      Ideas for you
     </h2>
     {tips.length === 0 ? (
-      <p className="text-sm text-white/75">
+      <p className="text-sm text-ink-muted">
         Things look healthy. New ideas show up here as your numbers change.
       </p>
     ) : (
       <ul className="flex flex-col gap-3">
         {tips.map((tip) => (
-          <li key={tip.kind} className="rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
+          <li key={tip.kind} className="rounded-2xl bg-canvas p-4 ring-1 ring-line">
             <p className="font-semibold">{tip.title}</p>
-            <p className="mt-1 text-sm text-white/75">{tip.body}</p>
+            <p className="mt-1 text-sm text-ink-muted">{tip.body}</p>
             <Link
               to={tip.action.to}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-sky px-3.5 py-2 text-sm font-semibold text-navy transition hover:bg-white"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-sm font-semibold text-on-brand transition hover:opacity-90"
             >
               {tip.action.label} <ArrowRight className="size-4" />
             </Link>

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarOff, Clock, KeyRound, Pencil, Plus, Users } from 'lucide-react';
 import { can, type Staff } from '@platform/contracts';
 import { minutesToClock } from '@platform/sdk';
 import {
   Avatar,
+  PhotoPicker,
   Badge,
   Button,
   Card,
@@ -14,6 +15,7 @@ import {
   Skeleton,
 } from '@platform/ui';
 import { useSignedIn } from '../../app/session';
+import { mediaUrl } from '../../lib/config';
 import { HoursEditor } from './hours-editor';
 import { StaffForm } from './staff-form';
 import { TimeOffForm } from './time-off-form';
@@ -89,6 +91,7 @@ const titles: Record<NonNullable<Panel>['kind'], string> = {
 export const TeamPage = () => {
   const { api, session } = useSignedIn();
   const managesLogins = can(session.user.role, 'manageLogins');
+  const canManage = can(session.user.role, 'manageStaff');
   const logins = useQuery({
     queryKey: ['team-logins'],
     queryFn: api.teamLogins,
@@ -133,7 +136,15 @@ export const TeamPage = () => {
               className={`flex flex-col gap-4 p-5 ${member.active ? '' : 'opacity-60'}`}
             >
               <div className="flex items-center gap-3">
-                <Avatar name={member.displayName} size="lg" />
+                {canManage ? (
+                  <StaffPhoto member={member} />
+                ) : (
+                  <Avatar
+                    name={member.displayName}
+                    src={member.photo ? mediaUrl(member.photo) : null}
+                    size="lg"
+                  />
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-lg font-semibold text-ink">
                     {member.displayName}
@@ -221,5 +232,28 @@ export const TeamPage = () => {
 
       {managesLogins && staff.data ? <TeamLogins staff={staff.data} /> : null}
     </>
+  );
+};
+
+/** A team member's photo with a camera button. Clients see it as soon as it is saved. */
+const StaffPhoto = ({ member }: { member: Staff }) => {
+  const { api } = useSignedIn();
+  const queryClient = useQueryClient();
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['staff'] });
+    void queryClient.invalidateQueries({ queryKey: ['me'] });
+  };
+  return (
+    <PhotoPicker
+      bare
+      size="lg"
+      name={member.displayName}
+      src={member.photo ? mediaUrl(member.photo) : null}
+      label={`Change ${member.displayName}'s photo`}
+      onPick={async (file) => {
+        await api.uploadStaffPhoto(member.id, file);
+        refresh();
+      }}
+    />
   );
 };

@@ -3,28 +3,28 @@ import type { Appointment, AppointmentStatus } from '@platform/contracts';
 import { formatTime } from '@platform/sdk';
 import { useBusiness } from '../../app/business';
 
-/** How each booking looks on the navy panel. Cancelled and missed visits are left off. */
+/** How each booking looks on the Today hero card. Cancelled and missed visits are left off. */
 const blockStyle: Partial<Record<AppointmentStatus, string>> = {
-  confirmed: 'bg-blue text-white',
-  checked_in: 'bg-sky text-navy',
-  completed: 'bg-white/18 text-white/80',
-  pending_payment: 'border-2 border-dashed border-sky/80 text-sky',
+  confirmed: 'bg-brand text-on-brand',
+  checked_in: 'bg-brand-accent text-on-accent',
+  completed: 'bg-surface-muted text-ink-muted',
+  pending_payment: 'border-2 border-dashed border-brand/70 text-brand-ink',
 };
 
 const legend: { status: AppointmentStatus; label: string; swatch: string }[] = [
-  { status: 'confirmed', label: 'Booked', swatch: 'bg-blue' },
-  { status: 'checked_in', label: 'In the clinic', swatch: 'bg-sky' },
-  { status: 'completed', label: 'Done', swatch: 'bg-white/30' },
+  { status: 'confirmed', label: 'Booked', swatch: 'bg-brand' },
+  { status: 'checked_in', label: 'In the clinic', swatch: 'bg-brand-accent' },
+  { status: 'completed', label: 'Done', swatch: 'bg-surface-muted ring-1 ring-line' },
   {
     status: 'pending_payment',
     label: 'Awaiting payment',
-    swatch: 'border-2 border-dashed border-sky',
+    swatch: 'border-2 border-dashed border-brand',
   },
 ];
 
 /**
  * The whole day at a glance: one lane per practitioner, every visit as a block, and a line
- * for the time right now. Sits on the navy hero of the Today screen.
+ * for the time right now. Sits on the hero card of the Today screen.
  */
 export const DayTimeline = ({
   appointments,
@@ -60,7 +60,7 @@ export const DayTimeline = ({
 
   if (lanes.size === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-white/25 px-5 py-6 text-sm text-white/70">
+      <p className="rounded-2xl border border-dashed border-line px-5 py-6 text-sm text-ink-muted">
         No visits on the books for today yet. New bookings appear here the moment they are made.
       </p>
     );
@@ -70,7 +70,7 @@ export const DayTimeline = ({
     <div>
       <div className="grid grid-cols-[96px_1fr] gap-x-3 sm:grid-cols-[132px_1fr]">
         <span />
-        <div className="relative mb-2 h-4 text-[11px] text-white/55">
+        <div className="relative mb-2 h-4 text-[11px] text-ink-faint">
           {hours.map((m, i) =>
             i % step === 0 ? (
               <span
@@ -86,14 +86,14 @@ export const DayTimeline = ({
 
         {[...lanes.entries()].map(([id, lane], laneIndex) => (
           <div key={id} className="contents">
-            <p className="flex h-11 items-center truncate text-[13px] font-medium text-white/85">
+            <p className="flex h-11 items-center truncate text-[13px] font-medium text-ink">
               {lane.name}
             </p>
-            <div className="relative h-11 border-t border-white/10">
+            <div className="relative h-11 border-t border-line">
               {hours.map((m) => (
                 <span
                   key={m}
-                  className="absolute inset-y-0 border-l border-white/[0.06]"
+                  className="absolute inset-y-0 border-l border-line/60"
                   style={{ left: `${pct(m)}%` }}
                 />
               ))}
@@ -130,14 +130,14 @@ export const DayTimeline = ({
               className="pointer-events-none absolute bottom-0 flex flex-col items-center"
               style={{ left: `${pct(nowMin)}%`, height: `${lanes.size * 44 + 8}px` }}
             >
-              <span className="size-2.5 -translate-y-1 rounded-full bg-sky [animation:pulse-dot_1.8s_ease-out_infinite]" />
-              <span className="w-0.5 flex-1 -translate-y-1 bg-sky" />
+              <span className="size-2.5 -translate-y-1 rounded-full bg-bad [animation:pulse-dot_1.8s_ease-out_infinite]" />
+              <span className="w-0.5 flex-1 -translate-y-1 bg-bad" />
             </div>
           ) : null}
         </div>
       </div>
 
-      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/70">
+      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-ink-muted">
         {legend.map((item) => (
           <li key={item.status} className="flex items-center gap-2">
             <span className={clsx('h-2.5 w-5 rounded-sm', item.swatch)} />
@@ -146,7 +146,7 @@ export const DayTimeline = ({
         ))}
         {showNow ? (
           <li className="flex items-center gap-2">
-            <span className="h-3 w-0.5 bg-sky" />
+            <span className="h-3 w-0.5 bg-bad" />
             Now
           </li>
         ) : null}

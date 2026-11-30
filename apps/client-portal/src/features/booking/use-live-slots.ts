@@ -21,6 +21,7 @@ export const useLiveSlots = () => {
       void queryClient.invalidateQueries({ queryKey: ['account', 'bookings'] });
       if (signal.type === 'schedule.changed' || signal.type === 'resync') {
         void queryClient.invalidateQueries({ queryKey: ['profile'] });
+        void queryClient.invalidateQueries({ queryKey: ['staff'] });
       }
     }
   });

@@ -124,6 +124,7 @@ export const publicProfileSchema = z.object({
       displayName: z.string(),
       title: z.string().nullable(),
       bio: z.string().nullable(),
+      photo: z.string().nullable().default(null),
     }),
   ),
   /** Opening hours per weekday (0 = Sunday), from when anyone on the team works. */

@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { mediaUrl } from '../../lib/config';
 import { useQuery } from '@tanstack/react-query';
 import type { AvailabilityDays, Slot } from '@platform/contracts';
 import { addDaysTo, formatTime, todayIn, type PublicStaff } from '@platform/sdk';
@@ -41,7 +42,11 @@ export const StaffPicker = ({
                 <Users className="size-4" />
               </span>
             ) : (
-              <Avatar name={person.displayName} size="sm" />
+              <Avatar
+                name={person.displayName}
+                src={'photo' in person && person.photo ? mediaUrl(person.photo) : null}
+                size="sm"
+              />
             )}
             <span>
               <span className="block text-sm font-semibold text-ink">{person.displayName}</span>
@@ -211,7 +216,13 @@ export const SlotGrid = ({
   onPick,
   nextFree,
   onJump,
+  taken = [],
+  rightAfter = null,
 }: {
+  /** Times the client already holds for other treatments; overlapping slots are left out. */
+  taken?: { startsAt: string; endsAt: string }[];
+  /** The start time straight after the client's previous treatment, marked "Right after". */
+  rightAfter?: string | null;
   /** The first free time from today, used when this day has none. */
   nextFree?: AvailabilityDays['nextFree'];
   onJump?: (date: string) => void;
@@ -245,8 +256,10 @@ export const SlotGrid = ({
     );
   }
 
-  const slots =
-    staffId === ANYONE ? uniqueByTime(availability.data.slots) : availability.data.slots;
+  const free = availability.data.slots.filter(
+    (slot) => !taken.some((t) => slot.startsAt < t.endsAt && t.startsAt < slot.endsAt),
+  );
+  const slots = staffId === ANYONE ? uniqueByTime(free) : free;
   if (slots.length === 0) {
     const open = profile.data?.hours ?? null;
     const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
@@ -300,12 +313,18 @@ export const SlotGrid = ({
                 disabled={busySlot !== null}
                 onClick={() => onPick(slot)}
                 className={clsx(
-                  'h-12 rounded-xl bg-surface font-semibold text-ink ring-1 ring-line transition',
+                  'relative h-12 rounded-xl bg-surface font-semibold text-ink ring-1 ring-line transition',
                   'hover:bg-brand hover:text-on-brand hover:ring-brand disabled:opacity-60',
                   busySlot === slot.startsAt && 'animate-shimmer bg-brand text-on-brand',
+                  rightAfter === slot.startsAt && 'ring-2 ring-brand',
                 )}
               >
                 {formatTime(slot.startsAt, tenant.timezone, tenant.country)}
+                {rightAfter === slot.startsAt ? (
+                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-brand px-2 py-px text-[10px] font-bold whitespace-nowrap text-on-brand">
+                    Right after
+                  </span>
+                ) : null}
               </button>
             ))}
           </div>

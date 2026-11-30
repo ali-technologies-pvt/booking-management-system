@@ -202,21 +202,42 @@ export const Badge = ({ tone = 'neutral', children }: { tone?: Tone; children: R
 
 /** Solid palette pairs, picked from the name so a person keeps the same colour everywhere. */
 const avatarColours = [
-  'bg-blue text-white',
+  'bg-brand text-on-brand',
   'bg-navy text-white',
-  'bg-sky text-navy',
-  'bg-slate text-white',
+  'bg-brand-accent text-on-accent',
+  'bg-brand-soft text-brand-ink',
 ];
 
 export const Avatar = ({
   name,
   size = 'md',
+  src,
   className,
 }: {
   name: string;
-  size?: 'xs' | 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  /** A full photo URL; initials are shown when there is none. */
+  src?: string | null;
   className?: string;
 }) => {
+  const box = clsx(
+    size === 'xs' && 'size-6 text-[10px]',
+    size === 'sm' && 'size-8 text-xs',
+    size === 'md' && 'size-10 text-sm',
+    size === 'lg' && 'size-14 text-lg',
+    size === 'xl' && 'size-24 text-3xl',
+  );
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt=""
+        aria-hidden
+        loading="lazy"
+        className={clsx('shrink-0 rounded-full bg-surface-muted object-cover', box, className)}
+      />
+    );
+  }
   const initials = name
     .split(/\s+/)
     .filter((part) => /^[A-Za-z]/.test(part))
@@ -231,10 +252,7 @@ export const Avatar = ({
       className={clsx(
         'grid shrink-0 place-items-center rounded-full font-display font-semibold',
         avatarColours[hash % avatarColours.length],
-        size === 'xs' && 'size-6 text-[10px]',
-        size === 'sm' && 'size-8 text-xs',
-        size === 'md' && 'size-10 text-sm',
-        size === 'lg' && 'size-14 text-lg',
+        box,
         className,
       )}
     >

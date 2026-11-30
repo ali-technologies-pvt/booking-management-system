@@ -74,6 +74,9 @@ export const users = sqliteTable('users', {
   email: text('email').notNull().unique(),
   name: text('name').notNull(),
   passwordHash: text('password_hash').notNull(),
+  /** Their own profile: a phone number and a photo (a /v1/media path), both optional. */
+  phone: text('phone'),
+  photoPath: text('photo_path'),
   createdAt: createdAt(),
 });
 
@@ -111,6 +114,8 @@ export const staff = sqliteTable(
     displayName: text('display_name').notNull(),
     title: text('title'),
     bio: text('bio'),
+    /** Shown to clients on the booking site; a /v1/media path. */
+    photoPath: text('photo_path'),
     active: integer('active', { mode: 'boolean' }).notNull().default(true),
     createdAt: createdAt(),
   },
@@ -604,6 +609,7 @@ export const customerAccounts = sqliteTable(
     email: text('email').notNull(),
     phone: text('phone').notNull(),
     passwordHash: text('password_hash').notNull(),
+    photoPath: text('photo_path'),
     emailVerifiedAt: integer('email_verified_at'),
     lastLoginAt: integer('last_login_at'),
     createdAt: createdAt(),

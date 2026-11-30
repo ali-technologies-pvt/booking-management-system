@@ -40,13 +40,18 @@ export const OnlineAccounts = () => {
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border border-line bg-line sm:grid-cols-4">
         {stats.map((stat, i) => (
-          <div key={stat.label} className={i === 0 ? 'bg-navy p-5 text-white' : 'bg-surface p-5'}>
-            <p className={`text-sm ${i === 0 ? 'text-sky' : 'text-ink-muted'}`}>{stat.label}</p>
+          <div
+            key={stat.label}
+            className={i === 0 ? 'bg-brand p-5 text-on-brand' : 'bg-surface p-5'}
+          >
+            <p className={`text-sm ${i === 0 ? 'text-on-brand/80' : 'text-ink-muted'}`}>
+              {stat.label}
+            </p>
             <CountUp
               value={stat.value}
-              className={`mt-1 block text-3xl font-bold ${i === 0 ? 'text-white' : 'text-ink'}`}
+              className={`mt-1 block text-3xl font-bold ${i === 0 ? 'text-on-brand' : 'text-ink'}`}
             />
-            <p className={`mt-1 text-xs ${i === 0 ? 'text-white/70' : 'text-ink-faint'}`}>
+            <p className={`mt-1 text-xs ${i === 0 ? 'text-on-brand/70' : 'text-ink-faint'}`}>
               {stat.note}
             </p>
           </div>

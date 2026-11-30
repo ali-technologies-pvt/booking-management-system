@@ -45,17 +45,17 @@ const HeroStat = ({
   note: string;
   trend?: number[];
 }) => (
-  <div className="min-w-0 border-white/15 py-1 sm:border-l sm:pl-6 sm:first:border-l-0 sm:first:pl-0">
-    <p className="text-[13px] text-white/65">{label}</p>
+  <div className="min-w-0 border-line py-1 sm:border-l sm:pl-6 sm:first:border-l-0 sm:first:pl-0">
+    <p className="text-[13px] font-medium text-ink-muted">{label}</p>
     <div className="mt-1 flex items-end gap-3">
-      <p className="font-display text-[2rem] leading-none font-bold tracking-tight sm:text-[2.5rem]">
+      <p className="font-display text-[2rem] leading-none font-bold tracking-tight text-ink sm:text-[2.5rem]">
         {children}
       </p>
       {trend && trend.length > 1 ? (
-        <Sparkline values={trend} className="mb-1 hidden w-16 shrink-0 text-sky 2xl:block" />
+        <Sparkline values={trend} className="mb-1 hidden w-16 shrink-0 text-brand 2xl:block" />
       ) : null}
     </div>
-    <p className="mt-2 text-xs text-sky/85">{note}</p>
+    <p className="mt-2 text-xs text-ink-faint">{note}</p>
   </div>
 );
 
@@ -63,7 +63,7 @@ const CopyButton = ({ slug }: { slug: string }) => {
   const [copied, setCopied] = useState(false);
   return (
     <Button
-      variant="inverse"
+      variant="secondary"
       icon={copied ? <Check className="size-4" /> : <Copy className="size-4" />}
       onClick={() => {
         void navigator.clipboard?.writeText(bookingLink(slug));
@@ -77,7 +77,7 @@ const CopyButton = ({ slug }: { slug: string }) => {
 };
 
 /**
- * The first screen staff see. A navy hero answers "how is today going" with the day's
+ * The first screen staff see. A bright hero card answers "how is today going" with the day's
  * numbers and every visit laid out per practitioner; below it sit the visit list with
  * one-tap check-in, the last two weeks of takings and what people are booking.
  */
@@ -135,17 +135,25 @@ export const TodayPage = () => {
 
   return (
     <>
-      <section className="relative mb-6 overflow-hidden rounded-[var(--radius-panel)] bg-navy p-6 text-white shadow-[var(--shadow-pop)] sm:p-8">
+      <section className="relative mb-6 overflow-hidden rounded-[var(--radius-panel)] bg-surface p-6 text-ink ring-1 ring-line shadow-[var(--shadow-card)] sm:p-8">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -top-24 -right-20 size-72 rounded-full bg-brand-soft"
+        />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-0 left-0 h-1.5 w-full bg-brand"
+        />
         <div className="relative">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-sm font-medium text-sky">
+              <p className="text-sm font-semibold text-brand-ink">
                 {formatDay(new Date(now).toISOString(), business.timezone, business.country)}
               </p>
               <h1 className="mt-2 text-[2.25rem] leading-[1.02] font-bold sm:text-[3rem]">
                 {greeting(business.timezone)}, {firstName}
               </h1>
-              <p className="mt-2 text-[15px] text-white/75">{summary}</p>
+              <p className="mt-2 text-[15px] text-ink-muted">{summary}</p>
             </div>
             {can(session.user.role, 'manageBookings') ? (
               <div className="flex flex-wrap gap-2">
@@ -170,7 +178,7 @@ export const TodayPage = () => {
             </HeroStat>
             <HeroStat label="Arrived" note="Checked in or done">
               <CountUp value={arrived} />
-              <span className="text-xl text-white/50"> / {active.length}</span>
+              <span className="text-xl text-ink-faint"> / {active.length}</span>
             </HeroStat>
             <HeroStat label="Expected today" note="From visits still on the books">
               <CountUp value={expected} format={money} />
@@ -186,11 +194,11 @@ export const TodayPage = () => {
             ) : null}
           </div>
 
-          <div className="mt-8 border-t border-white/12 pt-6">
+          <div className="mt-8 border-t border-line pt-6">
             {appointments.isPending ? (
               <div className="flex flex-col gap-3">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="sheen h-9 rounded-md bg-white/10" />
+                  <div key={i} className="sheen h-9 rounded-md bg-surface-muted" />
                 ))}
               </div>
             ) : (

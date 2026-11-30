@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { ArrowLeft, ArrowRight, Sparkles, Zap } from 'lucide-react';
-import { asBooked, type Hold, type Slot } from '@platform/contracts';
+import { ArrowLeft, ArrowRight, Plus, ShoppingBag, Sparkles, Zap } from 'lucide-react';
+import { asBooked, type Slot } from '@platform/contracts';
 import {
   ApiRequestError,
   formatMoney,
@@ -12,7 +12,8 @@ import {
   todayIn,
   type BookingConfirmation,
 } from '@platform/sdk';
-import { Button, EmptyState, Notice, Skeleton } from '@platform/ui';
+import { Button, Dialog, EmptyState, Notice, Skeleton } from '@platform/ui';
+import { basket, useBasket, type BasketItem } from './basket';
 import { useTenant } from '../../app/tenant-context';
 import { formatDuration } from '../catalog/format';
 import { PackageCards } from '../catalog/package-cards';
@@ -24,17 +25,34 @@ import { ANYONE, DateStrip, SlotGrid, StaffPicker, nextFreeLabel } from './slot-
 
 type Step =
   | { name: 'pick' }
-  | { name: 'details'; hold: Hold }
-  | { name: 'done'; booking: BookingConfirmation };
+  | { name: 'details' }
+  | { name: 'done'; bookings: [BookingConfirmation, ...BookingConfirmation[]] };
+
+/** The calendar day of an instant in the business's time zone, as YYYY-MM-DD. */
+const localDate = (iso: string, timeZone: string) =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(iso));
+
+/** Opens the booking flow fresh for each treatment; the visit's basket carries across. */
+export const BookingPage = () => {
+  const { serviceId = '' } = useParams();
+  return <BookingFlow key={serviceId} serviceId={serviceId} />;
+};
 
 /**
  * The booking flow on one page: who and when, then details, then the confirmation.
  * A slot is held on the server as soon as it is tapped, so nobody else can take it while
- * the client types.
+ * the client types. Several treatments can go into one visit: each is held in turn, back to
+ * back where possible, and all are confirmed together with one set of details.
  */
-export const BookingPage = () => {
-  const { serviceId = '' } = useParams();
+const BookingFlow = ({ serviceId }: { serviceId: string }) => {
   const { api, tenant } = useTenant();
+  const items = useBasket();
+  const [adding, setAdding] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -68,9 +86,14 @@ export const BookingPage = () => {
   const nextFree = days.data?.nextFree;
 
   const today = todayIn(tenant.timezone);
+  // With treatments already in the visit, open on that day and point at the time right after.
+  const last = items.at(-1);
+  const visitDay = last ? localDate(last.hold.startsAt, tenant.timezone) : null;
   const date =
     pickedDate ??
+    visitDay ??
     ((freeByDay?.get(today) ?? 0) === 0 && days.data?.nextFree ? days.data.nextFree.date : today);
+  const rightAfter = last && visitDay === date ? last.hold.endsAt : null;
   const pickDay = (day: string) => setPickedDate(day);
   const choosePackage = (id: string) => {
     setParams({ package: id }, { replace: true });
@@ -82,29 +105,54 @@ export const BookingPage = () => {
       api.hold({ serviceId, packageId, staffId: slot.staffId, startsAt: slot.startsAt }),
     onMutate: (slot) => setPending(slot.startsAt),
     onSettled: () => setPending(null),
-    onSuccess: (result) => setStep({ name: 'details', hold: result }),
+    onSuccess: (result) => {
+      const picked = services.data?.find((s) => s.id === serviceId);
+      const asPicked = picked ? (asBooked(picked, packageId)?.service ?? picked) : null;
+      if (!asPicked) return;
+      basket.add({
+        hold: result,
+        service: asPicked,
+        packageId,
+        packageName: chosenPackage?.name,
+        staffName:
+          staff.data?.find((person) => person.id === result.staffId)?.displayName ?? 'our team',
+      });
+      setStep({ name: 'details' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
     onError: () => queryClient.invalidateQueries({ queryKey: ['availability'] }),
   });
 
+  // Books every treatment in the visit, one after another. Each one booked leaves the basket
+  // straight away, so a retry after a failure never books the same treatment twice.
   const book = useMutation({
-    mutationFn: ({ held, values }: { held: Hold; values: DetailsValues }) =>
-      api.book({
-        holdId: held.holdId,
-        staffId: held.staffId,
-        packageId: packageId ?? null,
-        client: {
-          name: values.name,
-          email: values.email,
-          phone: values.phone,
-          marketingConsent: values.marketingConsent,
-        },
-        notes: values.notes.trim() || null,
-        paymentMethod: values.paymentMethod,
-        promoCode: values.promoCode,
-      }),
-    onSuccess: async (booking) => {
-      saveBooking(tenant.slug, { id: booking.id, key: booking.linkKey });
-      if (booking.payment) {
+    mutationFn: async ({ visit, values }: { visit: BasketItem[]; values: DetailsValues }) => {
+      const single = visit.length === 1;
+      const done: BookingConfirmation[] = [];
+      for (const item of visit) {
+        const booking = await api.book({
+          holdId: item.hold.holdId,
+          staffId: item.hold.staffId,
+          packageId: item.packageId ?? null,
+          client: {
+            name: values.name,
+            email: values.email,
+            phone: values.phone,
+            marketingConsent: values.marketingConsent,
+          },
+          notes: values.notes.trim() || null,
+          paymentMethod: single ? values.paymentMethod : 'pay_at_clinic',
+          promoCode: single ? values.promoCode : null,
+        });
+        saveBooking(tenant.slug, { id: booking.id, key: booking.linkKey });
+        basket.remove(item.hold.holdId);
+        done.push(booking);
+      }
+      return done;
+    },
+    onSuccess: async (bookings) => {
+      const [booking] = bookings;
+      if (bookings.length === 1 && booking?.payment) {
         // Card booking: go straight to the secure payment page. If it cannot open, the manage
         // page has a "Pay now" button, so the client is never stuck.
         try {
@@ -115,7 +163,7 @@ export const BookingPage = () => {
           return;
         }
       }
-      setStep({ name: 'done', booking });
+      if (booking) setStep({ name: 'done', bookings: [booking, ...bookings.slice(1)] });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
   });
@@ -130,7 +178,7 @@ export const BookingPage = () => {
       />
     );
   }
-  if (step.name === 'done') return <Confirmation booking={step.booking} />;
+  if (step.name === 'done') return <Confirmation bookings={step.bookings} />;
   // Without a chosen package the service cannot be priced yet; show it at its starting price.
   const booked = asBooked(service, packageId)?.service;
   const shown = booked ?? service;
@@ -139,23 +187,45 @@ export const BookingPage = () => {
   const staffName = (id: string) =>
     team.find((person) => person.id === id)?.displayName ?? 'our team';
 
-  if (step.name === 'details') {
+  const release = (item: BasketItem) => {
+    void api.releaseHold(item.hold.holdId, item.hold.staffId).catch(() => undefined);
+    basket.remove(item.hold.holdId);
+  };
+  const chooser = (
+    <AddTreatment
+      open={adding}
+      onClose={() => setAdding(false)}
+      onPick={(id) => {
+        setAdding(false);
+        if (id === serviceId) setStep({ name: 'pick' });
+        else void navigate(`/book/${id}`);
+      }}
+    />
+  );
+
+  const [firstItem, ...rest] = items;
+  if (step.name === 'details' && firstItem) {
     return (
-      <DetailsForm
-        hold={step.hold}
-        service={shown}
-        packageId={packageId}
-        packageName={chosenPackage?.name}
-        staffName={staffName(step.hold.staffId)}
-        submitting={book.isPending}
-        error={book.error}
-        onBack={() => {
-          void api.releaseHold(step.hold.holdId, step.hold.staffId).catch(() => undefined);
-          book.reset();
-          setStep({ name: 'pick' });
-        }}
-        onSubmit={(values) => book.mutate({ held: step.hold, values })}
-      />
+      <>
+        <DetailsForm
+          items={[firstItem, ...rest]}
+          submitting={book.isPending}
+          error={book.error}
+          onBack={() => {
+            // With one treatment, going back gives its time up; with several, they stay held.
+            if (rest.length === 0) release(firstItem);
+            book.reset();
+            setStep({ name: 'pick' });
+          }}
+          onAddMore={() => setAdding(true)}
+          onRemove={(holdId) => {
+            const item = items.find((i) => i.hold.holdId === holdId);
+            if (item) release(item);
+          }}
+          onSubmit={(values) => book.mutate({ visit: items, values })}
+        />
+        {chooser}
+      </>
     );
   }
 
@@ -190,6 +260,36 @@ export const BookingPage = () => {
           ) : null}
         </div>
 
+        {items.length > 0 ? (
+          <section className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-brand-soft p-4 ring-1 ring-brand/25 sm:flex-row sm:items-center sm:p-5">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand text-on-brand">
+              <ShoppingBag className="size-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-ink">
+                Already in your visit: {items.length}{' '}
+                {items.length === 1 ? 'treatment' : 'treatments'}
+              </p>
+              <p className="line-clamp-2 text-sm text-ink-muted">
+                {items
+                  .map(
+                    (i) =>
+                      `${i.service.name} at ${formatTime(i.hold.startsAt, tenant.timezone, tenant.country)}`,
+                  )
+                  .join(', ')}
+                . Pick a time for {service.name} to add it.
+              </p>
+            </div>
+            <Button
+              variant="secondary"
+              onClick={() => setStep({ name: 'details' })}
+              icon={<ArrowRight className="size-4" />}
+            >
+              Skip, continue
+            </Button>
+          </section>
+        ) : null}
+
         {activePackages.length > 1 ? (
           <section className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold text-ink">Choose your package</h2>
@@ -211,7 +311,7 @@ export const BookingPage = () => {
           </section>
         ) : null}
 
-        {nextFree && nextLabel ? (
+        {nextFree && nextLabel && items.length === 0 ? (
           <button
             type="button"
             onClick={bookNext}
@@ -271,6 +371,8 @@ export const BookingPage = () => {
               onPick={(slot) => hold.mutate(slot)}
               nextFree={days.isSuccess ? nextFree : undefined}
               onJump={pickDay}
+              taken={items.map((i) => i.hold)}
+              rightAfter={rightAfter}
             />
           )}
         </section>
@@ -310,7 +412,15 @@ export const BookingPage = () => {
           <Sparkles className="size-3.5 shrink-0 text-brand" />
           Tap a time and we hold it for you for 10 minutes while you add your details.
         </p>
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line py-3 text-sm font-semibold text-brand-ink transition hover:border-brand hover:bg-brand-soft"
+        >
+          <Plus className="size-4" /> Book more than one treatment?
+        </button>
       </aside>
+      {chooser}
 
       {/* On phones the summary rides along the bottom, with the fastest way to book. It is
           portalled to the body so the page's entrance animation cannot pin it in place. */}
@@ -330,7 +440,11 @@ export const BookingPage = () => {
                 {booked ? `, ${formatDuration(shown.durationMin)}` : ''}
               </p>
             </div>
-            {nextFree ? (
+            {items.length > 0 ? (
+              <Button onClick={() => setStep({ name: 'details' })}>
+                Continue ({items.length})
+              </Button>
+            ) : nextFree ? (
               <Button onClick={bookNext} loading={pending === nextFree.startsAt}>
                 Book {formatTime(nextFree.startsAt, tenant.timezone, tenant.country)}
                 {nextFree.date === todayIn(tenant.timezone) ? ' today' : ''}
@@ -353,3 +467,54 @@ const longDay = (date: string) =>
     day: 'numeric',
     month: 'short',
   }).format(new Date(`${date}T00:00:00Z`));
+
+/** Lists the other treatments so the client can add one to the same visit. */
+const AddTreatment = ({
+  open,
+  onClose,
+  onPick,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onPick: (serviceId: string) => void;
+}) => {
+  const { api } = useTenant();
+  const services = useQuery({ queryKey: ['services'], queryFn: api.services });
+  const list = (services.data ?? []).filter((s) => s.active);
+  return (
+    <Dialog open={open} onClose={onClose} title="Add a treatment to your visit">
+      <p className="-mt-1 mb-4 text-sm text-ink-muted">
+        Pick one and choose its time. We suggest the time straight after your last treatment.
+      </p>
+      <ul className="scrollbar-thin flex max-h-[60dvh] flex-col gap-2 overflow-y-auto">
+        {list.map((s) => (
+          <li key={s.id}>
+            <button
+              type="button"
+              onClick={() => onPick(s.id)}
+              className="flex w-full items-center gap-3 rounded-2xl bg-surface p-3 text-left ring-1 ring-line transition hover:ring-brand"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold text-ink">{s.name}</span>
+                <span className="block text-sm text-ink-muted">
+                  {formatDuration(s.durationMin)}
+                  {s.packages.some((p) => p.active) ? ', several options' : ''}
+                </span>
+              </span>
+              <span className="num shrink-0 font-semibold text-ink">
+                {s.packages.some((p) => p.active) ? 'From ' : ''}
+                {formatMoney(
+                  s.packages.some((p) => p.active)
+                    ? Math.min(...s.packages.filter((p) => p.active).map((p) => p.priceMinor))
+                    : s.priceMinor,
+                  s.currency,
+                )}
+              </span>
+              <Plus className="size-4 shrink-0 text-brand" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Dialog>
+  );
+};

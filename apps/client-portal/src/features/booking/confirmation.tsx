@@ -12,7 +12,15 @@ import { manageLink } from '../../lib/saved-bookings';
 const part = (iso: string, timeZone: string, locale: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(locale, { timeZone, ...options }).format(new Date(iso));
 
-export const Confirmation = ({ booking }: { booking: BookingConfirmation }) => {
+/** The thank-you screen. With several treatments in one visit, the first leads and the rest follow. */
+export const Confirmation = ({
+  bookings,
+}: {
+  bookings: [BookingConfirmation, ...BookingConfirmation[]];
+}) => {
+  const [booking] = bookings;
+  const lastOne = bookings[bookings.length - 1] ?? booking;
+  const total = bookings.reduce((sum, b) => sum + b.priceMinor, 0);
   const { api, tenant } = useTenant();
   const signedIn = useCustomerSession(tenant.slug) !== null;
   const install = useInstallApp();
@@ -62,17 +70,40 @@ export const Confirmation = ({ booking }: { booking: BookingConfirmation }) => {
             <p className="num font-display text-3xl font-bold">
               {formatTime(booking.startsAt, zone, tenant.country)}
             </p>
-            <p className="line-clamp-2 font-semibold">{treatment}</p>
-            <p className="truncate text-sm text-white/70">With {booking.staff.displayName}</p>
+            <p className="line-clamp-2 font-semibold">
+              {bookings.length > 1 ? `${bookings.length} treatments` : treatment}
+            </p>
+            <p className="truncate text-sm text-white/70">
+              {bookings.length > 1
+                ? `Until ${formatTime(lastOne.endsAt, zone, tenant.country)}`
+                : `With ${booking.staff.displayName}`}
+            </p>
           </div>
         </div>
+        {bookings.length > 1 ? (
+          <ol className="mx-6 mb-6 flex flex-col divide-y divide-white/10 rounded-2xl bg-white/[0.06] px-4">
+            {bookings.map((b) => (
+              <li key={b.id} className="flex items-center gap-3 py-3 text-sm">
+                <span className="num w-14 shrink-0 font-semibold">
+                  {formatTime(b.startsAt, zone, tenant.country)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">
+                    {b.service.name}
+                    {b.service.packageName ? `, ${b.service.packageName}` : ''}
+                  </span>
+                  <span className="block truncate text-white/65">With {b.staff.displayName}</span>
+                </span>
+                <span className="num shrink-0">{formatMoney(b.priceMinor, b.currency)}</span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
         <div className="flex items-center justify-between gap-3 border-t border-white/12 bg-white/[0.04] px-6 py-4 text-sm">
           <span className="text-white/70">
             {booking.payment?.paid ? 'Paid online' : 'Pay on the day'}
           </span>
-          <span className="num text-lg font-bold">
-            {formatMoney(booking.priceMinor, booking.currency)}
-          </span>
+          <span className="num text-lg font-bold">{formatMoney(total, booking.currency)}</span>
         </div>
       </div>
 

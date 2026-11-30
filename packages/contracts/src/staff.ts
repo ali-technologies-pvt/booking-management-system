@@ -38,6 +38,8 @@ export const staffSchema = z.object({
   displayName: z.string(),
   title: z.string().nullable(),
   bio: z.string().nullable(),
+  /** Profile photo as a /v1/media path, shown to clients. */
+  photo: z.string().nullable().default(null),
   active: z.boolean(),
   workingHours: z.array(workingHoursSchema),
 });

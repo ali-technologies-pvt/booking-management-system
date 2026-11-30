@@ -38,6 +38,7 @@ export const customerSchema = z.object({
   name: z.string(),
   email: z.string(),
   phone: z.string(),
+  photo: z.string().nullable().default(null),
   emailVerified: z.boolean(),
   createdAt: z.iso.datetime(),
 });

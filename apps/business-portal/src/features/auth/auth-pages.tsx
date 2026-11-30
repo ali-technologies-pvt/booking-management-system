@@ -20,26 +20,26 @@ const preview = [
     blocks: [
       [0, 14, 'bg-white/25'],
       [18, 16, 'bg-sky text-navy'],
-      [40, 22, 'bg-blue'],
-      [70, 14, 'bg-blue'],
+      [40, 22, 'bg-brand'],
+      [70, 14, 'bg-brand'],
     ],
   },
   {
     name: 'Priya',
     blocks: [
       [6, 20, 'bg-white/25'],
-      [30, 12, 'bg-blue'],
-      [52, 26, 'bg-blue'],
-      [84, 12, 'bg-blue'],
+      [30, 12, 'bg-brand'],
+      [52, 26, 'bg-brand'],
+      [84, 12, 'bg-brand'],
     ],
   },
   {
     name: 'Jordan',
     blocks: [
       [10, 16, 'bg-sky text-navy'],
-      [34, 18, 'bg-blue'],
-      [62, 10, 'bg-blue'],
-      [76, 18, 'bg-blue'],
+      [34, 18, 'bg-brand'],
+      [62, 10, 'bg-brand'],
+      [76, 18, 'bg-brand'],
     ],
   },
 ] as const;

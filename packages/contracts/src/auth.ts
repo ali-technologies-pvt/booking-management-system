@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { emailSchema, idSchema } from './common';
+import { emailSchema, idSchema, phoneSchema } from './common';
 
 export const roleSchema = z.enum(['owner', 'manager', 'receptionist', 'practitioner']);
 export type Role = z.infer<typeof roleSchema>;
@@ -47,3 +47,10 @@ export const sessionSchema = z.object({
   }),
 });
 export type Session = z.infer<typeof sessionSchema>;
+
+/** What a team member can change about themselves. */
+export const updateMyProfileInputSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  phone: phoneSchema.nullable().default(null),
+});
+export type UpdateMyProfileInput = z.infer<typeof updateMyProfileInputSchema>;

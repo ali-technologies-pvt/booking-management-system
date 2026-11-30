@@ -194,27 +194,27 @@ export const MessagingCard = () => {
       </div>
 
       {allLive ? null : (
-        <div className="bg-navy p-6 text-white">
+        <div className="bg-brand-soft p-6 text-ink">
           {!setup ? (
             <>
-              <p className="flex items-center gap-2 text-sm text-sky">
+              <p className="flex items-center gap-2 text-sm text-brand-ink">
                 <Sparkles className="size-4" /> Done for you
               </p>
               <p className="mt-1 font-display text-xl font-semibold">
                 We set up WhatsApp and SMS for you
               </p>
-              <p className="mt-1 text-sm text-white/75">
+              <p className="mt-1 text-sm text-ink-muted">
                 No technical work on your side. Tell us a few details and we handle Meta, message
                 approval and testing. Most clinics are live in 2 to 5 working days.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Button variant="inverse" onClick={() => setAsking(true)}>
+                <Button variant="primary" onClick={() => setAsking(true)}>
                   Request setup
                 </Button>
                 <Link to="/settings/messaging-checklist">
                   <Button
                     variant="ghost"
-                    className="text-white hover:bg-white/10"
+                    className="text-ink hover:bg-surface"
                     icon={<ClipboardList className="size-4" />}
                   >
                     See what we need
@@ -224,7 +224,7 @@ export const MessagingCard = () => {
             </>
           ) : (
             <>
-              <p className="flex items-center gap-2 text-sm text-sky">
+              <p className="flex items-center gap-2 text-sm text-brand-ink">
                 <Clock className="size-4" />
                 {setup.status === 'requested'
                   ? `Requested on ${dateOf(setup.requestedAt)}`
@@ -235,19 +235,19 @@ export const MessagingCard = () => {
                   ? 'We have your request'
                   : 'We are setting up your messages'}
               </p>
-              <p className="mt-1 text-sm text-white/75">
+              <p className="mt-1 text-sm text-ink-muted">
                 {setup.adminNote ??
                   `We will contact ${setup.details.contactName} on ${setup.details.contactPhone} to finish it together.`}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Link to="/settings/messaging-checklist">
-                  <Button variant="inverse" icon={<ClipboardList className="size-4" />}>
+                  <Button variant="primary" icon={<ClipboardList className="size-4" />}>
                     What we need from you
                   </Button>
                 </Link>
                 <Button
                   variant="ghost"
-                  className="text-white hover:bg-white/10"
+                  className="text-ink hover:bg-surface"
                   onClick={() => setAsking(true)}
                 >
                   Update details

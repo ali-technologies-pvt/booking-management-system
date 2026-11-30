@@ -31,6 +31,7 @@ const toCustomer = (row: AccountRow): Customer => ({
   name: row.name,
   email: row.email,
   phone: row.phone,
+  photo: row.photoPath,
   emailVerified: row.emailVerifiedAt !== null,
   createdAt: new Date(row.createdAt).toISOString(),
 });

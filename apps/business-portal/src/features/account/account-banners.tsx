@@ -57,7 +57,7 @@ export const AccountBanners = () => {
         </div>
       ) : null}
       {announcement ? (
-        <div className="flex items-center gap-3 rounded-2xl bg-blue px-4 py-3 text-sm text-white">
+        <div className="flex items-center gap-3 rounded-2xl bg-brand px-4 py-3 text-sm text-white">
           <Megaphone className="size-4 shrink-0" />
           <p>{announcement}</p>
         </div>

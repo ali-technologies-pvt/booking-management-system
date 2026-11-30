@@ -52,6 +52,17 @@ export type ServiceDraft = Partial<ServiceInput> &
 export type StaffDraft = Partial<StaffInput> & Pick<StaffInput, 'displayName'>;
 
 /** Calls used by the Business Portal. Needs a signed-in staff member. */
+/** The signed-in team member's own profile. */
+export interface MyProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  photo: string | null;
+  role: Role;
+  staffId: string | null;
+}
+
 export const createBusinessApi = (options: ClientOptions) => {
   const http = new HttpClient(options);
   return {
@@ -59,9 +70,25 @@ export const createBusinessApi = (options: ClientOptions) => {
     login: (input: LoginInput) => http.post<Session>('/v1/auth/login', input),
     me: () =>
       http.get<{
-        user: { id: string; name: string; email: string; role: Role };
+        user: MyProfile;
         tenant: { id: string; slug: string; name: string };
       }>('/v1/auth/me'),
+    /** Your own name and phone, and your photo (also shown to clients if you see clients). */
+    updateMyProfile: (input: { name: string; phone: string | null }) =>
+      http.put<MyProfile>('/v1/me/profile', input),
+    uploadMyPhoto: (file: File) => {
+      const form = new FormData();
+      form.append('file', file);
+      return http.upload<MyProfile>('/v1/me/photo', form);
+    },
+    removeMyPhoto: () => http.delete<MyProfile>('/v1/me/photo'),
+    uploadStaffPhoto: (staffId: string, file: File) => {
+      const form = new FormData();
+      form.append('file', file);
+      return http.upload<{ photo: string }>(`/v1/staff/${staffId}/photo`, form);
+    },
+    removeStaffPhoto: (staffId: string) =>
+      http.delete<{ photo: null }>(`/v1/staff/${staffId}/photo`),
 
     settings: () =>
       http.get<{

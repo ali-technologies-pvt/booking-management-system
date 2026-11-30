@@ -21,13 +21,13 @@ import {
   UserRound,
 } from 'lucide-react';
 import { can } from '@platform/contracts';
-import { Avatar, InstallAppButton, Preloader, ThemeToggle, TopProgress } from '@platform/ui';
+import { InstallAppButton, Preloader, ThemeToggle, TopProgress } from '@platform/ui';
 import { bookingLink } from '../lib/config';
 import { NotificationsToggle } from '../features/notifications/notifications-toggle';
 import { AccountBanners } from '../features/account/account-banners';
 import { useBusiness } from './business';
 import { ChangePasswordButton } from '../features/account/change-password';
-import { roleInfo } from '../features/team/team-logins';
+import { MyProfileButton } from '../features/account/my-profile';
 import { useSignedIn } from './session';
 
 const navigation = [
@@ -116,16 +116,16 @@ const CopyLink = ({ slug }: { slug: string }) => {
         setCopied(true);
         setTimeout(() => setCopied(false), 1800);
       }}
-      className="flex w-full items-center gap-2 rounded-lg bg-white px-3 py-2 text-[13px] font-semibold text-navy transition hover:bg-sky active:scale-[0.98]"
+      className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand px-3 py-2 text-[13px] font-semibold text-on-brand transition hover:opacity-90 active:scale-[0.98]"
     >
-      {copied ? <Check className="size-4 text-blue" /> : <Copy className="size-4 text-blue" />}
+      {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
       {copied ? 'Link copied' : 'Copy booking link'}
     </button>
   );
 };
 
 /**
- * The Business Portal frame: a solid navy rail on desktop; top bar and bottom tabs on
+ * The Business Portal frame: a light rail on desktop with the brand colour on what is active; top bar and bottom tabs on
  * phones. Only shows what the signed-in role can use. Each page fades in as it opens.
  */
 export const Shell = () => {
@@ -145,16 +145,16 @@ export const Shell = () => {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr] print:block">
-      <aside className="sticky top-0 hidden h-dvh flex-col overflow-hidden bg-rail px-4 py-6 text-white lg:flex print:hidden [@media(max-height:720px)]:py-4">
+      <aside className="sticky top-0 hidden h-dvh flex-col overflow-hidden border-r border-line bg-surface px-4 py-6 text-ink lg:flex print:hidden [@media(max-height:720px)]:py-4">
         <div className="mb-7 flex shrink-0 items-center gap-3 px-2 [@media(max-height:720px)]:mb-4">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky font-display text-lg font-bold text-navy">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand font-display text-lg font-bold text-on-brand">
             {business.name.charAt(0)}
           </span>
           <div className="min-w-0">
             <p className="truncate font-display text-[17px] leading-tight font-semibold">
               {business.name}
             </p>
-            <p className="text-xs text-sky/80">Business Portal</p>
+            <p className="text-xs text-ink-faint">Business Portal</p>
           </div>
         </div>
         <nav
@@ -170,38 +170,41 @@ export const Shell = () => {
                 clsx(
                   'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors',
                   isActive
-                    ? 'bg-white text-navy'
-                    : 'text-white/70 hover:bg-white/10 hover:text-white',
+                    ? 'bg-brand-soft font-semibold text-brand-ink'
+                    : 'text-ink-muted hover:bg-surface-muted hover:text-ink',
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon className={clsx('size-[18px]', isActive ? 'text-blue' : '')} />
+                  <span
+                    className={clsx(
+                      'grid size-7 place-items-center rounded-lg transition',
+                      isActive ? 'bg-brand text-on-brand' : 'text-ink-faint group-hover:text-ink',
+                    )}
+                  >
+                    <Icon className="size-4" />
+                  </span>
                   {label}
                 </>
               )}
             </NavLink>
           ))}
         </nav>
-        <div className="mt-3 mb-4 shrink-0 rounded-2xl bg-white/8 p-3 [@media(max-height:820px)]:hidden">
+        <div className="mt-3 mb-4 shrink-0 rounded-2xl bg-canvas p-3 ring-1 ring-line [@media(max-height:820px)]:hidden">
           <p className="text-[13px] font-semibold">Your booking page</p>
-          <p className="mb-3 truncate text-xs text-sky/80">
+          <p className="mb-3 truncate text-xs text-ink-faint">
             {bookingLink(business.slug).replace(/^https?:\/\//, '')}
           </p>
           <CopyLink slug={business.slug} />
         </div>
         <InstallAppButton
           label="Install the app on this device"
-          className="mb-4 flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium text-white/75 transition hover:bg-white/10 hover:text-white [@media(max-height:720px)]:hidden"
+          className="mb-4 flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium text-ink-muted transition hover:bg-surface-muted hover:text-ink [@media(max-height:720px)]:hidden"
         />
-        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-white/10 px-1 pt-4">
-          <Avatar name={session.user.name} size="sm" className="ring-2 ring-white/20" />
-          <div className="min-w-[8rem] flex-1">
-            <p className="truncate text-sm font-semibold">{session.user.name}</p>
-            <p className="text-xs text-sky/80">{roleInfo[session.user.role].label}</p>
-          </div>
-          <div className="-ml-1 flex w-full items-center justify-between [&_button]:text-white/70 [&_button:hover]:bg-white/10 [&_button:hover]:text-white">
+        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-1 pt-4">
+          <MyProfileButton />
+          <div className="-ml-1 flex w-full items-center justify-between [&_button]:text-ink-muted [&_button:hover]:bg-surface-muted [&_button:hover]:text-ink">
             <NotificationsToggle />
             <ThemeToggle />
             <ChangePasswordButton />
@@ -217,19 +220,19 @@ export const Shell = () => {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 flex items-center gap-3 bg-rail px-4 py-3 text-white lg:hidden print:hidden">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-sky font-display text-base font-bold text-navy">
+      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-surface/95 px-4 py-3 text-ink backdrop-blur lg:hidden print:hidden">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand font-display text-base font-bold text-on-brand">
           {business.name.charAt(0)}
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-[15px] font-semibold">{business.name}</p>
-          <p className="text-[11px] text-sky/80">Business Portal</p>
+          <p className="text-[11px] text-ink-faint">Business Portal</p>
         </div>
-        <div className="flex items-center [&_button]:text-white/75 [&_button:hover]:bg-white/10 [&_button:hover]:text-white">
+        <div className="flex items-center [&_button]:text-ink-muted [&_button:hover]:bg-surface-muted [&_button:hover]:text-ink">
           {can(session.user.role, 'manageStaff') ? (
             <NavLink
               to="/help"
-              className="grid size-9 place-items-center rounded-xl text-white/75 hover:bg-white/10"
+              className="grid size-9 place-items-center rounded-xl text-ink-muted hover:bg-surface-muted"
               aria-label="Help"
             >
               <LifeBuoy className="size-4" />
@@ -239,6 +242,7 @@ export const Shell = () => {
             label="App"
             className="flex h-9 items-center gap-1 rounded-xl px-2 text-xs font-semibold"
           />
+          <MyProfileButton compact />
           <NotificationsToggle />
           <ThemeToggle />
           <ChangePasswordButton />
@@ -331,14 +335,14 @@ export const Shell = () => {
             onClick={() => setMore(false)}
             className="absolute inset-0 animate-fade bg-navy-deep/60"
           />
-          <div className="absolute inset-x-0 bottom-0 flex max-h-[85dvh] animate-rise flex-col rounded-t-3xl bg-rail text-white shadow-[var(--shadow-pop)]">
+          <div className="absolute inset-x-0 bottom-0 flex max-h-[85dvh] animate-rise flex-col rounded-t-3xl bg-surface text-ink shadow-[var(--shadow-pop)]">
             <div className="flex shrink-0 items-center justify-between px-5 pt-4 pb-2">
               <p className="font-display text-lg font-semibold">Menu</p>
               <button
                 type="button"
                 onClick={() => setMore(false)}
                 aria-label="Close menu"
-                className="grid size-9 place-items-center rounded-full bg-white/10"
+                className="grid size-9 place-items-center rounded-full bg-surface-muted"
               >
                 <X className="size-4" />
               </button>
@@ -354,8 +358,8 @@ export const Shell = () => {
                     clsx(
                       'flex flex-col items-center gap-2 rounded-2xl px-2 py-4 text-center text-[13px] font-semibold transition',
                       isActive
-                        ? 'bg-white text-navy'
-                        : 'bg-white/8 text-white/85 active:bg-white/15',
+                        ? 'bg-brand text-on-brand'
+                        : 'bg-canvas text-ink ring-1 ring-line active:bg-surface-muted',
                     )
                   }
                 >
@@ -364,7 +368,7 @@ export const Shell = () => {
                 </NavLink>
               ))}
             </nav>
-            <div className="shrink-0 border-t border-white/10 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="shrink-0 border-t border-line px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <CopyLink slug={business.slug} />
             </div>
           </div>

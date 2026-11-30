@@ -72,7 +72,13 @@ export const login = async (
 
 export const currentUser = async (db: Database, auth: AuthContext) => {
   const row = await db
-    .select({ id: users.id, name: users.name, email: users.email })
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      phone: users.phone,
+      photo: users.photoPath,
+    })
     .from(users)
     .where(eq(users.id, auth.userId))
     .get();

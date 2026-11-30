@@ -42,7 +42,13 @@ export const staffRoutes = new Hono<AppEnv>()
     const members = await listStaff(c.var.db, c.var.tenant.id, { activeOnly: true });
     // The public site only needs names and titles, not working patterns.
     return c.json({
-      data: members.map(({ id, displayName, title, bio }) => ({ id, displayName, title, bio })),
+      data: members.map(({ id, displayName, title, bio, photo }) => ({
+        id,
+        displayName,
+        title,
+        bio,
+        photo,
+      })),
     });
   })
   .get('/staff', requireAuth, async (c) => {

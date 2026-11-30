@@ -13,8 +13,19 @@ import {
 } from 'lucide-react';
 import type { CustomerSession } from '@platform/contracts';
 import { ApiRequestError, dialCode, formatDay, formatTime, toE164 } from '@platform/sdk';
-import { Button, Card, EmptyState, Field, Input, Notice, Segmented, Skeleton } from '@platform/ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  Input,
+  Notice,
+  PhotoPicker,
+  Segmented,
+  Skeleton,
+} from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
+import { mediaUrl } from '../../lib/config';
 import { saveCustomerSession, useCustomerSession } from '../../lib/customer-session';
 import { manageLink } from '../../lib/saved-bookings';
 import { StatusBadge } from '../my-bookings/booking-summary';
@@ -275,6 +286,7 @@ const AccountHome = ({ session }: { session: CustomerSession }) => {
           key={customer.id + customer.phone}
           name={customer.name}
           phone={customer.phone}
+          photo={customer.photo}
         />
         <Card className="flex flex-col gap-1 p-2">
           <p className="flex items-center gap-2 px-3 pt-2 pb-1 text-sm text-ink-muted">
@@ -354,7 +366,15 @@ const AccountHome = ({ session }: { session: CustomerSession }) => {
   }
 };
 
-const ProfileCard = ({ name, phone }: { name: string; phone: string }) => {
+const ProfileCard = ({
+  name,
+  phone,
+  photo,
+}: {
+  name: string;
+  phone: string;
+  photo: string | null;
+}) => {
   const { api, tenant } = useTenant();
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ name, phone });
@@ -367,6 +387,18 @@ const ProfileCard = ({ name, phone }: { name: string; phone: string }) => {
   return (
     <Card className="p-5">
       <h2 className="mb-4 font-semibold text-ink">Your details</h2>
+      <div className="mb-5">
+        <PhotoPicker
+          name={name}
+          src={photo ? mediaUrl(photo) : null}
+          onPick={async (file) =>
+            queryClient.setQueryData(['account', 'me'], await api.uploadAccountPhoto(file))
+          }
+          onRemove={async () =>
+            queryClient.setQueryData(['account', 'me'], await api.removeAccountPhoto())
+          }
+        />
+      </div>
       <form
         className="flex flex-col gap-3"
         onSubmit={(e) => {

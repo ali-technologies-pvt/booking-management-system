@@ -16,6 +16,7 @@ const toStaff = (row: StaffRow, hours: WorkingHours[]): Staff => ({
   displayName: row.displayName,
   title: row.title,
   bio: row.bio,
+  photo: row.photoPath,
   active: row.active,
   workingHours: hours,
 });

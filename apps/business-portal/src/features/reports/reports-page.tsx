@@ -126,7 +126,7 @@ export const ReportsPage = () => {
         </Card>
       ) : (
         <div className="flex flex-col gap-6">
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] bg-navy lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border border-line bg-line lg:grid-cols-4">
             {[
               {
                 label: 'Takings',
@@ -161,13 +161,17 @@ export const ReportsPage = () => {
             ].map((tile, i) => (
               <div
                 key={tile.label}
-                className={`p-5 sm:p-6 ${i === 0 ? 'bg-blue text-white' : 'bg-navy text-white'}`}
+                className={`p-5 sm:p-6 ${i === 0 ? 'bg-brand text-on-brand' : 'bg-surface text-ink'}`}
               >
-                <p className="text-sm text-white/75">{tile.label}</p>
+                <p className={`text-sm ${i === 0 ? 'text-on-brand/80' : 'text-ink-muted'}`}>
+                  {tile.label}
+                </p>
                 <p className="mt-1 font-display text-[2rem] leading-none font-bold sm:text-[2.5rem]">
                   {tile.value}
                 </p>
-                <p className="mt-2 text-xs text-sky">{tile.note}</p>
+                <p className={`mt-2 text-xs ${i === 0 ? 'text-on-brand/75' : 'text-ink-faint'}`}>
+                  {tile.note}
+                </p>
               </div>
             ))}
           </div>

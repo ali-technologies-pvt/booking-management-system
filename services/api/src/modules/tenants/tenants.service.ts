@@ -172,7 +172,13 @@ export const publicProfile = async (
   return {
     profile,
     gallery: gallery.map(toMedia),
-    team: team.map((m) => ({ id: m.id, displayName: m.displayName, title: m.title, bio: m.bio })),
+    team: team.map((m) => ({
+      id: m.id,
+      displayName: m.displayName,
+      title: m.title,
+      bio: m.bio,
+      photo: m.photo,
+    })),
     hours: [...hours.entries()]
       .sort(([a], [b]) => a - b)
       .map(([weekday, h]) => ({ weekday, ...h })),

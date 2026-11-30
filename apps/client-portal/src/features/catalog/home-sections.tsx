@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { mediaUrl } from '../../lib/config';
 import {
   ArrowRight,
   BellRing,
@@ -149,9 +150,18 @@ export const TeamSection = ({
                 >
                   {initial(person.displayName)}
                 </span>
-                <span className="relative grid size-16 place-items-center rounded-2xl bg-white font-display text-2xl font-bold text-navy shadow-[var(--shadow-lift)]">
-                  {initial(person.displayName)}
-                </span>
+                {person.photo ? (
+                  <img
+                    src={mediaUrl(person.photo)}
+                    alt={person.displayName}
+                    loading="lazy"
+                    className="relative size-20 rounded-2xl object-cover ring-4 ring-white shadow-[var(--shadow-lift)]"
+                  />
+                ) : (
+                  <span className="relative grid size-16 place-items-center rounded-2xl bg-white font-display text-2xl font-bold text-navy shadow-[var(--shadow-lift)]">
+                    {initial(person.displayName)}
+                  </span>
+                )}
               </div>
               <div className="flex flex-1 flex-col p-5">
                 <p className="font-display text-xl font-semibold text-ink">{person.displayName}</p>

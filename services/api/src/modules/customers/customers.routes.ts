@@ -1,3 +1,6 @@
+import { eq } from 'drizzle-orm';
+import { customerAccounts } from '@platform/db';
+import { readPhoto, removeProfilePhoto, storeProfilePhoto } from '../../lib/photos';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import {
@@ -80,6 +83,29 @@ export const customerRoutes = new Hono<AppEnv>()
     return c.json({
       data: await updateCustomer(c.var.db, c.var.tenant, c.var.customerAccountId, input),
     });
+  })
+  .post('/public/account/photo', requireCustomer, async (c) => {
+    const { db, tenant } = c.var;
+    const row = await findAccount(db, tenant.id, c.var.customerAccountId);
+    if (!row) throw new AppError('UNAUTHENTICATED', 'Please sign in again');
+    const file = await readPhoto(c.req.raw);
+    const photoPath = await storeProfilePhoto(c.env, tenant.id, file, row.photoPath);
+    await db
+      .update(customerAccounts)
+      .set({ photoPath, updatedAt: Date.now() })
+      .where(eq(customerAccounts.id, row.id));
+    return c.json({ data: toAccount({ ...row, photoPath }) });
+  })
+  .delete('/public/account/photo', requireCustomer, async (c) => {
+    const { db, tenant } = c.var;
+    const row = await findAccount(db, tenant.id, c.var.customerAccountId);
+    if (!row) throw new AppError('UNAUTHENTICATED', 'Please sign in again');
+    await db
+      .update(customerAccounts)
+      .set({ photoPath: null, updatedAt: Date.now() })
+      .where(eq(customerAccounts.id, row.id));
+    await removeProfilePhoto(c.env, tenant.id, row.photoPath);
+    return c.json({ data: toAccount({ ...row, photoPath: null }) });
   })
   .post('/public/account/resend-verification', requireCustomer, async (c) => {
     await resendVerification(c.var.db, c.env, c.var.tenant, c.var.customerAccountId);

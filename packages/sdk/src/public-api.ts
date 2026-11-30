@@ -21,6 +21,7 @@ export interface PublicStaff {
   displayName: string;
   title: string | null;
   bio: string | null;
+  photo: string | null;
 }
 
 /** What the client gets back after booking, including the key for their manage link. */
@@ -83,6 +84,12 @@ export const createPublicApi = (options: ClientOptions & { tenant: string }) => 
     resendVerification: () =>
       http.post<{ sent: boolean }>('/v1/public/account/resend-verification'),
     account: () => http.get<Customer>('/v1/public/account/me'),
+    uploadAccountPhoto: (file: File) => {
+      const form = new FormData();
+      form.append('file', file);
+      return http.upload<Customer>('/v1/public/account/photo', form);
+    },
+    removeAccountPhoto: () => http.delete<Customer>('/v1/public/account/photo'),
     updateAccount: (input: { name: string; phone: string }) =>
       http.put<Customer>('/v1/public/account/me', input),
     accountBookings: () => http.get<ClientBooking[]>('/v1/public/account/bookings'),
