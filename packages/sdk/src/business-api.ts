@@ -3,6 +3,7 @@ import type {
   CampaignAudienceCounts,
   CampaignInput,
   CampaignTestInput,
+  Insights,
   NotificationOverview,
   NotificationSetupRequestInput,
   MyPlan,
@@ -88,6 +89,7 @@ export const createBusinessApi = (options: ClientOptions) => {
       http.patch<Branding>('/v1/settings/branding', input),
     updateBookingRules: (input: Partial<TenantSettings>) =>
       http.put<TenantSettings>('/v1/settings/booking', input),
+    insights: () => http.get<Insights>('/v1/insights'),
     campaigns: () => http.get<Campaign[]>('/v1/campaigns'),
     campaignAudience: () => http.get<CampaignAudienceCounts>('/v1/campaigns/audience'),
     sendCampaign: (input: CampaignInput) => http.post<Campaign>('/v1/campaigns', input),

@@ -31,6 +31,7 @@ import { useNow } from '../../lib/use-now';
 import { AppointmentRow } from './appointment-row';
 import { dayRange } from './day-range';
 import { DayTimeline } from './day-timeline';
+import { InsightsSection } from './insights';
 
 /** One number in the hero. The first one is bigger: it is the answer to "how busy are we". */
 const HeroStat = ({
@@ -279,6 +280,7 @@ export const TodayPage = () => {
           </Panel>
         </div>
       </div>
+      {seesMoney ? <InsightsSection /> : null}
     </>
   );
 };

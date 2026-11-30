@@ -5,6 +5,7 @@ import type { AppEnv } from '../../env';
 import { requireAuth, requirePermission } from '../../middleware/auth';
 import { parse } from '../../lib/validate';
 import { findDefaultBranch } from '../tenants/tenants.repository';
+import { loadInsights } from './insights.service';
 import { loadReport } from './reports.service';
 
 /** Numbers for the owner and managers: visits, money, busiest services and people. */
@@ -19,4 +20,14 @@ export const reportRoutes = new Hono<AppEnv>()
       query,
     );
     return c.json({ data: report });
+  })
+  .use('/insights', requireAuth, requirePermission('viewReports'), requireFeature('reports'))
+  .get('/insights', async (c) => {
+    const branch = await findDefaultBranch(c.var.db, c.var.auth.tenantId);
+    const insights = await loadInsights(c.var.db, {
+      tenantId: c.var.auth.tenantId,
+      timeZone: branch.timezone,
+      currency: c.var.tenant.currency,
+    });
+    return c.json({ data: insights });
   });

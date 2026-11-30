@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Mail, Phone, Search } from 'lucide-react';
 import { formatDay, formatMoney, formatTime } from '@platform/sdk';
@@ -120,7 +121,9 @@ export const ClientsPage = () => {
   const { api } = useSignedIn();
   const business = useBusiness();
   const [search, setSearch] = useState('');
-  const [openId, setOpenId] = useState<string | null>(null);
+  // ?open=<id> opens one client straight away, e.g. from the dashboard's best clients.
+  const [params] = useSearchParams();
+  const [openId, setOpenId] = useState<string | null>(() => params.get('open'));
   const term = useDebounced(search.trim());
   const clients = useQuery({
     queryKey: ['clients', term],
