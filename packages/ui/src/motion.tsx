@@ -62,7 +62,7 @@ export const SERALIA_S_PATH = 'M41.6 17.4A10.4 9.9 0 1 0 32 32A10.4 9.9 0 1 1 22
 export const BrandMark = ({
   size = 40,
   animated = false,
-  tone = 'navy',
+  tone = 'blue',
   className,
 }: {
   size?: number;

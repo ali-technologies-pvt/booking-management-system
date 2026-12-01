@@ -47,7 +47,7 @@ const visibleWindow = (
 const blockTone: Record<string, string> = {
   pending_payment: 'bg-warn-soft text-warn border-2 border-dashed border-warn/60',
   confirmed: 'bg-brand text-on-brand',
-  checked_in: 'bg-sky text-navy',
+  checked_in: 'bg-brand-accent text-on-accent',
   completed: 'bg-surface-muted text-ink-muted border border-line',
   cancelled: 'bg-surface-muted text-ink-faint line-through opacity-60',
   no_show: 'bg-bad-soft text-bad opacity-80',
@@ -156,7 +156,7 @@ export const CalendarPage = () => {
               aria-pressed={day === date}
               className={`flex min-w-14 flex-1 flex-col items-center rounded-lg px-2 py-1.5 transition-colors ${
                 day === date
-                  ? 'bg-navy text-white'
+                  ? 'bg-brand text-on-brand'
                   : 'text-ink-muted hover:bg-surface hover:text-ink'
               }`}
             >
@@ -165,7 +165,7 @@ export const CalendarPage = () => {
               </span>
               <span className="num text-lg leading-tight font-bold">{Number(day.slice(8))}</span>
               <span
-                className={`mt-0.5 size-1 rounded-full ${day === today ? (day === date ? 'bg-sky' : 'bg-brand') : 'bg-transparent'}`}
+                className={`mt-0.5 size-1 rounded-full ${day === today ? (day === date ? 'bg-brand-accent' : 'bg-brand') : 'bg-transparent'}`}
               />
             </button>
           ))}

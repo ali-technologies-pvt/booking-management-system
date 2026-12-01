@@ -100,7 +100,7 @@ export const PhotoManager = ({
                 className="size-full object-cover"
               />
               {index === 0 ? (
-                <span className="absolute left-1.5 top-1.5 rounded-md bg-navy px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                <span className="absolute left-1.5 top-1.5 rounded-md bg-brand px-1.5 py-0.5 text-[11px] font-semibold text-on-brand">
                   {coverLabel}
                 </span>
               ) : null}

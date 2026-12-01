@@ -224,7 +224,7 @@ const Thread = ({ id, onBack }: { id: string; onBack: () => void }) => {
             <div
               className={clsx(
                 'max-w-[85%] rounded-2xl px-4 py-3',
-                m.author === 'business' ? 'bg-brand text-on-brand' : 'bg-navy text-white',
+                m.author === 'business' ? 'bg-brand text-on-brand' : 'bg-panel text-ink',
               )}
             >
               <p className="text-sm whitespace-pre-wrap">{m.body}</p>

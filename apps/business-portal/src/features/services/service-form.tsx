@@ -267,7 +267,7 @@ export const ServiceForm = ({
             className="flex flex-col gap-2 rounded-xl bg-surface p-3 ring-1 ring-line"
           >
             <div className="flex items-center gap-2">
-              <span className="num grid size-6 shrink-0 place-items-center rounded-md bg-navy text-xs font-bold text-white">
+              <span className="num grid size-6 shrink-0 place-items-center rounded-md bg-brand-soft text-xs font-bold text-brand-ink">
                 {index + 1}
               </span>
               <Input

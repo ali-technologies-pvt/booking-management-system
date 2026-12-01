@@ -543,7 +543,7 @@ export const MessagingChecklistPage = () => {
         <ol className="mt-6 flex flex-col gap-5">
           {setupChecklist.map((item, i) => (
             <li key={item.title} className="flex gap-4 break-inside-avoid">
-              <span className="num grid size-8 shrink-0 place-items-center rounded-full bg-navy text-sm font-bold text-sky print:border print:border-navy print:bg-white print:text-navy">
+              <span className="num grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand-ink print:border print:border-navy print:bg-white print:text-navy">
                 {i + 1}
               </span>
               <div>

@@ -172,7 +172,7 @@ const ServiceTile = ({
       style={{ animationDelay: `${Math.min(index, 11) * 40}ms` }}
       className={`group flex min-w-0 animate-rise flex-col overflow-hidden rounded-2xl bg-surface text-left ring-1 ring-line transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] hover:ring-brand ${service.active ? '' : 'opacity-70'}`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-navy">
+      <div className="relative aspect-[4/3] overflow-hidden bg-panel">
         {image ? (
           <img
             src={mediaUrl(image.path)}
@@ -190,7 +190,7 @@ const ServiceTile = ({
         </span>
         <span className="absolute bottom-2 left-2 flex flex-wrap gap-1">
           {!service.active ? (
-            <span className="flex items-center gap-1 rounded-full bg-navy px-2 py-0.5 text-[11px] font-semibold text-white">
+            <span className="flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink shadow-[var(--shadow-card)]">
               <EyeOff className="size-3" /> Hidden
             </span>
           ) : null}
@@ -200,7 +200,7 @@ const ServiceTile = ({
             </span>
           ) : null}
           {service.images.length > 1 ? (
-            <span className="flex items-center gap-1 rounded-full bg-navy px-2 py-0.5 text-[11px] font-semibold text-white">
+            <span className="flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink shadow-[var(--shadow-card)]">
               <Images className="size-3" /> {service.images.length}
             </span>
           ) : null}

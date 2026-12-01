@@ -14,6 +14,7 @@ import {
   PageHeader,
   PeopleArt,
   Segmented,
+  Select,
   Skeleton,
 } from '@platform/ui';
 import { useBusiness } from '../../app/business';
@@ -116,6 +117,24 @@ const shortDate = (iso: string | null, timeZone: string, country: 'US' | 'GB' | 
       }).format(new Date(iso))
     : null;
 
+type ClientGroup = 'all' | 'new' | 'returning' | 'booked' | 'lapsed' | 'never';
+type ClientSort = 'recent' | 'visits' | 'spent' | 'name' | 'newest';
+const groupLabels: Record<ClientGroup, string> = {
+  all: 'All',
+  new: 'New this month',
+  returning: 'Coming back',
+  booked: 'Booked ahead',
+  lapsed: 'Not seen in 60 days',
+  never: 'No visit yet',
+};
+const sortLabels: Record<ClientSort, string> = {
+  recent: 'Last visit, newest first',
+  visits: 'Most visits',
+  spent: 'Most spent',
+  name: 'Name, A to Z',
+  newest: 'Newest clients',
+};
+
 /** Everyone who has booked, searchable by name, phone or email, with how often they come. */
 export const ClientsPage = () => {
   const { api } = useSignedIn();
@@ -136,6 +155,31 @@ export const ClientsPage = () => {
   const returning = rows.filter((c) => c.visits >= 2).length;
   const booked = rows.filter((c) => c.nextVisitAt).length;
   const [view, setView] = useState<'all' | 'accounts'>('all');
+  const [group, setGroup] = useState<ClientGroup>('all');
+  const [sort, setSort] = useState<ClientSort>('recent');
+  const [nowMs] = useState(() => Date.now());
+  type Row = (typeof rows)[number];
+  const inGroup: Record<ClientGroup, (c: Row) => boolean> = {
+    all: () => true,
+    new: (c) => Date.parse(c.createdAt) >= monthAgo,
+    returning: (c) => c.visits >= 2,
+    booked: (c) => c.nextVisitAt !== null,
+    lapsed: (c) =>
+      c.visits > 0 &&
+      !c.nextVisitAt &&
+      c.lastVisitAt !== null &&
+      nowMs - Date.parse(c.lastVisitAt) > 60 * 864e5,
+    never: (c) => c.visits === 0,
+  };
+  const at = (iso: string | null) => (iso ? Date.parse(iso) : 0);
+  const sorters: Record<ClientSort, (a: Row, b: Row) => number> = {
+    recent: (a, b) => at(b.lastVisitAt) - at(a.lastVisitAt),
+    visits: (a, b) => b.visits - a.visits,
+    spent: (a, b) => b.spentMinor - a.spentMinor,
+    name: (a, b) => a.name.localeCompare(b.name),
+    newest: (a, b) => at(b.createdAt) - at(a.createdAt),
+  };
+  const shown = rows.filter(inGroup[group]).sort(sorters[sort]);
 
   const header = (
     <>
@@ -190,16 +234,59 @@ export const ClientsPage = () => {
         </div>
       ) : null}
 
-      <div className="relative mb-4">
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-faint" />
-        <Input
-          type="search"
-          aria-label="Search clients"
-          placeholder="Search by name, phone or email"
-          className="pl-10"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+      <div className="mb-4 flex flex-col gap-3">
+        <div className="flex flex-wrap gap-2">
+          <div className="relative min-w-0 flex-1 basis-64">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-faint" />
+            <Input
+              type="search"
+              aria-label="Search clients"
+              placeholder="Search by name, phone or email"
+              className="h-11 pl-10"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="w-full shrink-0 sm:w-60">
+            <Select
+              aria-label="Sort clients"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as ClientSort)}
+              className="h-11"
+            >
+              {(Object.keys(sortLabels) as ClientSort[]).map((k) => (
+                <option key={k} value={k}>
+                  {sortLabels[k]}
+                </option>
+              ))}
+            </Select>
+          </div>
+        </div>
+        <div className="scrollbar-thin -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          {(Object.keys(groupLabels) as ClientGroup[]).map((g) => {
+            const on = group === g;
+            return (
+              <button
+                key={g}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setGroup(g)}
+                className={`flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition ${
+                  on
+                    ? 'bg-brand text-on-brand'
+                    : 'bg-surface text-ink-muted ring-1 ring-line hover:text-ink'
+                }`}
+              >
+                {groupLabels[g]}
+                <span
+                  className={`num rounded-md px-1.5 text-xs ${on ? 'bg-brand-accent text-on-accent' : 'bg-surface-muted text-ink-faint'}`}
+                >
+                  {rows.filter(inGroup[g]).length}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <Card className="overflow-hidden">
@@ -209,12 +296,12 @@ export const ClientsPage = () => {
               <Skeleton key={i} className="h-12" />
             ))}
           </div>
-        ) : rows.length === 0 ? (
+        ) : shown.length === 0 ? (
           <EmptyState
             art={<PeopleArt />}
-            title={term ? 'No one matches that search' : 'No clients yet'}
+            title={term || group !== 'all' ? 'No one matches that search' : 'No clients yet'}
             body={
-              term
+              term || group !== 'all'
                 ? 'Try part of their name or the last digits of their phone.'
                 : 'Clients appear here after their first booking.'
             }
@@ -232,7 +319,7 @@ export const ClientsPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {rows.map((client) => (
+              {shown.map((client) => (
                 <tr
                   key={client.id}
                   tabIndex={0}

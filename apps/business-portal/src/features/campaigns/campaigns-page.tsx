@@ -204,20 +204,20 @@ const Composer = ({
                   className={clsx(
                     'flex flex-col items-start gap-2 rounded-2xl p-4 text-left ring-1 transition',
                     active
-                      ? 'bg-navy text-white ring-navy'
+                      ? 'bg-brand text-on-brand ring-brand'
                       : 'bg-surface text-ink ring-line hover:ring-brand',
                   )}
                 >
                   <span
                     className={clsx(
                       'grid size-9 place-items-center rounded-xl',
-                      active ? 'bg-sky text-navy' : 'bg-brand-soft text-brand-ink',
+                      active ? 'bg-brand-accent text-on-accent' : 'bg-brand-soft text-brand-ink',
                     )}
                   >
                     {a.icon}
                   </span>
                   <span className="font-semibold">{a.title}</span>
-                  <span className={clsx('text-xs', active ? 'text-white/75' : 'text-ink-muted')}>
+                  <span className={clsx('text-xs', active ? 'opacity-80' : 'text-ink-muted')}>
                     {a.note}
                   </span>
                   <span className="num font-display text-2xl font-bold">{n}</span>
@@ -534,7 +534,7 @@ const Preview = ({ draft, promotion }: { draft: Draft; promotion: Promotion | nu
       {tab === 'whatsapp' ? (
         <div className="flex flex-col gap-4">
           <div className="rounded-2xl bg-surface-muted p-5">
-            <div className="ml-auto max-w-[90%] rounded-2xl rounded-br-md bg-sky/60 p-3 text-sm whitespace-pre-wrap text-navy">
+            <div className="ml-auto max-w-[90%] rounded-2xl rounded-br-md bg-accent-soft p-3 text-sm whitespace-pre-wrap text-ink">
               {share}
             </div>
           </div>

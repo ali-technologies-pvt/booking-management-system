@@ -38,8 +38,8 @@ export const AccountBanners = () => {
   return (
     <div className="mb-6 flex flex-col gap-2">
       {impersonated ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-navy px-4 py-3 text-sm text-white">
-          <LifeBuoy className="size-4 shrink-0 text-sky" />
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-accent-soft px-4 py-3 text-sm text-ink ring-1 ring-brand-accent">
+          <LifeBuoy className="size-4 shrink-0 text-brand-ink" />
           <p className="min-w-0 flex-1">
             <strong>Support session.</strong> You are signed in to {business.name} as the owner.
             Changes here are real and are recorded.
@@ -50,7 +50,7 @@ export const AccountBanners = () => {
               signOut();
               window.close();
             }}
-            className="rounded-lg bg-white px-3 py-1.5 font-semibold text-navy hover:bg-sky"
+            className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-on-brand hover:bg-brand-strong"
           >
             End session
           </button>

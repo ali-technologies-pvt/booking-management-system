@@ -81,7 +81,7 @@ export const PlanPage = () => {
           ) : null}
           <Link
             to="/help?topic=plan"
-            className="mt-8 inline-flex items-center gap-2 rounded-xl bg-on-brand px-4 py-2.5 text-sm font-semibold text-brand-ink hover:opacity-90"
+            className="mt-8 inline-flex items-center gap-2 rounded-xl bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:opacity-90"
           >
             <LifeBuoy className="size-4" /> Ask to change plan
           </Link>
