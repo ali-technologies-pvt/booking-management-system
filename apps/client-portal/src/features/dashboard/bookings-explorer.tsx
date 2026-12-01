@@ -97,7 +97,7 @@ export const BookingsExplorer = ({
     <section id="visits" className="flex scroll-mt-24 flex-col gap-4">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-ink">Your bookings</h2>
+          <h2 className="text-[1.6rem] font-bold text-ink">Your bookings</h2>
           <p className="mt-0.5 text-sm text-ink-muted">
             {loading
               ? 'Loading your visits'
@@ -158,8 +158,10 @@ export const BookingsExplorer = ({
         <div className="flex flex-col gap-6">
           {groups.map((group) => (
             <div key={group.month} className="flex flex-col gap-2">
-              <h3 className="font-display text-sm font-semibold text-ink-muted">{group.month}</h3>
-              <ul className="flex flex-col gap-2">
+              <h3 className="px-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">
+                {group.month}
+              </h3>
+              <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[var(--radius-card)] bg-surface ring-1 ring-line">
                 {group.items.map((booking, i) => (
                   <VisitRow key={booking.id} booking={booking} now={now} index={i} />
                 ))}
@@ -191,17 +193,17 @@ const VisitRow = ({
     );
   return (
     <li
-      className="flex animate-rise items-center gap-3 rounded-2xl bg-surface p-3 ring-1 ring-line transition hover:ring-brand sm:gap-4 sm:p-4"
+      className="flex animate-rise items-center gap-3 px-3 py-3.5 transition hover:bg-canvas sm:gap-4 sm:px-5"
       style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
     >
       <Link to={manageLink(booking)} className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
         <span
-          className={`flex w-14 shrink-0 flex-col items-center rounded-xl py-2 leading-none sm:w-16 ${
-            upcoming ? 'bg-brand text-on-brand' : 'bg-surface-muted text-ink-muted'
+          className={`flex w-14 shrink-0 flex-col items-center rounded-xl py-2 leading-none ${
+            upcoming ? 'bg-brand-soft text-brand-ink' : 'bg-canvas text-ink-faint'
           }`}
         >
           <span className="text-[11px] font-semibold uppercase">{part({ month: 'short' })}</span>
-          <span className="num mt-1 text-2xl font-bold">{part({ day: 'numeric' })}</span>
+          <span className="num mt-1 text-2xl font-bold text-ink">{part({ day: 'numeric' })}</span>
           <span className="mt-1 text-[11px] font-medium">{part({ weekday: 'short' })}</span>
         </span>
         <span className="min-w-0 flex-1">
@@ -233,7 +235,7 @@ const VisitRow = ({
         </Link>
       ) : (
         <Link to={`/book/${booking.service.id}`} className="shrink-0">
-          <Button size="sm" variant="secondary" icon={<RotateCcw className="size-3.5" />}>
+          <Button size="sm" variant="ghost" icon={<RotateCcw className="size-3.5" />}>
             <span className="hidden sm:inline">Book again</span>
             <span className="sm:hidden">Again</span>
           </Button>

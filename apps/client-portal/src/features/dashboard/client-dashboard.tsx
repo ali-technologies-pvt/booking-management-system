@@ -7,17 +7,17 @@ import {
   BadgeCheck,
   CalendarCheck,
   CalendarClock,
+  ChevronRight,
   CreditCard,
-  Heart,
   KeyRound,
   LogOut,
   MailCheck,
   MapPin,
   Navigation,
+  PencilLine,
   Plus,
   RotateCcw,
   Sparkles,
-  Wallet,
 } from 'lucide-react';
 import type { ClientBooking, CustomerSession } from '@platform/contracts';
 import {
@@ -28,8 +28,9 @@ import {
   isUpcoming,
   paidPrice,
 } from '@platform/sdk';
-import { BarChart, Button, Card, CountUp, Panel, Skeleton } from '@platform/ui';
+import { Avatar, Button, Card, Panel, Skeleton } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
+import { mediaUrl } from '../../lib/config';
 import { saveCustomerSession } from '../../lib/customer-session';
 import { forgetBooking, loadSavedBookings, manageLink } from '../../lib/saved-bookings';
 import { mapLink } from '../catalog/profile-links';
@@ -84,10 +85,13 @@ export const useClientBookings = (signedIn: boolean) => {
 
 const DAY = 86_400_000;
 
-/** The client's home: next visit, what needs doing, history, filters and their details. */
+/**
+ * The client's home, calm and in one column of attention: the next visit first, a quiet line
+ * of their history, then every booking with filters. The side column holds only what helps
+ * next: reminders, treatments to book again and their account.
+ */
 export const ClientDashboard = ({ session }: { session: CustomerSession }) => {
   const { api, tenant } = useTenant();
-  const queryClient = useQueryClient();
   const me = useQuery({ queryKey: ['account', 'me'], queryFn: api.account });
   const resend = useMutation({ mutationFn: api.resendVerification });
   const customer = me.data ?? session.customer;
@@ -101,22 +105,30 @@ export const ClientDashboard = ({ session }: { session: CustomerSession }) => {
   const done = bookings.filter((b) => b.status === 'completed' || b.status === 'checked_in');
   const spent = done.reduce((sum, b) => sum + paidPrice(b), 0);
   const favourites = topServices(bookings);
-
-  const signOut = () => {
-    saveCustomerSession(tenant.slug, null);
-    queryClient.removeQueries({ queryKey: ['account'] });
-  };
+  const locale = tenant.country === 'US' ? 'en-US' : 'en-GB';
+  const since = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(
+    new Date(Math.min(Date.parse(customer.createdAt), ...done.map((b) => Date.parse(b.startsAt)))),
+  );
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-brand-ink">Your dashboard at {tenant.name}</p>
-          <h1 className="mt-1 text-[2rem] leading-tight font-bold text-ink sm:text-[2.6rem]">
-            Hi {customer.name.split(' ')[0]}
-          </h1>
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar
+            name={customer.name}
+            src={customer.photo ? mediaUrl(customer.photo) : null}
+            size="lg"
+          />
+          <div className="min-w-0">
+            <h1 className="text-[1.9rem] leading-tight font-bold text-ink sm:text-[2.3rem]">
+              Hi {customer.name.split(' ')[0]}
+            </h1>
+            <p className="mt-0.5 text-sm text-ink-muted">
+              Welcome back to {tenant.name}. Client since {since}.
+            </p>
+          </div>
         </div>
-        <Link to="/">
+        <Link to="/" className="hidden sm:block">
           <Button size="lg" icon={<Plus className="size-4" />}>
             Book a visit
           </Button>
@@ -124,14 +136,16 @@ export const ClientDashboard = ({ session }: { session: CustomerSession }) => {
       </header>
 
       {!customer.emailVerified ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-accent-soft px-4 py-3 text-sm text-ink">
-          <MailCheck className="size-4 shrink-0 text-brand-ink" />
+        <div className="-mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-sm text-ink ring-1 ring-line">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-brand-ink">
+            <MailCheck className="size-4" />
+          </span>
           <p className="min-w-0 flex-1">
             Please confirm your email. We sent a link to <strong>{customer.email}</strong>.
           </p>
           <Button
             size="sm"
-            variant="secondary"
+            variant="ghost"
             loading={resend.isPending}
             disabled={resend.isSuccess}
             onClick={() => resend.mutate()}
@@ -141,64 +155,45 @@ export const ClientDashboard = ({ session }: { session: CustomerSession }) => {
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 flex-col gap-6">
-          {loading ? <Skeleton className="h-52" /> : <NextVisit booking={upcoming[0] ?? null} />}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-8">
+          {loading ? (
+            <Skeleton className="h-64" />
+          ) : (
+            <NextVisit booking={upcoming[0] ?? null} more={upcoming.length - 1} />
+          )}
 
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <Stat
-              icon={<CalendarClock className="size-5" />}
-              label="Coming up"
-              value={<CountUp value={upcoming.length} />}
-              tone="bg-brand text-on-brand"
-              iconTone="bg-surface text-brand-ink"
-            />
-            <Stat
-              icon={<CalendarCheck className="size-5" />}
-              label="Visits done"
-              value={<CountUp value={done.length} />}
-            />
-            <Stat
-              icon={<Wallet className="size-5" />}
+          <dl className="grid grid-cols-3 divide-x divide-line rounded-[var(--radius-card)] bg-surface py-4 ring-1 ring-line">
+            <Figure label="Coming up" value={String(upcoming.length)} />
+            <Figure label="Visits so far" value={String(done.length)} />
+            <Figure
               label="Spent with us"
-              value={
-                <CountUp
-                  value={spent}
-                  format={(n) => formatMoney(Math.round(n), tenant.currency).replace(/\.00$/, '')}
-                />
-              }
+              value={formatMoney(spent, tenant.currency).replace(/\.00$/, '')}
             />
-            <Stat
-              icon={<Heart className="size-5" />}
-              label="Favourite"
-              value={
-                <span className="block truncate text-lg">{favourites[0]?.name ?? 'Not yet'}</span>
-              }
-              tone="bg-accent-soft text-ink"
-              iconTone="bg-brand-accent text-on-accent"
-            />
-          </div>
+          </dl>
 
           <BookingsExplorer bookings={bookings} loading={loading} />
         </div>
 
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
+        <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:self-start">
           <Reminders bookings={bookings} upcoming={upcoming} now={now} loading={loading} />
           {favourites.length > 0 ? (
-            <Panel title="Book again" subtitle="Your favourite treatments">
-              <ul className="-mx-2 flex flex-col">
+            <Panel title="Book again">
+              <ul className="-mx-2 -mt-1 flex flex-col">
                 {favourites.slice(0, 3).map((s) => (
                   <li key={s.id}>
                     <Link
                       to={`/book/${s.id}`}
                       className="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-surface-muted"
                     >
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-ink">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-ink">
                         <RotateCcw className="size-4" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold text-ink">{s.name}</span>
-                        <span className="text-sm text-ink-muted">
+                        <span className="block truncate text-[15px] font-semibold text-ink">
+                          {s.name}
+                        </span>
+                        <span className="text-xs text-ink-muted">
                           {s.count} {s.count === 1 ? 'visit' : 'visits'}
                         </span>
                       </span>
@@ -209,35 +204,89 @@ export const ClientDashboard = ({ session }: { session: CustomerSession }) => {
               </ul>
             </Panel>
           ) : null}
-          <VisitsChart bookings={bookings} now={now} />
-          <ProfileCard
-            key={customer.id + customer.phone}
+          <AccountCard
             name={customer.name}
+            email={customer.email}
             phone={customer.phone}
             photo={customer.photo}
+            verified={customer.emailVerified}
+            id={customer.id}
           />
-          <Card className="flex flex-col gap-1 p-2">
-            <p className="flex items-center gap-2 px-3 pt-2 pb-1 text-sm text-ink-muted">
-              {customer.emailVerified ? <BadgeCheck className="size-4 text-brand" /> : null}
-              <span className="truncate">{customer.email}</span>
-            </p>
-            <Link
-              to="/account/forgot"
-              className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-muted"
-            >
-              <KeyRound className="size-4 text-ink-faint" /> Change password
-            </Link>
-            <button
-              type="button"
-              onClick={signOut}
-              className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-ink hover:bg-surface-muted"
-            >
-              <LogOut className="size-4 text-ink-faint" /> Sign out
-            </button>
-          </Card>
         </aside>
       </div>
     </div>
+  );
+};
+
+/** One number in the quiet history line under the next visit. */
+const Figure = ({ label, value }: { label: string; value: string }) => (
+  <div className="min-w-0 px-4 text-center sm:px-6">
+    <dt className="text-xs font-medium text-ink-muted">{label}</dt>
+    <dd className="num mt-1 truncate text-xl font-bold text-ink sm:text-2xl">{value}</dd>
+  </div>
+);
+
+/** Who is signed in, with their details folded away until they want to change them. */
+const AccountCard = ({
+  id,
+  name,
+  email,
+  phone,
+  photo,
+  verified,
+}: {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  photo: string | null;
+  verified: boolean;
+}) => {
+  const { tenant } = useTenant();
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const signOut = () => {
+    saveCustomerSession(tenant.slug, null);
+    queryClient.removeQueries({ queryKey: ['account'] });
+  };
+  if (editing)
+    return (
+      <div className="flex flex-col gap-2">
+        <ProfileCard key={id + phone} name={name} phone={phone} photo={photo} />
+        <Button variant="ghost" onClick={() => setEditing(false)}>
+          Done
+        </Button>
+      </div>
+    );
+  const row =
+    'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-ink transition hover:bg-surface-muted';
+  return (
+    <Card className="p-2">
+      <div className="px-3 pt-3 pb-2">
+        <p className="text-[15px] font-semibold text-ink">Your account</p>
+        <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-ink-muted">
+          {verified ? <BadgeCheck className="size-4 shrink-0 text-good" /> : null}
+          <span className="truncate">{email}</span>
+        </p>
+        <p className="num mt-0.5 text-sm text-ink-muted">{phone}</p>
+      </div>
+      <div className="mt-1 border-t border-line pt-1">
+        <button type="button" onClick={() => setEditing(true)} className={row}>
+          <PencilLine className="size-4 text-ink-faint" />
+          <span className="flex-1">Edit name, phone or photo</span>
+          <ChevronRight className="size-4 text-ink-faint" />
+        </button>
+        <Link to="/account/forgot" className={row}>
+          <KeyRound className="size-4 text-ink-faint" />
+          <span className="flex-1">Change password</span>
+          <ChevronRight className="size-4 text-ink-faint" />
+        </Link>
+        <button type="button" onClick={signOut} className={row}>
+          <LogOut className="size-4 text-ink-faint" />
+          <span className="flex-1">Sign out</span>
+        </button>
+      </div>
+    </Card>
   );
 };
 
@@ -259,28 +308,6 @@ const topServices = (bookings: ClientBooking[]) => {
   return [...counts.values()].sort((a, b) => b.count - a.count || b.last - a.last);
 };
 
-const Stat = ({
-  icon,
-  label,
-  value,
-  tone = 'bg-surface text-ink ring-1 ring-line',
-  iconTone = 'bg-brand-soft text-brand-ink',
-}: {
-  icon: ReactNode;
-  label: string;
-  value: ReactNode;
-  tone?: string;
-  iconTone?: string;
-}) => (
-  <div className={`flex min-w-0 flex-col gap-3 rounded-[var(--radius-card)] p-4 sm:p-5 ${tone}`}>
-    <span className={`grid size-10 place-items-center rounded-xl ${iconTone}`}>{icon}</span>
-    <div className="min-w-0">
-      <p className="text-sm font-medium opacity-80">{label}</p>
-      <p className="num mt-0.5 text-[1.75rem] leading-tight font-bold">{value}</p>
-    </div>
-  </div>
-);
-
 /** "In 3 days", "Tomorrow", "In 2 hours": how long until a visit, in words. */
 const untilText = (iso: string, now: Date, timeZone: string) => {
   const ms = Date.parse(iso) - now.getTime();
@@ -298,20 +325,20 @@ const untilText = (iso: string, now: Date, timeZone: string) => {
   return `In ${Math.round(days / 7)} weeks`;
 };
 
-/** The next visit, big and light: when, what, with whom, and the three things people do next. */
-const NextVisit = ({ booking }: { booking: ClientBooking | null }) => {
+/** The next visit, given room: a calm date block, what and with whom, and what to do next. */
+const NextVisit = ({ booking, more }: { booking: ClientBooking | null; more: number }) => {
   const { api, tenant } = useTenant();
   const profile = useQuery({ queryKey: ['profile'], queryFn: api.profile, staleTime: 60_000 });
   const [now] = useState(() => new Date());
   if (!booking) {
     return (
-      <div className="flex flex-col items-start gap-4 rounded-[var(--radius-panel)] bg-panel p-6 sm:flex-row sm:items-center sm:p-8">
-        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-accent text-on-accent">
+      <div className="flex flex-col items-start gap-5 rounded-[var(--radius-panel)] bg-surface p-6 ring-1 ring-line sm:flex-row sm:items-center sm:p-8">
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent-soft text-brand-ink">
           <Sparkles className="size-6" />
         </span>
         <div className="flex-1">
           <h2 className="text-2xl font-bold text-ink">Nothing booked right now</h2>
-          <p className="mt-1 text-ink-muted">Pick a treatment and a time; it takes a minute.</p>
+          <p className="mt-1 text-ink-muted">Pick a treatment and a time. It takes a minute.</p>
         </div>
         <Link to="/">
           <Button size="lg">See treatments</Button>
@@ -326,62 +353,80 @@ const NextVisit = ({ booking }: { booking: ClientBooking | null }) => {
     );
   const directions = profile.data ? mapLink(profile.data.profile) : null;
   return (
-    <section
-      aria-label="Your next visit"
-      className="overflow-hidden rounded-[var(--radius-panel)] bg-panel animate-rise"
-    >
-      <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7">
-        <div className="flex w-24 shrink-0 flex-col items-center rounded-2xl bg-brand py-3 leading-none text-on-brand sm:w-28 sm:py-4">
-          <span className="text-xs font-semibold uppercase">{part({ month: 'short' })}</span>
-          <span className="num mt-1.5 text-5xl font-bold">{part({ day: 'numeric' })}</span>
-          <span className="mt-1.5 text-xs font-medium">{part({ weekday: 'long' })}</span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="flex items-center gap-1.5 rounded-full bg-brand-accent px-3 py-1 text-xs font-semibold text-on-accent">
-              <AlarmClock className="size-3.5" />
-              {untilText(booking.startsAt, now, tenant.timezone)}
-            </span>
-            <StatusBadge status={booking.status} />
-          </div>
-          <h2 className="mt-3 text-2xl leading-tight font-bold text-ink sm:text-[1.9rem]">
-            {booking.service.name}
-            {booking.service.packageName ? (
-              <span className="text-ink-muted">, {booking.service.packageName}</span>
-            ) : null}
-          </h2>
-          <p className="mt-1.5 text-[15px] text-ink-muted">
-            {formatDay(booking.startsAt, tenant.timezone, tenant.country)} at{' '}
-            <strong className="text-ink">
-              {formatTime(booking.startsAt, tenant.timezone, tenant.country)}
-            </strong>{' '}
-            with {booking.staff.displayName}
-          </p>
-          {profile.data?.profile.address ? (
-            <p className="mt-1 flex items-start gap-1.5 text-sm text-ink-faint">
-              <MapPin className="mt-0.5 size-3.5 shrink-0" /> {profile.data.profile.address}
-            </p>
-          ) : null}
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2 border-t border-line/70 bg-surface/60 px-5 py-4 sm:px-7">
-        <Link to={manageLink(booking)}>
-          <Button icon={<CalendarClock className="size-4" />}>
-            {booking.canChange ? 'Change or cancel' : 'View booking'}
-          </Button>
-        </Link>
-        <Link to={manageLink(booking)}>
-          <Button variant="secondary" icon={<CalendarCheck className="size-4" />}>
-            Add to calendar
-          </Button>
-        </Link>
-        {directions ? (
-          <a href={directions} target="_blank" rel="noreferrer">
-            <Button variant="secondary" icon={<Navigation className="size-4" />}>
-              Directions
-            </Button>
+    <section aria-label="Your next visit" className="animate-rise">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold tracking-wide text-ink-muted uppercase">
+          Your next visit
+        </h2>
+        {more > 0 ? (
+          <a href="#visits" className="text-sm font-semibold text-brand-ink hover:underline">
+            {more} more coming up
           </a>
         ) : null}
+      </div>
+      <div className="overflow-hidden rounded-[var(--radius-panel)] bg-surface ring-1 ring-line shadow-[0_20px_50px_-30px_rgb(27_26_31/0.35)]">
+        <div className="flex items-start gap-4 p-5 sm:items-center sm:gap-6 sm:p-8">
+          <div className="flex w-[4.5rem] shrink-0 flex-col items-center rounded-2xl bg-brand-soft py-3 leading-none text-brand-ink sm:w-28 sm:py-4">
+            <span className="text-xs font-semibold tracking-wider uppercase">
+              {part({ month: 'short' })}
+            </span>
+            <span className="num mt-2 text-[2rem] font-bold text-ink sm:text-5xl">
+              {part({ day: 'numeric' })}
+            </span>
+            <span className="mt-2 text-xs font-medium">
+              <span className="sm:hidden">{part({ weekday: 'short' })}</span>
+              <span className="hidden sm:inline">{part({ weekday: 'long' })}</span>
+            </span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-ink">
+                <AlarmClock className="size-3.5" />
+                {untilText(booking.startsAt, now, tenant.timezone)}
+              </span>
+              <StatusBadge status={booking.status} />
+            </div>
+            <h3 className="mt-3 text-[1.4rem] leading-tight font-bold text-ink sm:text-[2rem]">
+              {booking.service.name}
+              {booking.service.packageName ? (
+                <span className="font-semibold text-ink-muted">
+                  , {booking.service.packageName}
+                </span>
+              ) : null}
+            </h3>
+            <p className="mt-2 text-[15px] text-ink-muted">
+              <strong className="font-semibold text-ink">
+                {formatTime(booking.startsAt, tenant.timezone, tenant.country)}
+              </strong>{' '}
+              on {formatDay(booking.startsAt, tenant.timezone, tenant.country)} with{' '}
+              {booking.staff.displayName}
+            </p>
+            {profile.data?.profile.address ? (
+              <p className="mt-1.5 flex items-start gap-1.5 text-sm text-ink-faint">
+                <MapPin className="mt-0.5 size-3.5 shrink-0" /> {profile.data.profile.address}
+              </p>
+            ) : null}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 border-t border-line px-6 py-4 sm:px-8">
+          <Link to={manageLink(booking)}>
+            <Button icon={<CalendarClock className="size-4" />}>
+              {booking.canChange ? 'Change or cancel' : 'View booking'}
+            </Button>
+          </Link>
+          <Link to={manageLink(booking)}>
+            <Button variant="ghost" icon={<CalendarCheck className="size-4" />}>
+              Add to calendar
+            </Button>
+          </Link>
+          {directions ? (
+            <a href={directions} target="_blank" rel="noreferrer">
+              <Button variant="ghost" icon={<Navigation className="size-4" />}>
+                Directions
+              </Button>
+            </a>
+          ) : null}
+        </div>
       </div>
     </section>
   );
@@ -477,14 +522,14 @@ const Reminders = ({
   }
 
   return (
-    <Panel title="Reminders" subtitle={items.length ? `${items.length} to look at` : undefined}>
+    <Panel title="For you" subtitle={items.length ? `${items.length} to look at` : undefined}>
       {loading ? (
         <Skeleton className="h-16" />
       ) : items.length === 0 ? (
-        <div className="flex items-center gap-3 rounded-xl bg-good-soft px-3 py-3 text-sm font-medium text-good">
-          <BadgeCheck className="size-5 shrink-0" />
+        <p className="flex items-center gap-2.5 text-sm text-ink-muted">
+          <BadgeCheck className="size-5 shrink-0 text-good" />
           You are all set. We will remind you before every visit.
-        </div>
+        </p>
       ) : (
         <ul className="flex flex-col gap-2">
           {items.map((r) => (
@@ -499,50 +544,15 @@ const Reminders = ({
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-ink">{r.title}</span>
                   <span className="block text-sm text-ink-muted">{r.body}</span>
-                </span>
-                <span className="mt-1 shrink-0 text-sm font-semibold text-brand-ink group-hover:underline">
-                  {r.action}
+                  <span className="mt-1 inline-block text-sm font-semibold text-brand-ink group-hover:underline">
+                    {r.action}
+                  </span>
                 </span>
               </Link>
             </li>
           ))}
         </ul>
       )}
-    </Panel>
-  );
-};
-
-/** Visits in each of the last six months, so the client sees their routine at a glance. */
-const VisitsChart = ({ bookings, now }: { bookings: ClientBooking[]; now: Date }) => {
-  const { tenant } = useTenant();
-  const locale = tenant.country === 'US' ? 'en-US' : 'en-GB';
-  const monthKey = (d: Date) =>
-    new Intl.DateTimeFormat('en-CA', {
-      timeZone: tenant.timezone,
-      year: 'numeric',
-      month: '2-digit',
-    })
-      .format(d)
-      .slice(0, 7);
-  const months = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 15);
-    return {
-      key: monthKey(d),
-      label: new Intl.DateTimeFormat(locale, { month: 'short' }).format(d),
-    };
-  });
-  const visits = bookings.filter(
-    (b) =>
-      b.status !== 'cancelled' && b.status !== 'no_show' && Date.parse(b.startsAt) <= now.getTime(),
-  );
-  if (visits.length === 0) return null;
-  const data = months.map((m) => {
-    const value = visits.filter((b) => monthKey(new Date(b.startsAt)) === m.key).length;
-    return { label: m.label, value, note: `${value} ${value === 1 ? 'visit' : 'visits'}` };
-  });
-  return (
-    <Panel title="Your visits" subtitle="Last six months">
-      <BarChart data={data} height={130} emphasis={5} ariaLabel="Visits per month" tickEvery={1} />
     </Panel>
   );
 };

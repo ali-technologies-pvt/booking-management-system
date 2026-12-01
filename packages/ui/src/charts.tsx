@@ -3,16 +3,16 @@ import { useId, useMemo, useState, type ReactNode } from 'react';
 
 /**
  * Small, dependency-free charts drawn with SVG and CSS. Every chart animates in once, shows
- * a tooltip on hover or focus, and keeps text in the ink colours (never the series colour).
+ * a light tooltip on hover or focus, and keeps text in the ink colours (never the series colour).
  *
- * Categorical colours come from the platform palette in a fixed order. Sky and slate are
- * light on white, so every multi-colour chart is paired with a labelled legend.
+ * Lines are smooth (monotone, so they never overshoot the data), fills are one solid tint of
+ * the business's own colour (no gradients), grids are quiet and axes carry few labels.
  */
 /** Follow each business's own colours (set at runtime), then warm neutrals. Never near-black. */
 export const seriesColours = [
   'var(--brand, #1f5a48)',
   'var(--brand-accent, #d8bf8f)',
-  'color-mix(in oklab, var(--brand, #1f5a48) 50%, #ffffff)',
+  'color-mix(in oklab, var(--brand, #1f5a48) 45%, #ffffff)',
   '#8b8174',
   '#d9d1c3',
 ] as const;
@@ -25,26 +25,98 @@ export interface Point {
   note?: string;
 }
 
-const niceMax = (max: number): number => {
+/** A round axis top: 1, 2, 2.5, 5 or 10 times a power of ten, at or above the max. */
+export const niceMax = (max: number): number => {
   if (max <= 0) return 1;
   const power = 10 ** Math.floor(Math.log10(max));
-  const step = [1, 2, 2.5, 5, 10].find((s) => s * power >= max / 1) ?? 10;
+  const step = [1, 2, 2.5, 5, 10].find((s) => s * power >= max) ?? 10;
   return step * power;
 };
 
-const Tooltip = ({ children, x }: { children: ReactNode; x: number }) => (
+/**
+ * A smooth path through the points that never overshoots them (monotone cubic,
+ * Fritsch-Carlson), so a quiet day never dips below zero on the chart.
+ */
+export const smoothPath = (pts: [number, number][]): string => {
+  const f = (v: number) => v.toFixed(1);
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const n = pts.length;
+  if (n === 0) return '';
+  const at = (list: number[], i: number) => list[i] ?? 0;
+  if (n === 1) return `M${f(at(xs, 0))},${f(at(ys, 0))}`;
+  const dx = xs.slice(1).map((x, i) => x - at(xs, i) || 1);
+  const slope = ys.slice(1).map((y, i) => (y - at(ys, i)) / at(dx, i));
+  const m = xs.map((_, i) => {
+    if (i === 0) return at(slope, 0);
+    if (i === n - 1) return at(slope, n - 2);
+    const a = at(slope, i - 1);
+    const b = at(slope, i);
+    const h0 = at(dx, i - 1);
+    const h1 = at(dx, i);
+    return a * b <= 0 ? 0 : (3 * (h0 + h1)) / ((2 * h1 + h0) / a + (h1 + 2 * h0) / b);
+  });
+  let d = `M${f(at(xs, 0))},${f(at(ys, 0))}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = at(dx, i) / 3;
+    d += `C${f(at(xs, i) + h)},${f(at(ys, i) + at(m, i) * h)} ${f(at(xs, i + 1) - h)},${f(at(ys, i + 1) - at(m, i + 1) * h)} ${f(at(xs, i + 1))},${f(at(ys, i + 1))}`;
+  }
+  return d;
+};
+
+/** A light card that floats above the hovered point, kept inside the chart's edges. */
+export const ChartTooltip = ({
+  children,
+  x,
+  y,
+}: {
+  children: ReactNode;
+  x: number;
+  y?: number;
+}) => (
   <div
     role="tooltip"
-    className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-navy px-3 py-2 text-xs whitespace-nowrap text-white shadow-[var(--shadow-pop)] animate-pop"
-    style={{ left: `${x}%` }}
+    className="pointer-events-none absolute z-20 min-w-32 rounded-xl bg-surface px-3.5 py-2.5 text-xs whitespace-nowrap text-ink shadow-[0_18px_40px_-18px_rgb(27_26_31/0.35)] ring-1 ring-line animate-pop"
+    style={{
+      left: `${x}%`,
+      top: y === undefined ? -8 : `${y}%`,
+      transform: `translate(${x < 18 ? '-8%' : x > 82 ? '-92%' : '-50%'}, calc(-100% - 10px))`,
+    }}
   >
     {children}
   </div>
 );
 
+const TipRow = ({
+  colour,
+  label,
+  value,
+}: {
+  colour?: string;
+  label: ReactNode;
+  value: ReactNode;
+}) => (
+  <p className="mt-1 flex items-center gap-2">
+    {colour ? (
+      <span className="size-2 shrink-0 rounded-full" style={{ background: colour }} />
+    ) : null}
+    <span className="flex-1 text-ink-muted">{label}</span>
+    <span className="num ml-3 text-[13px] font-semibold text-ink">{value}</span>
+  </p>
+);
+
+/** A centred note over an empty plot, so a chart with no data never looks broken. */
+const EmptyNote = ({ children }: { children: ReactNode }) => (
+  <div className="pointer-events-none absolute inset-0 grid place-items-center">
+    <p className="rounded-full bg-surface px-4 py-2 text-sm text-ink-muted ring-1 ring-line">
+      {children}
+    </p>
+  </div>
+);
+
 /**
- * Vertical bars for one measure over time. `emphasis` marks one bar (usually today) in navy,
- * with its own label, so it stands out without a second colour meaning anything else.
+ * Vertical bars for one measure over time. `emphasis` marks one bar (usually today) in the
+ * accent colour, with its own label, so it stands out without a second colour meaning anything else.
  */
 export const BarChart = ({
   data,
@@ -53,6 +125,7 @@ export const BarChart = ({
   emphasis,
   ariaLabel,
   tickEvery,
+  emptyText,
 }: {
   data: Point[];
   format?: (n: number) => string;
@@ -61,29 +134,32 @@ export const BarChart = ({
   ariaLabel: string;
   /** Show every nth label under the bars. Defaults to about six labels. */
   tickEvery?: number;
+  /** Shown over the plot when every value is zero. */
+  emptyText?: string;
 }) => {
   const [hover, setHover] = useState<number | null>(null);
   const top = niceMax(Math.max(0, ...data.map((d) => d.value)));
   const every = tickEvery ?? Math.max(1, Math.ceil(data.length / 6));
-  const gap = data.length > 40 ? 1 : data.length > 20 ? 2 : 4;
+  const gap = data.length > 40 ? 2 : data.length > 20 ? 3 : 6;
+  const empty = data.every((d) => d.value === 0);
 
   return (
     <div className="relative" role="img" aria-label={ariaLabel}>
-      <div className="relative" style={{ height }}>
+      <div className="relative ml-11" style={{ height }}>
         {[0, 0.5, 1].map((f) => (
           <div
             key={f}
-            className="absolute inset-x-0 flex items-center gap-2"
+            className="absolute inset-x-0 flex items-center"
             style={{ bottom: `${f * 100}%` }}
           >
-            <span className="w-full border-t border-dashed border-line" />
-            <span className="num shrink-0 translate-y-[-50%] text-[11px] text-ink-faint">
-              {f === 0 ? '' : format(top * f)}
+            <span className="num absolute -left-11 w-9 translate-y-[-1px] text-right text-[11px] text-ink-faint">
+              {empty && f > 0 ? '' : format(top * f)}
             </span>
+            <span className={clsx('w-full border-t', f === 0 ? 'border-line' : 'border-line/60')} />
           </div>
         ))}
         <div
-          className="absolute inset-0 right-12 flex items-end"
+          className="absolute inset-0 flex items-end"
           style={{ gap }}
           onMouseLeave={() => setHover(null)}
         >
@@ -102,31 +178,40 @@ export const BarChart = ({
               >
                 <span
                   className={clsx(
-                    'block w-full origin-bottom rounded-t-[4px] animate-grow-y transition-colors',
+                    'absolute inset-x-0 inset-y-0 rounded-md bg-surface-muted/0 transition-colors',
+                    hover === i && 'bg-surface-muted/70',
+                  )}
+                />
+                <span
+                  className={clsx(
+                    'relative block w-full origin-bottom rounded-t-[4px] animate-grow-y transition-opacity',
                     strong ? 'bg-brand-accent' : 'bg-brand',
-                    hover !== null && hover !== i && 'opacity-45',
+                    hover !== null && hover !== i && 'opacity-40',
                   )}
                   style={{
-                    height: `${Math.max(d.value > 0 ? 1.5 : 0, h)}%`,
+                    height: `${Math.max(d.value > 0 ? 2 : 0, h)}%`,
                     animationDelay: `${Math.min(i * 22, 600)}ms`,
                   }}
                 />
-                {d.value === 0 ? (
-                  <span className="absolute inset-x-0 bottom-0 h-[2px] rounded bg-line" />
-                ) : null}
               </button>
             );
           })}
           {hover !== null && data[hover] ? (
-            <Tooltip x={((hover + 0.5) / data.length) * 100}>
-              <p className="font-semibold">{data[hover].label}</p>
-              <p className="num text-sm text-sky">{format(data[hover].value)}</p>
-              {data[hover].note ? <p className="text-white/70">{data[hover].note}</p> : null}
-            </Tooltip>
+            <ChartTooltip x={((hover + 0.5) / data.length) * 100}>
+              <p className="font-semibold text-ink">{data[hover].label}</p>
+              <TipRow
+                colour={
+                  hover === emphasis ? 'var(--brand-accent, #d8bf8f)' : 'var(--brand, #1f5a48)'
+                }
+                label={data[hover].note ?? 'Value'}
+                value={format(data[hover].value)}
+              />
+            </ChartTooltip>
           ) : null}
         </div>
+        {empty && emptyText ? <EmptyNote>{emptyText}</EmptyNote> : null}
       </div>
-      <div className="mt-2 mr-12 flex text-[11px] text-ink-faint">
+      <div className="mt-2.5 ml-11 flex text-[11px] text-ink-faint">
         {data.map((d, i) => (
           <span key={`${d.label}-${i}`} className="min-w-0 flex-1 overflow-visible text-center">
             {(i % every === 0 &&
@@ -145,41 +230,88 @@ export const BarChart = ({
   );
 };
 
-/** A line with a soft area underneath, drawn in on load, with a hover crosshair. */
+/**
+ * A smooth line with one solid, light tint underneath, drawn in on load, with a hover guide,
+ * a ringed dot and a light tooltip. `compare` adds a dashed line for an earlier period on the
+ * same axis (same measure, so one scale), named in the tooltip and the legend.
+ */
 export const AreaChart = ({
   data,
   format = (n) => String(n),
-  height = 200,
+  axisFormat,
+  height = 220,
   ariaLabel,
+  seriesLabel = 'Value',
+  compare,
+  emptyText,
 }: {
   data: Point[];
   format?: (n: number) => string;
+  /** A shorter format for the axis, e.g. "£1.2k". Defaults to `format`. */
+  axisFormat?: (n: number) => string;
   height?: number;
   ariaLabel: string;
+  seriesLabel?: string;
+  compare?: { label: string; values: number[] };
+  emptyText?: string;
 }) => {
   const [hover, setHover] = useState<number | null>(null);
-  const top = niceMax(Math.max(0, ...data.map((d) => d.value)));
+  const axis = axisFormat ?? format;
+  const top = niceMax(Math.max(0, ...data.map((d) => d.value), ...(compare?.values ?? [])));
+  const empty = data.every((d) => d.value === 0) && !(compare?.values.some((v) => v > 0) ?? false);
   const W = 600;
-  const H = 200;
-  const pts = data.map((d, i) => [
-    data.length === 1 ? W / 2 : (i / (data.length - 1)) * W,
-    H - (d.value / top) * (H - 8) - 4,
-  ]);
-  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x?.toFixed(1)},${y?.toFixed(1)}`).join('');
-  const area = `${line}L${W},${H}L0,${H}Z`;
+  const H = 220;
+  const xOf = (i: number, n: number) => (n <= 1 ? W / 2 : (i / (n - 1)) * W);
+  const yOf = (v: number) => H - (v / top) * (H - 10);
+  const pts = data.map((d, i): [number, number] => [xOf(i, data.length), yOf(d.value)]);
+  const line = smoothPath(pts);
+  const area = pts.length ? `${line}L${W},${H}L${pts[0]?.[0] ?? 0},${H}Z` : '';
+  const comparePath = compare
+    ? smoothPath(
+        compare.values
+          .slice(0, data.length)
+          .map((v, i): [number, number] => [xOf(i, data.length), yOf(v)]),
+      )
+    : '';
   const point = hover !== null ? pts[hover] : undefined;
+  const ticks = Math.min(6, data.length);
+  const tickIdx = [
+    ...new Set(
+      Array.from({ length: ticks }, (_, k) =>
+        Math.round((k * (data.length - 1)) / Math.max(1, ticks - 1)),
+      ),
+    ),
+  ];
 
   return (
     <div>
-      <div className="relative mr-12" role="img" aria-label={ariaLabel} style={{ height }}>
-        {[0.25, 0.5, 0.75, 1].map((f) => (
-          <span
-            key={f}
-            className="num absolute -right-12 w-11 -translate-y-1/2 text-right text-[11px] text-ink-faint"
-            style={{ top: `${(1 - f) * 100}%` }}
-          >
-            {f === 0.5 || f === 1 ? format(top * f) : ''}
+      {compare ? (
+        <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-ink-muted">
+          <span className="flex items-center gap-2">
+            <span className="h-0.5 w-4 rounded bg-brand" /> {seriesLabel}
           </span>
+          <span className="flex items-center gap-2">
+            <span className="w-4 border-t-2 border-dashed border-ink-faint" /> {compare.label}
+          </span>
+        </div>
+      ) : null}
+      <div className="relative ml-12" role="img" aria-label={ariaLabel} style={{ height }}>
+        {[0, 0.25, 0.5, 0.75, 1].map((f) => (
+          <div
+            key={f}
+            className="absolute inset-x-0"
+            style={{ top: `${(1 - f) * (1 - 10 / H) * 100 + (10 / H) * 100}%` }}
+          >
+            <span
+              className={clsx(
+                'absolute inset-x-0 border-t',
+                f === 0 ? 'border-line' : 'border-line/55',
+              )}
+            />
+            <span className="num absolute -left-12 w-10 -translate-y-1/2 text-right text-[11px] text-ink-faint">
+              {empty || f === 0.25 || f === 0.75 ? '' : axis(top * f)}
+            </span>
+          </div>
         ))}
         <svg
           viewBox={`0 0 ${W} ${H}`}
@@ -192,29 +324,34 @@ export const AreaChart = ({
             setHover(Math.max(0, Math.min(data.length - 1, i)));
           }}
         >
-          {[0, 0.25, 0.5, 0.75].map((f) => (
-            <line
-              key={f}
-              x1="0"
-              x2={W}
-              y1={H * f}
-              y2={H * f}
-              stroke="var(--line)"
-              strokeDasharray="4 4"
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
-          <path d={area} fill="var(--color-brand)" opacity="0.1" className="animate-reveal" />
-          <path
-            d={line}
-            fill="none"
-            stroke="var(--color-brand)"
-            strokeWidth="2.5"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
-            className="animate-reveal"
-          />
+          <g className="animate-reveal">
+            {comparePath ? (
+              <path
+                d={comparePath}
+                fill="none"
+                stroke="var(--ink-faint)"
+                strokeWidth="1.75"
+                strokeDasharray="5 5"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+                opacity="0.8"
+              />
+            ) : null}
+            {empty ? null : (
+              <>
+                <path d={area} fill="var(--brand, #1f5a48)" fillOpacity="0.1" />
+                <path
+                  d={line}
+                  fill="none"
+                  stroke="var(--brand, #1f5a48)"
+                  strokeWidth="2.25"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </>
+            )}
+          </g>
           {point ? (
             <line
               x1={point[0]}
@@ -222,39 +359,71 @@ export const AreaChart = ({
               y1="0"
               y2={H}
               stroke="var(--ink-faint)"
+              strokeDasharray="3 3"
               vectorEffect="non-scaling-stroke"
             />
           ) : null}
         </svg>
         {point && hover !== null && data[hover] ? (
           <>
+            {compare?.values[hover] !== undefined ? (
+              <span
+                className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-ink-faint"
+                style={{
+                  left: `${((point[0] ?? 0) / W) * 100}%`,
+                  top: `${(yOf(compare.values[hover] ?? 0) / H) * 100}%`,
+                }}
+              />
+            ) : null}
             <span
-              className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-brand"
+              className="pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-brand shadow-[0_0_0_1px_var(--line)]"
               style={{
                 left: `${((point[0] ?? 0) / W) * 100}%`,
                 top: `${((point[1] ?? 0) / H) * 100}%`,
               }}
             />
-            <Tooltip x={((point[0] ?? 0) / W) * 100}>
-              <p className="font-semibold">{data[hover].label}</p>
-              <p className="num text-sm text-sky">{format(data[hover].value)}</p>
-              {data[hover].note ? <p className="text-white/70">{data[hover].note}</p> : null}
-            </Tooltip>
+            <ChartTooltip x={((point[0] ?? 0) / W) * 100}>
+              <p className="font-semibold text-ink">{data[hover].label}</p>
+              <TipRow
+                colour="var(--brand, #1f5a48)"
+                label={seriesLabel}
+                value={format(data[hover].value)}
+              />
+              {compare && compare.values[hover] !== undefined ? (
+                <TipRow
+                  colour="var(--ink-faint)"
+                  label={compare.label}
+                  value={format(compare.values[hover] ?? 0)}
+                />
+              ) : null}
+              {data[hover].note ? <p className="mt-1 text-ink-faint">{data[hover].note}</p> : null}
+            </ChartTooltip>
           </>
         ) : null}
+        {empty && emptyText ? <EmptyNote>{emptyText}</EmptyNote> : null}
       </div>
-      <div className="mt-2 mr-12 flex justify-between text-[11px] text-ink-faint">
-        {[0, Math.floor((data.length - 1) / 2), data.length - 1]
-          .filter((v, idx, all) => all.indexOf(v) === idx && data[v])
-          .map((v) => (
-            <span key={v}>{data[v]?.label}</span>
-          ))}
+      <div className="relative mt-2.5 ml-12 h-4 text-[11px] text-ink-faint">
+        {tickIdx.map((i) => {
+          const x = data.length <= 1 ? 50 : (i / (data.length - 1)) * 100;
+          return (
+            <span
+              key={i}
+              className="absolute whitespace-nowrap"
+              style={{
+                left: `${x}%`,
+                transform: `translateX(${i === 0 ? '0' : i === data.length - 1 ? '-100%' : '-50%'})`,
+              }}
+            >
+              {data[i]?.label}
+            </span>
+          );
+        })}
       </div>
     </div>
   );
 };
 
-/** A tiny trend line for a stat tile. No axes; the tile's number is the headline. */
+/** A tiny smooth trend for a stat tile, with a light tint and a dot on the latest value. */
 export const Sparkline = ({
   values,
   className,
@@ -264,40 +433,60 @@ export const Sparkline = ({
   className?: string;
   colour?: string;
 }) => {
-  const W = 100;
-  const H = 32;
+  const W = 120;
+  const H = 36;
   const max = Math.max(1, ...values);
-  const d = values
-    .map((v, i) => {
-      const x = values.length === 1 ? W : (i / (values.length - 1)) * W;
-      const y = H - (v / max) * (H - 4) - 2;
-      return `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join('');
+  const pts = values.map((v, i): [number, number] => [
+    values.length === 1 ? W : (i / (values.length - 1)) * W,
+    H - (v / max) * (H - 6) - 3,
+  ]);
+  const d = smoothPath(pts);
+  const last = pts.at(-1);
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
       preserveAspectRatio="none"
-      className={clsx('h-8 w-24 overflow-visible', className)}
+      className={clsx('h-9 w-28 overflow-visible', className)}
+      style={{ color: colour }}
       aria-hidden
     >
+      {pts.length > 1 ? (
+        <path
+          d={`${d}L${W},${H}L0,${H}Z`}
+          fill="currentColor"
+          fillOpacity="0.12"
+          className="animate-reveal"
+        />
+      ) : null}
       <path
         d={d}
         fill="none"
-        stroke={colour}
+        stroke="currentColor"
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
         className="animate-reveal"
       />
+      {last ? (
+        <circle
+          cx={last[0]}
+          cy={last[1]}
+          r="3"
+          fill="currentColor"
+          stroke="var(--surface)"
+          strokeWidth="1.5"
+          vectorEffect="non-scaling-stroke"
+        />
+      ) : null}
     </svg>
   );
 };
 
 /**
  * Share of a whole as a ring, with a legend that names every slice and its value, so the
- * colours never carry meaning on their own. More than four slices fold into "Other".
+ * colours never carry meaning on their own. More than five slices fold into "Other".
+ * Hovering a slice or its legend row lifts it and shows it in the centre.
  */
 export const Donut = ({
   data,
@@ -305,14 +494,17 @@ export const Donut = ({
   centre,
   centreLabel,
   ariaLabel,
+  emptyText = 'Nothing to show yet',
 }: {
   data: Point[];
   format?: (n: number) => string;
   centre: ReactNode;
   centreLabel: string;
   ariaLabel: string;
+  emptyText?: string;
 }) => {
   const id = useId();
+  const [hover, setHover] = useState<number | null>(null);
   const slices = useMemo(() => {
     const sorted = [...data].filter((d) => d.value > 0).sort((a, b) => b.value - a.value);
     if (sorted.length <= 5) return sorted;
@@ -320,27 +512,33 @@ export const Donut = ({
     return [...sorted.slice(0, 4), { label: 'Other', value: rest }];
   }, [data]);
   const total = slices.reduce((sum, d) => sum + d.value, 0);
-  const R = 42;
+  const R = 40;
   const C = 2 * Math.PI * R;
-  const gap = slices.length > 1 ? 2.2 : 0;
+  const gap = slices.length > 1 ? 1.6 : 0;
   let offset = 0;
+  const active = hover !== null ? slices[hover] : undefined;
 
   return (
     <div className="@container">
-      <div className="flex flex-col items-center gap-5 @sm:flex-row">
-        <div className="relative size-40 shrink-0" role="img" aria-label={ariaLabel}>
-          <svg viewBox="0 0 100 100" className="size-full -rotate-90">
+      <div className="flex flex-col items-center gap-6 @sm:flex-row">
+        <div
+          className="relative size-44 shrink-0"
+          role="img"
+          aria-label={ariaLabel}
+          onMouseLeave={() => setHover(null)}
+        >
+          <svg viewBox="0 0 100 100" className="size-full -rotate-90 overflow-visible">
             <circle
               cx="50"
               cy="50"
               r={R}
               fill="none"
               stroke="var(--surface-muted)"
-              strokeWidth="12"
+              strokeWidth="9"
             />
             {slices.map((s, i) => {
               const length = (s.value / (total || 1)) * C;
-              const dash = Math.max(0, length - gap);
+              const dash = Math.max(0.01, length - gap);
               const el = (
                 <circle
                   key={`${id}-${s.label}`}
@@ -348,11 +546,14 @@ export const Donut = ({
                   cy="50"
                   r={R}
                   fill="none"
-                  strokeWidth="12"
+                  strokeWidth={hover === i ? 12 : 9}
                   strokeDasharray={`${dash} ${C - dash}`}
                   strokeDashoffset={-offset}
+                  onMouseEnter={() => setHover(i)}
+                  className="cursor-pointer transition-[stroke-width,opacity] duration-200"
                   style={{
                     stroke: seriesColours[i],
+                    opacity: hover !== null && hover !== i ? 0.35 : 1,
                     animation: `fade 600ms ${150 + i * 120}ms both`,
                   }}
                 />
@@ -361,19 +562,34 @@ export const Donut = ({
               return el;
             })}
           </svg>
-          <div className="absolute inset-0 grid place-items-center text-center">
-            <div>
-              <div className="text-2xl font-bold text-ink">{centre}</div>
-              <div className="text-[11px] text-ink-faint">{centreLabel}</div>
-            </div>
+          <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center">
+            {total === 0 ? (
+              <p className="text-xs text-ink-faint">{emptyText}</p>
+            ) : (
+              <div className="min-w-0">
+                <div className="num text-[26px] leading-none font-bold text-ink">
+                  {active ? format(active.value) : centre}
+                </div>
+                <div className="mt-1.5 truncate text-[11px] text-ink-faint">
+                  {active ? active.label : centreLabel}
+                </div>
+              </div>
+            )}
           </div>
         </div>
-        <ul className="flex w-full min-w-0 flex-col gap-2.5">
+        <ul className="flex w-full min-w-0 flex-col gap-1" onMouseLeave={() => setHover(null)}>
           {slices.map((s, i) => (
-            <li key={s.label} className="flex items-center gap-3 text-sm">
+            <li
+              key={s.label}
+              onMouseEnter={() => setHover(i)}
+              className={clsx(
+                'flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition-colors',
+                hover === i && 'bg-surface-muted/70',
+              )}
+            >
               <span
                 aria-hidden
-                className="size-3 shrink-0 rounded-[4px]"
+                className="size-2.5 shrink-0 rounded-full"
                 style={{ background: seriesColours[i] }}
               />
               <span className="min-w-0 flex-1 truncate text-ink">{s.label}</span>
@@ -411,7 +627,7 @@ export const RankBars = ({
               ) : null}
             </span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-surface-muted">
+          <div className="h-1.5 overflow-hidden rounded-full bg-surface-muted">
             <div
               className="h-full origin-left rounded-full bg-brand animate-grow-x"
               style={{ width: `${(row.value / max) * 100}%`, animationDelay: `${i * 80}ms` }}

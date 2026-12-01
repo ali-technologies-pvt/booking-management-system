@@ -133,8 +133,8 @@
     outline-offset: 2px;
   }
   ::selection {
-    background: #d8bf8f;
-    color: #1b1a1f;
+    background: color-mix(in oklab, var(--brand-accent, #d8bf8f) 38%, transparent);
+    color: inherit;
   }
 }
 
