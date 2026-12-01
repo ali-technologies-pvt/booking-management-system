@@ -9,3 +9,4 @@ export * from './recovery';
 export * from './install';
 export * from './live';
 export * from './photo-picker';
+export * from './booking-filters';

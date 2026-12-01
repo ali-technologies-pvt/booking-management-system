@@ -76,7 +76,7 @@ export const OverviewPage = () => {
       <PageHeader title={`Welcome, ${firstName}`} subtitle="Every business on the platform." />
 
       {stats.data ? (
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-panel)] bg-navy text-white lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-panel)] bg-line text-ink ring-1 ring-line lg:grid-cols-4">
           {[
             {
               label: 'Businesses',
@@ -95,13 +95,13 @@ export const OverviewPage = () => {
             },
             { label: 'Clients', value: stats.data.clients, note: 'Across all businesses' },
           ].map((tile, i) => (
-            <div key={tile.label} className={`p-6 ${i === 0 ? 'bg-blue' : 'bg-navy'}`}>
-              <p className="text-sm text-white/75">{tile.label}</p>
+            <div key={tile.label} className={`p-6 ${i === 0 ? 'bg-accent-soft' : 'bg-surface'}`}>
+              <p className="text-sm text-ink-muted">{tile.label}</p>
               <CountUp
                 value={tile.value}
                 className="mt-1 block text-[2.5rem] leading-none font-bold"
               />
-              <p className="mt-2 text-xs text-sky">{tile.note}</p>
+              <p className="mt-2 text-xs text-brand-ink">{tile.note}</p>
             </div>
           ))}
         </div>
@@ -131,16 +131,16 @@ export const OverviewPage = () => {
         <div className="flex flex-col gap-6">
           <Link
             to="/billing"
-            className="block rounded-[var(--radius-panel)] bg-navy p-6 text-white transition-transform hover:-translate-y-0.5"
+            className="block rounded-[var(--radius-panel)] bg-panel p-6 text-ink transition-transform hover:-translate-y-0.5"
           >
-            <p className="flex items-center justify-between text-sm text-sky">
+            <p className="flex items-center justify-between text-sm text-brand-ink">
               Monthly revenue <ArrowRight className="size-4" />
             </p>
             <div className="mt-3 flex flex-col gap-1">
               {currencies.map((c) => (
                 <p key={c} className="num text-2xl font-bold">
                   {money(billing.data?.mrr[c] ?? 0, c)}
-                  <span className="ml-2 font-sans text-xs font-medium tracking-normal text-white/60">
+                  <span className="ml-2 font-sans text-xs font-medium tracking-normal text-ink-muted">
                     {c}
                   </span>
                 </p>

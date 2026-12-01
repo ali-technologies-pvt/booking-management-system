@@ -1,13 +1,15 @@
 # Seralia website
 
-The public website shown at `/` on the live domain. Plain HTML, CSS and one small script, no build
-step, so it loads fast and search engines read it straight away.
+The public website, on its own address (website.quickslogix.com), apart from the portals
+(booking.quickslogix.com). Plain HTML, CSS and one small script, no build step, so it loads fast
+and search engines read it straight away.
 
-- `site/` is served at `/site/`. `site/index.html` is the page; the gateway worker answers `/`
-  with it for visitors and with the Business Portal for a business that is signed in on that
-  browser (the portal sets the `seralia_portal` flag cookie).
-- `root/` holds `robots.txt`, `sitemap.xml` and `llms.txt`, copied to the domain root.
-  `__DOMAIN__` and `__DATE__` are filled in by `scripts/deploy-cloudflare.mjs`.
+- `site/` is served at `/site/`. `site/index.html` is the page; the gateway worker answers `/` on
+  the website host with it. Log in and Start free link to the portals host.
+- `root/` holds `robots.txt`, `sitemap.xml` and `llms.txt`, answered at the website's root.
+  `__DOMAIN__` (website host), `__APP_DOMAIN__` (portals host) and `__DATE__` are filled in by
+  `scripts/deploy-cloudflare.mjs --domain <portals host> --website <website host>`, which also
+  swaps the two quickslogix.com addresses written in the page.
 - `site/brand/` has the logo set: mark, wordmark, light and dark lockups, favicon and app icons.
 - `site/shots/` are real screenshots of the portals with demo data (photos from Unsplash).
 

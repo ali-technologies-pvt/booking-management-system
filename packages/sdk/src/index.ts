@@ -5,3 +5,4 @@ export * from './money';
 export * from './time';
 export * from './phone';
 export * from './platform-api';
+export * from './booking-filters';

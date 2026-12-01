@@ -261,11 +261,11 @@ const OverviewTab = ({ tenant }: { tenant: TenantDetail }) => {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-panel)] bg-navy text-white sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-panel)] bg-line text-ink ring-1 ring-line sm:grid-cols-3 lg:grid-cols-5">
         {numbers.map((n, i) => (
-          <div key={n.label} className={`p-5 ${i === 0 ? 'bg-blue' : 'bg-navy'}`}>
+          <div key={n.label} className={`p-5 ${i === 0 ? 'bg-accent-soft' : 'bg-surface'}`}>
             <CountUp value={n.value} className="block text-3xl leading-none font-bold" />
-            <p className="mt-2 text-sm text-white/75">{n.label}</p>
+            <p className="mt-2 text-sm text-ink-muted">{n.label}</p>
           </div>
         ))}
       </div>

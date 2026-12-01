@@ -27,8 +27,8 @@ export const PlanBadge = ({ name, status }: { name: string; status: Subscription
 export const OneTimePassword = ({ password, who }: { password: string; who: string }) => {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="rounded-2xl bg-navy p-5 text-white animate-pop">
-      <p className="flex items-center gap-2 text-sm text-sky">
+    <div className="rounded-2xl bg-panel p-5 text-ink animate-pop">
+      <p className="flex items-center gap-2 text-sm text-brand-ink">
         <KeyRound className="size-4" /> One-time password for {who}
       </p>
       <div className="mt-3 flex items-center gap-3">
@@ -38,13 +38,13 @@ export const OneTimePassword = ({ password, who }: { password: string; who: stri
           onClick={() => {
             void navigator.clipboard?.writeText(password).then(() => setCopied(true));
           }}
-          className="grid size-10 place-items-center rounded-xl bg-white/10 hover:bg-white/20"
+          className="grid size-10 place-items-center rounded-xl bg-surface ring-1 ring-line hover:bg-surface-muted"
           aria-label="Copy password"
         >
           {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
         </button>
       </div>
-      <p className="mt-3 text-xs text-white/70">
+      <p className="mt-3 text-xs text-ink-muted">
         Send it to them privately. It is not stored anywhere and will not be shown again. They can
         sign in with it straight away.
       </p>

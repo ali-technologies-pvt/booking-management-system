@@ -96,7 +96,7 @@ export const BarChart = ({
                 <span
                   className={clsx(
                     'block w-full origin-bottom rounded-t-[4px] animate-grow-y transition-colors',
-                    strong ? 'bg-navy' : 'bg-brand',
+                    strong ? 'bg-brand-accent' : 'bg-brand',
                     hover !== null && hover !== i && 'opacity-45',
                   )}
                   style={{

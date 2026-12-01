@@ -84,32 +84,32 @@ export const TenantPlanTab = ({ tenant }: { tenant: TenantDetail }) => {
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="flex flex-col gap-6">
-        <div className="rounded-[var(--radius-panel)] bg-navy p-6 text-white">
-          <p className="text-sm text-sky">Current plan</p>
+        <div className="rounded-[var(--radius-panel)] bg-panel p-6 text-ink">
+          <p className="text-sm text-brand-ink">Current plan</p>
           {sub ? (
             <>
               <p className="mt-1 text-3xl font-bold">{sub.planName}</p>
               <p className="num mt-4 text-4xl font-bold">
                 {money(sub.priceMinor, sub.currency)}
-                <span className="ml-1 font-sans text-sm font-medium tracking-normal text-white/70">
+                <span className="ml-1 font-sans text-sm font-medium tracking-normal text-ink-muted">
                   a month
                 </span>
               </p>
               <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
                 <div>
-                  <dt className="text-white/60">Status</dt>
+                  <dt className="text-ink-muted">Status</dt>
                   <dd className="font-semibold">{subscriptionLabels[sub.status]}</dd>
                 </div>
                 {sub.status === 'trialing' && sub.trialEndsAt ? (
                   <div>
-                    <dt className="text-white/60">Trial ends</dt>
+                    <dt className="text-ink-muted">Trial ends</dt>
                     <dd className="font-semibold">
                       {formatDate(sub.trialEndsAt)} ({relativeDays(sub.trialEndsAt)})
                     </dd>
                   </div>
                 ) : (
                   <div>
-                    <dt className="text-white/60">Paid until</dt>
+                    <dt className="text-ink-muted">Paid until</dt>
                     <dd className="font-semibold">
                       {sub.paidUntil
                         ? `${formatDate(sub.paidUntil)} (${relativeDays(sub.paidUntil)})`
@@ -118,10 +118,10 @@ export const TenantPlanTab = ({ tenant }: { tenant: TenantDetail }) => {
                   </div>
                 )}
               </dl>
-              {sub.note ? <p className="mt-4 text-sm text-white/80">{sub.note}</p> : null}
+              {sub.note ? <p className="mt-4 text-sm text-ink-muted">{sub.note}</p> : null}
             </>
           ) : (
-            <p className="mt-2 text-white/80">
+            <p className="mt-2 text-ink-muted">
               Not on a plan. Every feature is on with no limits until you choose one.
             </p>
           )}

@@ -59,7 +59,7 @@ export const WhyBook = ({ data }: { data: PublicProfile | undefined }) => {
       icon: Zap,
       title: 'Booked in a minute',
       body: 'Pick a treatment and a time. You get a confirmation straight away.',
-      tone: 'bg-navy text-white',
+      tone: 'bg-panel text-ink',
       iconTone: 'bg-brand-accent text-on-accent',
     },
     {
@@ -76,7 +76,7 @@ export const WhyBook = ({ data }: { data: PublicProfile | undefined }) => {
         ? 'Pay securely online now, or at the clinic when you arrive.'
         : 'No card needed to book. Pay at the clinic when you visit.',
       tone: 'bg-brand-accent text-on-accent',
-      iconTone: 'bg-navy text-white',
+      iconTone: 'bg-surface text-ink',
     },
     {
       icon: BellRing,
@@ -105,7 +105,7 @@ export const WhyBook = ({ data }: { data: PublicProfile | undefined }) => {
   );
 };
 
-const tones = ['bg-navy text-on-brand', 'bg-brand text-on-brand', 'bg-brand-accent text-on-accent'];
+const tones = ['bg-panel text-ink', 'bg-brand text-on-brand', 'bg-brand-accent text-on-accent'];
 
 const initial = (name: string) =>
   name
@@ -254,7 +254,7 @@ export const HoursAndVisit = ({ data }: { data: PublicProfile }) => {
                           animationDelay: `${i * 70}ms`,
                         }}
                         className={`absolute inset-y-0 flex origin-left animate-grow-x items-center justify-center rounded-xl px-2 text-xs font-semibold whitespace-nowrap ${
-                          today ? 'bg-brand text-on-brand' : 'bg-navy text-on-brand'
+                          today ? 'bg-brand text-on-brand' : 'bg-brand-tint text-brand-ink'
                         }`}
                       >
                         <span className="truncate">
@@ -285,7 +285,7 @@ export const HoursAndVisit = ({ data }: { data: PublicProfile }) => {
 
       <Reveal
         delay={100}
-        className="flex flex-col overflow-hidden rounded-[var(--radius-panel)] bg-navy text-white"
+        className="flex flex-col overflow-hidden rounded-[var(--radius-panel)] bg-panel text-ink"
       >
         {profile.address ? (
           <iframe
@@ -299,8 +299,8 @@ export const HoursAndVisit = ({ data }: { data: PublicProfile }) => {
         <div className="flex flex-1 flex-col p-5 sm:p-7">
           <h2 className="text-2xl font-bold">Visit us</h2>
           {profile.address ? (
-            <p className="mt-2 flex gap-2 text-[15px] text-white/85">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-brand-accent" /> {profile.address}
+            <p className="mt-2 flex gap-2 text-[15px] text-ink-muted">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-brand" /> {profile.address}
             </p>
           ) : null}
           <div className="mt-auto flex flex-wrap gap-2 pt-6">
@@ -309,7 +309,7 @@ export const HoursAndVisit = ({ data }: { data: PublicProfile }) => {
                 href={directions}
                 target="_blank"
                 rel="noreferrer"
-                className="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-navy transition hover:bg-brand-accent"
+                className="flex h-11 items-center gap-2 rounded-xl bg-surface px-4 text-sm font-semibold text-ink ring-1 ring-line transition hover:bg-brand-accent hover:text-on-accent hover:ring-transparent"
               >
                 <Navigation className="size-4" /> Get directions
               </a>
@@ -334,12 +334,12 @@ export const InstallCard = () => {
   if (!available) return null;
   return (
     <Reveal className="flex flex-col gap-5 rounded-[var(--radius-panel)] bg-brand-accent p-6 text-on-accent sm:flex-row sm:items-center sm:p-8">
-      <span className="grid size-16 shrink-0 place-items-center rounded-3xl bg-navy text-white">
+      <span className="grid size-16 shrink-0 place-items-center rounded-3xl bg-surface text-brand-ink shadow-[var(--shadow-card)]">
         <Smartphone className="size-7" />
       </span>
       <div className="flex-1">
         <h2 className="text-2xl font-bold">Keep {tenant.name} on your phone</h2>
-        <p className="mt-1 text-[15px] text-navy/80">
+        <p className="mt-1 text-[15px] opacity-80">
           {ios
             ? 'Tap Share, then "Add to Home Screen". Rebook in two taps next time.'
             : 'Add it to your home screen and rebook in two taps next time.'}
@@ -349,7 +349,7 @@ export const InstallCard = () => {
         <button
           type="button"
           onClick={() => void install()}
-          className="flex h-12 items-center justify-center gap-2 rounded-xl bg-navy px-5 font-semibold text-white transition hover:bg-navy-deep"
+          className="flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 font-semibold text-on-brand transition hover:bg-brand-strong"
         >
           <Download className="size-4" /> Add to home screen
         </button>
@@ -397,7 +397,7 @@ export const StickyBookBar = ({
       ) : null}
       <div
         aria-hidden={!show}
-        className={`fixed right-6 bottom-6 z-20 hidden items-center gap-2 rounded-2xl bg-navy p-2 shadow-[var(--shadow-pop)] lg:flex ${motion}`}
+        className={`fixed right-6 bottom-6 z-20 hidden items-center gap-2 rounded-2xl bg-surface p-2 ring-1 ring-line shadow-[var(--shadow-pop)] lg:flex ${motion}`}
       >
         {chat ? (
           <a

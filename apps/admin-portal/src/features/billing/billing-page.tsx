@@ -50,10 +50,10 @@ export const BillingPage = () => {
         subtitle="Monthly revenue from paying businesses, kept per currency so nothing is guessed."
       />
 
-      <div className="grid gap-px overflow-hidden rounded-[var(--radius-panel)] bg-navy text-white sm:grid-cols-3">
+      <div className="grid gap-px overflow-hidden rounded-[var(--radius-panel)] bg-line text-ink ring-1 ring-line sm:grid-cols-3">
         {currencies.map((c, i) => (
-          <div key={c} className={`p-6 ${i === 0 ? 'bg-blue' : 'bg-navy'}`}>
-            <p className="text-sm text-white/75">Monthly revenue, {c}</p>
+          <div key={c} className={`p-6 ${i === 0 ? 'bg-accent-soft' : 'bg-surface'}`}>
+            <p className="text-sm text-ink-muted">Monthly revenue, {c}</p>
             <CountUp
               value={(b.mrr[c] ?? 0) / 100}
               format={(n) => money(Math.round(n) * 100, c)}
@@ -65,7 +65,7 @@ export const BillingPage = () => {
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <Card className="flex items-center gap-4 p-5">
-          <div className="grid size-11 place-items-center rounded-2xl bg-navy text-sky">
+          <div className="grid size-11 place-items-center rounded-2xl bg-brand-accent text-on-accent">
             <Receipt className="size-5" />
           </div>
           <div>

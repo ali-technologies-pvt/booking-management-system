@@ -42,20 +42,20 @@ export const Confirmation = ({
         <Steps current={3} />
       </div>
 
-      <div className="overflow-hidden rounded-[var(--radius-panel)] bg-navy text-white shadow-[var(--shadow-pop)]">
+      <div className="overflow-hidden rounded-[var(--radius-panel)] bg-panel text-ink shadow-[var(--shadow-pop)]">
         <div className="flex items-center gap-3 px-6 pt-6">
           <span className="grid size-10 place-items-center rounded-full bg-good text-white animate-pop">
             <Check className="size-5" strokeWidth={3} />
           </span>
           <div>
             <h1 className="font-display text-xl font-semibold">You’re booked</h1>
-            <p className="text-sm text-white/70">
+            <p className="text-sm text-ink-muted">
               Details are on their way to your phone and email.
             </p>
           </div>
         </div>
         <div className="mt-6 flex items-stretch gap-5 px-6 pb-6">
-          <div className="flex w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-white py-3 text-navy">
+          <div className="flex w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-surface py-3 text-ink ring-1 ring-line">
             <span className="text-sm font-semibold text-brand">
               {part(booking.startsAt, zone, locale, { month: 'short' })}
             </span>
@@ -73,7 +73,7 @@ export const Confirmation = ({
             <p className="line-clamp-2 font-semibold">
               {bookings.length > 1 ? `${bookings.length} treatments` : treatment}
             </p>
-            <p className="truncate text-sm text-white/70">
+            <p className="truncate text-sm text-ink-muted">
               {bookings.length > 1
                 ? `Until ${formatTime(lastOne.endsAt, zone, tenant.country)}`
                 : `With ${booking.staff.displayName}`}
@@ -81,7 +81,7 @@ export const Confirmation = ({
           </div>
         </div>
         {bookings.length > 1 ? (
-          <ol className="mx-6 mb-6 flex flex-col divide-y divide-white/10 rounded-2xl bg-white/[0.06] px-4">
+          <ol className="mx-6 mb-6 flex flex-col divide-y divide-line rounded-2xl bg-surface px-4">
             {bookings.map((b) => (
               <li key={b.id} className="flex items-center gap-3 py-3 text-sm">
                 <span className="num w-14 shrink-0 font-semibold">
@@ -92,15 +92,15 @@ export const Confirmation = ({
                     {b.service.name}
                     {b.service.packageName ? `, ${b.service.packageName}` : ''}
                   </span>
-                  <span className="block truncate text-white/65">With {b.staff.displayName}</span>
+                  <span className="block truncate text-ink-muted">With {b.staff.displayName}</span>
                 </span>
                 <span className="num shrink-0">{formatMoney(b.priceMinor, b.currency)}</span>
               </li>
             ))}
           </ol>
         ) : null}
-        <div className="flex items-center justify-between gap-3 border-t border-white/12 bg-white/[0.04] px-6 py-4 text-sm">
-          <span className="text-white/70">
+        <div className="flex items-center justify-between gap-3 border-t border-line/70 bg-surface/60 px-6 py-4 text-sm">
+          <span className="text-ink-muted">
             {booking.payment?.paid ? 'Paid online' : 'Pay on the day'}
           </span>
           <span className="num text-lg font-bold">{formatMoney(total, booking.currency)}</span>
@@ -145,7 +145,7 @@ export const Confirmation = ({
           to="/account?mode=signup"
           className="flex items-center gap-4 rounded-[var(--radius-card)] bg-brand-soft p-5 text-left ring-1 ring-brand/30 transition hover:ring-brand"
         >
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-navy text-sky">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-accent text-on-accent">
             <UserRound className="size-5" />
           </span>
           <span className="min-w-0 flex-1">

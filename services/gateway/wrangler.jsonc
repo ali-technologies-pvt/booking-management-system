@@ -1,10 +1,11 @@
-// One domain for the whole platform. scripts/deploy-cloudflare.mjs --domain fills dist and the route.
+// The portals on one address and the website on another. scripts/deploy-cloudflare.mjs
+// --domain and --website fill dist, the two routes and APP_HOST / WEBSITE_HOST.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "booking-web",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
-  // The home address always reaches the worker: it picks the website or the Business Portal.
+  // The home address always reaches the worker: it picks the website or the Business Portal by host.
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

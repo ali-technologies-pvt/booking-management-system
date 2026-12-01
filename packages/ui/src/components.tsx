@@ -205,7 +205,7 @@ export const Badge = ({ tone = 'neutral', children }: { tone?: Tone; children: R
 /** Solid palette pairs, picked from the name so a person keeps the same colour everywhere. */
 const avatarColours = [
   'bg-brand text-on-brand',
-  'bg-navy text-white',
+  'bg-accent-soft text-ink',
   'bg-brand-accent text-on-accent',
   'bg-brand-soft text-brand-ink',
 ];

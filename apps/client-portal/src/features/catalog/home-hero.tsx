@@ -90,7 +90,7 @@ export const Hero = ({ data, services, onBook }: Props) => {
             <button
               type="button"
               onClick={onBook}
-              className="flex items-center gap-1.5 rounded-full bg-brand-accent px-3 py-1.5 text-sm font-semibold text-on-accent transition hover:bg-navy hover:text-white"
+              className="flex items-center gap-1.5 rounded-full bg-brand-accent px-3 py-1.5 text-sm font-semibold text-on-accent transition hover:bg-brand-strong hover:text-on-brand"
             >
               <Zap className="size-3.5" />
               Next free{' '}
@@ -153,12 +153,12 @@ export const Hero = ({ data, services, onBook }: Props) => {
                 </StatTile>
               ))}
             {cheapest !== null && services?.[0] ? (
-              <StatTile delay={200} href="#treatments" tone="navy">
-                <CalendarCheck className="size-4 text-brand-accent" />
-                <dd className="num mt-2 truncate text-[1.75rem] leading-none font-bold text-white">
+              <StatTile delay={200} href="#treatments" tone="accent">
+                <CalendarCheck className="size-4" />
+                <dd className="num mt-2 truncate text-[1.75rem] leading-none font-bold">
                   {formatMoney(cheapest, services[0].currency).replace(/\.00$/, '')}
                 </dd>
-                <dt className="mt-1 text-[13px] font-medium text-brand-accent">Prices from</dt>
+                <dt className="mt-1 text-[13px] font-medium opacity-80">Prices from</dt>
               </StatTile>
             ) : null}
           </dl>
@@ -167,7 +167,7 @@ export const Hero = ({ data, services, onBook }: Props) => {
         <button
           type="button"
           onClick={onBook}
-          className="group mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-[17px] font-semibold text-on-brand shadow-[var(--shadow-lift)] transition hover:bg-navy active:scale-[0.99]"
+          className="group mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-[17px] font-semibold text-on-brand shadow-[var(--shadow-lift)] transition hover:bg-brand-strong active:scale-[0.99]"
         >
           Book now
           <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
@@ -197,10 +197,10 @@ const StatTile = ({
   children: React.ReactNode;
   href: string | null;
   delay: number;
-  tone?: 'plain' | 'navy';
+  tone?: 'plain' | 'accent';
 }) => {
   const className = `flex min-w-0 animate-rise flex-col rounded-2xl p-3.5 transition sm:p-4 ${
-    tone === 'navy' ? 'bg-navy' : 'bg-surface ring-1 ring-line'
+    tone === 'accent' ? 'bg-brand-accent text-on-accent' : 'bg-surface ring-1 ring-line'
   } ${href ? 'hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]' : ''}`;
   const style = { animationDelay: `${delay + 150}ms` };
   return href ? (
@@ -267,7 +267,7 @@ const PhotoMosaic = ({
             ))}
           </div>
         ) : null}
-        <span className="num pointer-events-none absolute right-6 top-3 flex items-center gap-1.5 rounded-full bg-navy px-2.5 py-1 text-xs font-semibold text-white sm:right-3">
+        <span className="num pointer-events-none absolute right-6 top-3 flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-ink shadow-[var(--shadow-card)] sm:right-3">
           <Images className="size-3.5" /> {photos.length}
         </span>
       </div>
@@ -335,7 +335,7 @@ const MosaicTile = ({
 
 /** Shown until the business adds photos: a bold block built from booking-slot shapes. */
 const NoPhotoArt = ({ name }: { name: string }) => (
-  <div className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-[var(--radius-panel)] bg-navy lg:aspect-auto lg:h-[460px] xl:h-[560px]">
+  <div className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-[var(--radius-panel)] bg-panel lg:aspect-auto lg:h-[460px] xl:h-[560px]">
     <div aria-hidden className="absolute inset-0 grid grid-cols-6 gap-3 p-6 opacity-90">
       {Array.from({ length: 24 }, (_, i) => (
         <span
@@ -346,12 +346,12 @@ const NoPhotoArt = ({ name }: { name: string }) => (
               ? 'bg-brand-accent'
               : [5, 10, 16].includes(i)
                 ? 'bg-brand'
-                : 'bg-white/8'
+                : 'bg-surface/70'
           }`}
         />
       ))}
     </div>
-    <span className="relative grid size-28 place-items-center rounded-[2rem] bg-white font-display text-6xl font-bold text-navy shadow-[var(--shadow-pop)]">
+    <span className="relative grid size-28 place-items-center rounded-[2rem] bg-surface font-display text-6xl font-bold text-brand-ink shadow-[var(--shadow-pop)]">
       {name.charAt(0).toUpperCase()}
     </span>
   </div>
@@ -382,7 +382,7 @@ const ActionRow = ({ profile }: { profile: PublicProfile['profile'] }) => {
       label: copied ? 'Copied' : 'Share',
       icon: copied ? <Check className="size-5" /> : <Share2 className="size-5" />,
       onClick: () => void share(),
-      tone: 'bg-navy text-white hover:bg-navy-deep',
+      tone: 'bg-panel text-ink hover:bg-surface-muted',
     },
     profile.phone && {
       key: 'call',
@@ -396,7 +396,7 @@ const ActionRow = ({ profile }: { profile: PublicProfile['profile'] }) => {
       label: 'WhatsApp',
       icon: <WhatsAppGlyph className="size-5" />,
       href: whatsappLink(profile.whatsapp),
-      tone: 'bg-brand-accent text-on-accent hover:bg-navy hover:text-white',
+      tone: 'bg-brand-accent text-on-accent hover:brightness-95',
     },
     profile.instagram && {
       key: 'instagram',

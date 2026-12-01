@@ -27,29 +27,12 @@ const takeHandoff = () => {
 };
 takeHandoff();
 
-/**
- * A flag cookie (no token in it) that tells the gateway this browser has a signed-in business,
- * so the home address opens the portal instead of the public Seralia website.
- */
-export const PORTAL_COOKIE = 'seralia_portal';
-const markSignedIn = (session: Session | null) => {
-  if (typeof document === 'undefined') return;
-  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-  document.cookie = session
-    ? `${PORTAL_COOKIE}=1; Path=/; Max-Age=${60 * 60 * 24 * 30}; SameSite=Lax${secure}`
-    : `${PORTAL_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
-};
-
 const load = (): Session | null => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      markSignedIn(null);
-      return null;
-    }
+    if (!raw) return null;
     const session = JSON.parse(raw) as Session;
     const valid = Date.parse(session.expiresAt) > Date.now();
-    markSignedIn(valid ? session : null);
     return valid ? session : null;
   } catch {
     return null;
@@ -57,7 +40,6 @@ const load = (): Session | null => {
 };
 
 const save = (session: Session | null) => {
-  markSignedIn(session);
   try {
     if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
     else localStorage.removeItem(STORAGE_KEY);

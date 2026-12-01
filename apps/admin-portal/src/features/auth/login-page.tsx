@@ -28,13 +28,13 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="relative grid min-h-dvh place-items-center bg-navy-deep px-4 py-10">
-      <ThemeToggle className="absolute right-4 top-4 text-white/70 hover:bg-white/10 hover:text-white" />
+    <div className="relative grid min-h-dvh place-items-center bg-panel px-4 py-10">
+      <ThemeToggle className="absolute right-4 top-4" />
       <div className="w-full max-w-sm animate-rise">
-        <div className="mb-6 text-center text-white">
+        <div className="mb-6 text-center text-ink">
           <BrandMark size={52} tone="blue" className="mx-auto mb-5 shadow-[var(--shadow-pop)]" />
           <h1 className="text-[2rem] leading-tight font-bold">Seralia Console</h1>
-          <p className="mt-1 text-white/70">For the platform team only.</p>
+          <p className="mt-1 text-ink-muted">For the platform team only.</p>
         </div>
         <Card className="p-6 sm:p-8">
           <form onSubmit={submit} className="flex flex-col gap-4">

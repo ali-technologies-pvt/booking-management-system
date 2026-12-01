@@ -1,13 +1,5 @@
-# Seralia: the website and each business booking page (/b/...) can be indexed. Portals cannot.
+# Seralia website. The portals live on their own address (see llms.txt).
 User-agent: *
-Allow: /$
-Allow: /site/
-Disallow: /admin
-Disallow: /login
-Disallow: /signup
-Disallow: /calendar
-Disallow: /clients
-Disallow: /patients
-Disallow: /settings
+Allow: /
 
 Sitemap: https://__DOMAIN__/sitemap.xml

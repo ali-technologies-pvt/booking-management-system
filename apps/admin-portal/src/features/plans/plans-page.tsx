@@ -78,14 +78,14 @@ export const PlansPage = () => {
             return (
               <div
                 key={plan.id}
-                className={`flex flex-col rounded-[var(--radius-card)] border p-6 ${featured ? 'border-navy bg-navy text-white' : 'border-line bg-surface text-ink'}`}
+                className={`flex flex-col rounded-[var(--radius-card)] border p-6 ${featured ? 'border-brand-accent bg-panel text-ink' : 'border-line bg-surface text-ink'}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className={`text-2xl font-bold ${featured ? 'text-white' : 'text-ink'}`}>
+                    <h2 className={`text-2xl font-bold ${featured ? 'text-ink' : 'text-ink'}`}>
                       {plan.name}
                     </h2>
-                    <p className={`mt-1 text-sm ${featured ? 'text-sky' : 'text-ink-faint'}`}>
+                    <p className={`mt-1 text-sm ${featured ? 'text-brand-ink' : 'text-ink-faint'}`}>
                       {plan.description ?? 'No description'}
                     </p>
                   </div>
@@ -94,12 +94,12 @@ export const PlansPage = () => {
                 <p className="num mt-6 text-5xl font-bold">
                   {money(plan.priceUsdMinor, 'USD')}
                   <span
-                    className={`ml-1 font-sans text-sm font-medium tracking-normal ${featured ? 'text-white/70' : 'text-ink-faint'}`}
+                    className={`ml-1 font-sans text-sm font-medium tracking-normal ${featured ? 'text-ink-muted' : 'text-ink-faint'}`}
                   >
                     a month
                   </span>
                 </p>
-                <p className={`mt-1 text-sm ${featured ? 'text-white/80' : 'text-ink-muted'}`}>
+                <p className={`mt-1 text-sm ${featured ? 'text-ink-muted' : 'text-ink-muted'}`}>
                   {money(plan.priceGbpMinor, 'GBP')} in the UK, {money(plan.pricePkrMinor, 'PKR')}{' '}
                   in Pakistan
                 </p>
@@ -111,10 +111,10 @@ export const PlansPage = () => {
                   {planFeatureKeys.map((key) => (
                     <li
                       key={key}
-                      className={`flex items-center gap-2 ${plan.features[key] ? '' : featured ? 'text-white/45' : 'text-ink-faint'}`}
+                      className={`flex items-center gap-2 ${plan.features[key] ? '' : 'text-ink-faint'}`}
                     >
                       {plan.features[key] ? (
-                        <Check className={`size-4 ${featured ? 'text-sky' : 'text-blue'}`} />
+                        <Check className={`size-4 ${featured ? 'text-brand-ink' : 'text-blue'}`} />
                       ) : (
                         <Minus className="size-4" />
                       )}
@@ -123,7 +123,7 @@ export const PlansPage = () => {
                   ))}
                 </ul>
                 <div
-                  className={`mt-6 flex items-center justify-between border-t pt-4 ${featured ? 'border-white/15' : 'border-line'}`}
+                  className={`mt-6 flex items-center justify-between border-t pt-4 ${'border-line'}`}
                 >
                   <p className="text-sm">
                     <span className="num text-lg font-bold">{formatCount(plan.businesses)}</span>{' '}
@@ -131,7 +131,7 @@ export const PlansPage = () => {
                   </p>
                   <Button
                     size="sm"
-                    variant={featured ? 'inverse' : 'secondary'}
+                    variant={featured ? 'primary' : 'secondary'}
                     icon={<Pencil className="size-4" />}
                     onClick={() => open(plan)}
                   >

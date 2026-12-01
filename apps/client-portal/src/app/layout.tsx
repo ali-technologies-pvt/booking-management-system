@@ -16,7 +16,13 @@ export const Layout = () => {
   const wide = location.pathname === '/' || location.pathname === '';
   // The booking steps have their own bottom bar, so the tab bar steps aside there.
   const showNav = !location.pathname.startsWith('/book/');
-  const frame = wide ? 'w-full px-4 sm:px-8 xl:px-16' : 'max-w-5xl px-4 sm:px-6';
+  // The client's dashboard gets a little more room for its side column.
+  const dashboard = ['/account', '/bookings'].includes(location.pathname);
+  const frame = wide
+    ? 'w-full px-4 sm:px-8 xl:px-16'
+    : dashboard
+      ? 'max-w-6xl px-4 sm:px-6'
+      : 'max-w-5xl px-4 sm:px-6';
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-10 border-b border-line bg-surface">
@@ -46,7 +52,7 @@ export const Layout = () => {
             className={({ isActive }) =>
               `hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-medium transition ${
                 isActive
-                  ? 'bg-navy text-white'
+                  ? 'bg-brand-soft text-brand-ink'
                   : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
               } lg:flex`
             }
@@ -59,7 +65,7 @@ export const Layout = () => {
             className={({ isActive }) =>
               `hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-semibold lg:flex transition ${
                 isActive
-                  ? 'bg-navy text-white'
+                  ? 'bg-brand text-on-brand'
                   : 'bg-brand-soft text-brand-ink hover:bg-brand hover:text-on-brand'
               }`
             }

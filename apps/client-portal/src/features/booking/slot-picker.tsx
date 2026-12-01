@@ -38,7 +38,7 @@ export const StaffPicker = ({
             )}
           >
             {person.id === ANYONE ? (
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-navy text-sky">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-ink">
                 <Users className="size-4" />
               </span>
             ) : (

@@ -18,8 +18,8 @@ const preview = [
   {
     name: 'Dr. Hart',
     blocks: [
-      [0, 14, 'bg-white/25'],
-      [18, 16, 'bg-sky text-navy'],
+      [0, 14, 'bg-line'],
+      [18, 16, 'bg-brand-accent text-on-accent'],
       [40, 22, 'bg-brand'],
       [70, 14, 'bg-brand'],
     ],
@@ -27,7 +27,7 @@ const preview = [
   {
     name: 'Priya',
     blocks: [
-      [6, 20, 'bg-white/25'],
+      [6, 20, 'bg-line'],
       [30, 12, 'bg-brand'],
       [52, 26, 'bg-brand'],
       [84, 12, 'bg-brand'],
@@ -36,7 +36,7 @@ const preview = [
   {
     name: 'Jordan',
     blocks: [
-      [10, 16, 'bg-sky text-navy'],
+      [10, 16, 'bg-brand-accent text-on-accent'],
       [34, 18, 'bg-brand'],
       [62, 10, 'bg-brand'],
       [76, 18, 'bg-brand'],
@@ -55,7 +55,7 @@ const AuthFrame = ({
   children: ReactNode;
 }) => (
   <div className="grid min-h-dvh bg-surface lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
-    <aside className="relative hidden flex-col justify-between overflow-hidden bg-navy p-12 text-white lg:flex xl:p-16">
+    <aside className="relative hidden flex-col justify-between overflow-hidden bg-panel p-12 text-ink lg:flex xl:p-16">
       <div className="flex items-center gap-3">
         <BrandMark size={40} tone="blue" />
         <span className="font-display text-lg font-semibold">Seralia</span>
@@ -64,16 +64,16 @@ const AuthFrame = ({
         <h2 className="max-w-lg text-[2.75rem] leading-[1.02] font-bold xl:text-[3.25rem]">
           Run your clinic’s whole day from one screen.
         </h2>
-        <div className="mt-10 max-w-lg rounded-2xl bg-white/[0.06] p-5 ring-1 ring-white/10">
+        <div className="mt-10 max-w-lg rounded-2xl bg-surface p-5 ring-1 ring-line">
           <div className="mb-4 flex items-baseline justify-between">
             <p className="text-sm font-semibold">Today</p>
-            <p className="text-xs text-sky">12 visits, 9 booked online</p>
+            <p className="text-xs text-brand-ink">12 visits, 9 booked online</p>
           </div>
           <div className="flex flex-col gap-2">
             {preview.map((lane, laneIndex) => (
               <div key={lane.name} className="grid grid-cols-[64px_1fr] items-center gap-3">
-                <span className="text-xs text-white/70">{lane.name}</span>
-                <div className="relative h-7 rounded-md bg-white/[0.05]">
+                <span className="text-xs text-ink-muted">{lane.name}</span>
+                <div className="relative h-7 rounded-md bg-surface-muted">
                   {lane.blocks.map(([left, width, tone], i) => (
                     <span
                       key={i}
@@ -90,15 +90,15 @@ const AuthFrame = ({
             ))}
           </div>
         </div>
-        <ul className="mt-8 flex flex-col gap-3 text-white/85">
+        <ul className="mt-8 flex flex-col gap-3 text-ink-muted">
           {highlights.map((line) => (
             <li key={line} className="flex items-start gap-3">
-              <Check className="mt-0.5 size-4 shrink-0 text-sky" /> {line}
+              <Check className="mt-0.5 size-4 shrink-0 text-brand-ink" /> {line}
             </li>
           ))}
         </ul>
       </div>
-      <p className="text-sm text-white/55">
+      <p className="text-sm text-ink-faint">
         For spas, clinics and aesthetic practices in the USA, UK and Pakistan.
       </p>
     </aside>

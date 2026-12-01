@@ -350,24 +350,24 @@ const BookingFlow = ({ serviceId }: { serviceId: string }) => {
             type="button"
             onClick={bookNext}
             disabled={pending !== null}
-            className="group flex items-center gap-4 rounded-[var(--radius-card)] bg-navy p-4 text-left text-white transition hover:bg-navy-deep disabled:opacity-70 sm:p-5"
+            className="group flex items-center gap-4 rounded-[var(--radius-card)] bg-panel p-4 text-left text-ink transition hover:bg-surface-muted disabled:opacity-70 sm:p-5"
           >
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-sky text-navy">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-accent text-on-accent">
               <Zap className="size-5" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm text-sky">Next free time</span>
+              <span className="block text-sm text-brand-ink">Next free time</span>
               <span className="block truncate font-display text-lg font-semibold">{nextLabel}</span>
               {staffId === ANYONE && team.length > 1 ? (
-                <span className="block truncate text-sm text-white/70">
+                <span className="block truncate text-sm text-ink-muted">
                   With {staffName(nextFree.staffId)}
                 </span>
               ) : null}
             </span>
-            <span className="hidden items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-navy transition group-hover:gap-2.5 sm:flex">
+            <span className="hidden items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-on-brand transition group-hover:gap-2.5 sm:flex">
               Book it <ArrowRight className="size-4" />
             </span>
-            <ArrowRight className="size-5 text-sky sm:hidden" />
+            <ArrowRight className="size-5 text-brand-ink sm:hidden" />
           </button>
         ) : null}
 
@@ -413,30 +413,30 @@ const BookingFlow = ({ serviceId }: { serviceId: string }) => {
       </div>
 
       <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
-        <div className="overflow-hidden rounded-[var(--radius-card)] bg-navy text-white">
+        <div className="overflow-hidden rounded-[var(--radius-card)] bg-panel text-ink">
           <div className="p-6">
-            <p className="text-sm text-sky">Your booking</p>
+            <p className="text-sm text-brand-ink">Your booking</p>
             <p className="mt-1 font-display text-xl font-semibold">{service.name}</p>
-            {chosenPackage ? <p className="text-sm text-white/75">{chosenPackage.name}</p> : null}
+            {chosenPackage ? <p className="text-sm text-ink-muted">{chosenPackage.name}</p> : null}
             <dl className="mt-5 flex flex-col gap-3 text-sm">
               <div className="flex justify-between gap-3">
-                <dt className="text-white/65">Length</dt>
+                <dt className="text-ink-muted">Length</dt>
                 <dd className="font-medium">
                   {booked ? formatDuration(shown.durationMin) : 'Depends on package'}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="shrink-0 text-white/65">With</dt>
+                <dt className="shrink-0 text-ink-muted">With</dt>
                 <dd className="truncate font-medium">{chosenStaff}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-white/65">Day</dt>
+                <dt className="text-ink-muted">Day</dt>
                 <dd className="font-medium">{longDay(date)}</dd>
               </div>
             </dl>
           </div>
-          <div className="flex items-end justify-between border-t border-white/12 bg-white/[0.04] px-6 py-4">
-            <span className="text-sm text-white/65">{booked ? 'Price' : 'From'}</span>
+          <div className="flex items-end justify-between border-t border-line/70 bg-surface/60 px-6 py-4">
+            <span className="text-sm text-ink-muted">{booked ? 'Price' : 'From'}</span>
             <span className="num text-2xl font-bold">
               {formatMoney(priceMinor, service.currency)}
             </span>

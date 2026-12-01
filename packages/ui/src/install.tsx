@@ -122,29 +122,29 @@ export const InstallAppButton = ({
         <div
           role="dialog"
           aria-label="Add to Home Screen"
-          className="fixed inset-x-3 bottom-3 z-50 rounded-2xl bg-navy p-5 text-white shadow-[var(--shadow-lift)] animate-rise"
+          className="fixed inset-x-3 bottom-3 z-50 rounded-2xl bg-surface p-5 text-ink ring-1 ring-line shadow-[var(--shadow-lift)] animate-rise"
         >
           <button
             type="button"
             aria-label="Close"
             onClick={() => setHelp(false)}
-            className="absolute right-3 top-3 grid size-8 place-items-center rounded-lg hover:bg-white/10"
+            className="absolute right-3 top-3 grid size-8 place-items-center rounded-lg hover:bg-surface-muted"
           >
             <X className="size-4" />
           </button>
           <p className="font-semibold">Add this app to your iPhone</p>
-          <ol className="mt-3 flex flex-col gap-2 text-sm text-white/85">
+          <ol className="mt-3 flex flex-col gap-2 text-sm text-ink-muted">
             <li className="flex items-center gap-2">
-              <span className="num grid size-6 place-items-center rounded-full bg-white/15 text-xs">
+              <span className="num grid size-6 place-items-center rounded-full bg-brand-soft text-xs text-brand-ink">
                 1
               </span>
-              Tap <Share className="size-4 text-sky" /> Share at the bottom of Safari
+              Tap <Share className="size-4 text-brand" /> Share at the bottom of Safari
             </li>
             <li className="flex items-center gap-2">
-              <span className="num grid size-6 place-items-center rounded-full bg-white/15 text-xs">
+              <span className="num grid size-6 place-items-center rounded-full bg-brand-soft text-xs text-brand-ink">
                 2
               </span>
-              Choose <SquarePlus className="size-4 text-sky" /> Add to Home Screen
+              Choose <SquarePlus className="size-4 text-brand" /> Add to Home Screen
             </li>
           </ol>
         </div>

@@ -15,6 +15,9 @@ import './index.css';
 const CalendarPage = lazy(() =>
   import('./features/calendar/calendar-page').then((m) => ({ default: m.CalendarPage })),
 );
+const BookingsPage = lazy(() =>
+  import('./features/bookings/bookings-page').then((m) => ({ default: m.BookingsPage })),
+);
 const ClientsPage = lazy(() =>
   import('./features/clients/clients-page').then((m) => ({ default: m.ClientsPage })),
 );
@@ -93,6 +96,7 @@ const router = createBrowserRouter(
               children: [
                 { index: true, element: <TodayPage /> },
                 { path: 'calendar', element: <CalendarPage /> },
+                { path: 'bookings', element: <BookingsPage /> },
                 {
                   path: 'clients',
                   element: (

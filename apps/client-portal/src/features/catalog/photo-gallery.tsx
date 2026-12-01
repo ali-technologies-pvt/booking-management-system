@@ -49,7 +49,7 @@ export const PhotoGallery = ({ photos, title }: { photos: Media[]; title: string
             >
               <ChevronRight className="size-5" />
             </button>
-            <span className="num absolute bottom-3 right-3 rounded-lg bg-navy px-2 py-1 text-xs font-semibold text-white">
+            <span className="num absolute bottom-3 right-3 rounded-lg bg-surface px-2 py-1 text-xs font-semibold text-ink shadow-[var(--shadow-card)]">
               {index + 1} / {photos.length}
             </span>
           </>

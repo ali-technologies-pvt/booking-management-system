@@ -8,6 +8,7 @@ import {
   Copy,
   CreditCard,
   LifeBuoy,
+  ListFilter,
   LogOut,
   Menu,
   X,
@@ -34,6 +35,7 @@ import { useSignedIn } from './session';
 const navigation = [
   { to: '/', label: 'Today', icon: LayoutDashboard, end: true, show: () => true },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays, end: false, show: () => true },
+  { to: '/bookings', label: 'Bookings', icon: ListFilter, end: false, show: () => true },
   {
     to: '/clients',
     label: 'Clients',

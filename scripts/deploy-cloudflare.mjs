@@ -3,13 +3,14 @@
  * Puts the whole platform live on the Cloudflare account wrangler is signed in to.
  *
  *   npx wrangler login        (once, opens the browser)
- *   pnpm deploy:cloudflare --domain booking.example.com
+ *   pnpm deploy:cloudflare --domain booking.example.com --website website.example.com
  *
- * With --domain everything lives on that one address (it must be on this Cloudflare account):
- *   /           Seralia website (Business Portal once signed in)
- *   /login      Business Portal          /admin     Super Admin Portal
- *   /b/<name>   each business's booking  /api       API
- * Without it, each portal gets its own workers.dev address.
+ * With --domain every portal lives on that one address (it must be on this Cloudflare account):
+ *   /           Business Portal (sign-in)  /admin     Super Admin Portal
+ *   /b/<name>   each business's booking    /api       API
+ * With --website the Seralia marketing website lives on its own address; its Log in and Start
+ * free buttons lead to the --domain address. Cloudflare adds the DNS records for both.
+ * Without --domain, each portal gets its own workers.dev address.
  *
  * Safe to run again: it reuses the database, queues and secrets it already made, applies new
  * migrations and redeploys everything. Without a custom domain the portals live on the
@@ -46,15 +47,27 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const { values: args } = parseArgs({
-  options: { domain: { type: 'string' }, 'email-from': { type: 'string' } },
+  options: {
+    domain: { type: 'string' },
+    website: { type: 'string' },
+    'email-from': { type: 'string' },
+  },
 });
-const domain = args.domain
-  ?.trim()
-  .toLowerCase()
-  .replace(/^https?:\/\//, '')
-  .replace(/\/.*$/, '');
-if (domain !== undefined && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) {
+const hostOf = (value) =>
+  value
+    ?.trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/.*$/, '');
+const isHost = (value) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(value);
+const domain = hostOf(args.domain);
+if (domain !== undefined && !isHost(domain)) {
   console.error('Give --domain like booking.example.com');
+  process.exit(1);
+}
+const website = hostOf(args.website);
+if (website !== undefined && (!isHost(website) || !domain || website === domain)) {
+  console.error('Give --website like website.example.com, together with a different --domain');
   process.exit(1);
 }
 
@@ -409,27 +422,43 @@ if (site) {
     cpSync(join(root, 'apps', app, 'dist'), join(dist, base), { recursive: true });
   }
 
-  // The Seralia website: shown at / to visitors, with robots.txt and sitemap.xml at the root.
-  const landing = join(root, 'apps', 'landing');
-  const forDomain = (text) =>
-    text
-      .replaceAll('https://booking.quickslogix.com', `https://${domain}`)
-      .replaceAll('__DOMAIN__', domain)
-      .replaceAll('__DATE__', new Date().toISOString().slice(0, 10));
-  cpSync(join(landing, 'site'), join(dist, 'site'), { recursive: true });
-  const page = join(dist, 'site', 'index.html');
-  writeFileSync(page, forDomain(readFileSync(page, 'utf8')));
-  for (const file of readdirSync(join(landing, 'root'))) {
-    writeFileSync(join(dist, file), forDomain(readFileSync(join(landing, 'root', file), 'utf8')));
+  // The Seralia website, on its own address. Its buttons lead to the portals on --domain.
+  if (website) {
+    const landing = join(root, 'apps', 'landing');
+    const forHosts = (text) =>
+      text
+        .replaceAll('https://website.quickslogix.com', `https://${website}`)
+        .replaceAll('https://booking.quickslogix.com', `https://${domain}`)
+        .replaceAll('__DOMAIN__', website)
+        .replaceAll('__APP_DOMAIN__', domain)
+        .replaceAll('__DATE__', new Date().toISOString().slice(0, 10));
+    cpSync(join(landing, 'site'), join(dist, 'site'), { recursive: true });
+    const page = join(dist, 'site', 'index.html');
+    writeFileSync(page, forHosts(readFileSync(page, 'utf8')));
+    // robots.txt, sitemap.xml and llms.txt: the gateway answers them at the website's root.
+    mkdirSync(join(dist, 'site', 'root'), { recursive: true });
+    for (const file of readdirSync(join(landing, 'root'))) {
+      writeFileSync(
+        join(dist, 'site', 'root', file),
+        forHosts(readFileSync(join(landing, 'root', file), 'utf8')),
+      );
+    }
   }
 
-  step(`Putting it all on ${domain}`);
+  step(
+    website
+      ? `Putting the portals on ${domain} and the website on ${website}`
+      : `Putting it all on ${domain}`,
+  );
   const config = join(gatewayDir, 'wrangler.production.jsonc');
+  const routes = [domain, ...(website ? [website] : [])]
+    .map((host) => `{ "pattern": "${host}", "custom_domain": true }`)
+    .join(', ');
   writeFileSync(
     config,
     readFileSync(join(gatewayDir, 'wrangler.jsonc'), 'utf8').replace(
       /\}\s*$/,
-      `  "routes": [{ "pattern": "${domain}", "custom_domain": true }],\n}\n`,
+      `  "routes": [${routes}],\n  "vars": { "APP_HOST": "${domain}", "WEBSITE_HOST": "${website ?? ''}" },\n}\n`,
     ),
   );
   wrangler(['deploy', '--config', config], { cwd: gatewayDir });
@@ -445,8 +474,8 @@ if (site) {
 }
 
 console.log(`
-Live:
-  Business Portal     ${businessPortal}/signup
+Live:${website ? `\n  Website             https://${website}` : ''}
+  Business Portal     ${businessPortal}/login  (new businesses: ${businessPortal}/signup)
   Client Portal       ${site ? `${clientPortal}/<booking link name>` : `${clientPortal}/?tenant=<booking link name>`}
   Super Admin Portal  ${adminPortal}
   API                 ${api}/health

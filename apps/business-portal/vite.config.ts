@@ -42,13 +42,8 @@ export default defineConfig({
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         navigateFallback: `${base}index.html`,
-        // Never answer the home address from the cache either: without this, Workbox maps / to
-        // the cached index.html and a signed-out visitor would never see the website.
-        directoryIndex: '',
         // The other portals and the API share this domain: never answer them with this app.
-        // The home address goes to the network too: the gateway shows the Seralia website
-        // there to visitors and this portal to signed-in businesses.
-        navigateFallbackDenylist: [/^\/$/, /^\/admin(\/|$)/, /^\/b(\/|$)/, /^\/api\//],
+        navigateFallbackDenylist: [/^\/admin(\/|$)/, /^\/b(\/|$)/, /^\/api\//],
         runtimeCaching: [],
         // Shows notifications from the notifications worker.
         importScripts: ['push-sw.js'],

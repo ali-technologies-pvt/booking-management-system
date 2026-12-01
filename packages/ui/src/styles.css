@@ -31,6 +31,11 @@
   --color-brand-accent: var(--brand-accent, #d8bf8f);
   --color-brand-soft: color-mix(in oklab, var(--brand, #1f5a48) 11%, var(--surface));
   --color-brand-ink: var(--brand-ink);
+  /* Light tints of the business's own colours, for bars and soft blocks (never near-black). */
+  --color-brand-tint: color-mix(in oklab, var(--brand, #1f5a48) 26%, var(--surface));
+  --color-accent-soft: color-mix(in oklab, var(--brand-accent, #d8bf8f) 32%, var(--surface));
+  /* A warm, light premium panel: the place for feature blocks instead of solid ink. */
+  --color-panel: var(--panel);
   /* Readable text on the business's own colours; applyBrand picks white or ink per colour. */
   --color-on-brand: var(--on-brand, #ffffff);
   --color-on-accent: var(--on-accent, #1b1a1f);
@@ -78,6 +83,7 @@
   --ink-muted: #4d4853;
   --ink-faint: #8b8174;
   --rail: #1b1a1f;
+  --panel: #f1e9da;
   --brand-ink: color-mix(in oklab, var(--brand, #1f5a48) 70%, #1b1a1f);
   --good: #13804f;
   --warn: #b26206;
@@ -94,6 +100,7 @@
   --ink-muted: #cbc2b3;
   --ink-faint: #968c7d;
   --rail: #09080b;
+  --panel: #221f27;
   /* Ink panels sit a step above the dark canvas so they still read as solid blocks. */
   --navy: #2a2731;
   --brand-ink: #d8bf8f;

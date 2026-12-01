@@ -150,7 +150,7 @@ const Treatments = ({ services }: { services: Service[] }) => {
                   onClick={() => setCategory(key)}
                   className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${
                     on
-                      ? 'bg-navy text-white'
+                      ? 'bg-brand text-on-brand'
                       : 'bg-surface text-ink ring-1 ring-line hover:ring-ink-faint'
                   }`}
                 >
@@ -217,7 +217,7 @@ const ServiceCard = ({ service, index }: { service: Service; index: number }) =>
       style={inView ? { animationDelay: `${(index % 4) * 70}ms` } : { opacity: 0 }}
       className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl bg-surface ring-1 ring-line transition-[box-shadow,transform] hover:-translate-y-1 hover:shadow-[var(--shadow-lift)] hover:ring-brand active:scale-[0.98] sm:rounded-[var(--radius-panel)] ${inView ? 'animate-rise' : ''}`}
     >
-      <div className="relative aspect-square overflow-hidden bg-navy sm:aspect-[16/10]">
+      <div className="relative aspect-square overflow-hidden bg-panel sm:aspect-[16/10]">
         {image ? (
           <img
             src={mediaUrl(image.path)}
@@ -229,11 +229,11 @@ const ServiceCard = ({ service, index }: { service: Service; index: number }) =>
           <div className="flex size-full items-end p-3 sm:p-5">
             <span
               aria-hidden
-              className="absolute -top-4 -right-2 font-display text-[6rem] leading-none font-bold text-white/10 sm:-top-10 sm:-right-4 sm:text-[10rem]"
+              className="absolute -top-4 -right-2 font-display text-[6rem] leading-none font-bold text-brand/15 sm:-top-10 sm:-right-4 sm:text-[10rem]"
             >
               {service.name.charAt(0)}
             </span>
-            <span className="relative hidden font-display text-2xl leading-tight font-semibold text-white sm:block">
+            <span className="relative hidden font-display text-2xl leading-tight font-semibold text-ink sm:block">
               {service.name}
             </span>
           </div>
@@ -242,7 +242,7 @@ const ServiceCard = ({ service, index }: { service: Service; index: number }) =>
           <Clock className="size-3 text-brand sm:size-3.5" /> {durationRange(service)}
         </span>
         {service.images.length > 1 ? (
-          <span className="num absolute top-3 right-3 hidden rounded-full bg-navy px-2.5 py-1 text-xs font-semibold text-white sm:block">
+          <span className="num absolute top-3 right-3 hidden rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-ink shadow-[var(--shadow-card)] sm:block">
             {service.images.length} photos
           </span>
         ) : null}
@@ -308,7 +308,7 @@ const ServiceCard = ({ service, index }: { service: Service; index: number }) =>
               ) : null}
               {formatMoney(fromPrice(service), service.currency).replace(/\.00$/, '')}
             </p>
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition-all group-hover:bg-navy group-hover:text-white sm:flex sm:size-auto sm:gap-1.5 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-sm sm:font-semibold">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition-all group-hover:bg-brand-strong sm:flex sm:size-auto sm:gap-1.5 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-sm sm:font-semibold">
               <span className="hidden sm:inline">Book</span>
               <ArrowRight className="size-4" />
             </span>
