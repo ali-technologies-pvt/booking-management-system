@@ -1,7 +1,9 @@
 import clsx from 'clsx';
+import { Eye, EyeOff } from 'lucide-react';
 import {
   forwardRef,
   useId,
+  useState,
   type ButtonHTMLAttributes,
   type HTMLAttributes,
   type InputHTMLAttributes,
@@ -346,11 +348,49 @@ export const Field = ({
   );
 };
 
+/**
+ * A text field. Password fields (type="password") get an eye button that shows or hides what
+ * was typed, so people can check a password before sending it. The button is a real, labelled
+ * toggle (aria-pressed) and keeps focus in the form.
+ */
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className, ...rest }, ref) {
+    if (rest.type === 'password')
+      return <PasswordInput ref={ref} className={className} {...rest} />;
     return <input ref={ref} className={clsx(controlClasses, className)} {...rest} />;
   },
 );
+
+/** A password or secret field with a show/hide toggle. */
+export const PasswordInput = forwardRef<
+  HTMLInputElement,
+  Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { type?: string }
+>(function PasswordInput({ className, type: _type, ...rest }, ref) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative w-full">
+      <input
+        ref={ref}
+        type={visible ? 'text' : 'password'}
+        className={clsx(controlClasses, 'pr-12', className)}
+        autoCapitalize="off"
+        spellCheck={false}
+        {...rest}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-pressed={visible}
+        title={visible ? 'Hide password' : 'Show password'}
+        disabled={rest.disabled}
+        className="absolute inset-y-0 right-1 my-auto grid size-9 place-items-center rounded-lg text-ink-faint transition hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50"
+      >
+        {visible ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
+      </button>
+    </div>
+  );
+});
 
 export const Textarea = forwardRef<
   HTMLTextAreaElement,
