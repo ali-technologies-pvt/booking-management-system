@@ -1,16 +1,32 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { AlarmClock, ArrowRight, LifeBuoy, MessageCircle, TriangleAlert } from 'lucide-react';
+import {
+  AlarmClock,
+  ArrowRight,
+  Building2,
+  CalendarCheck,
+  CalendarRange,
+  Globe2,
+  LifeBuoy,
+  MessageCircle,
+  Sparkles,
+  TrendingUp,
+  TriangleAlert,
+  Users,
+  Wallet,
+} from 'lucide-react';
 import type { Country } from '@platform/contracts';
 import {
   Avatar,
   BarChart,
-  Card,
   CountUp,
   Donut,
   EmptyState,
+  GlassBackdrop,
+  GlassPanel,
+  IconChip,
   PageHeader,
-  Panel,
+  RingGauge,
   Skeleton,
 } from '@platform/ui';
 import { currencies, money } from '../../lib/money';
@@ -72,36 +88,81 @@ export const OverviewPage = () => {
     .slice(0, 5);
 
   return (
-    <>
+    <div className="relative isolate">
+      <GlassBackdrop />
       <PageHeader title={`Welcome, ${firstName}`} subtitle="Every business on the platform." />
 
       {stats.data ? (
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-panel)] bg-line text-ink ring-1 ring-line lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[
             {
               label: 'Businesses',
+              icon: Building2,
               value: stats.data.tenants.total,
               note: `${formatCount(stats.data.tenants.active)} active, ${formatCount(stats.data.tenants.suspended)} suspended`,
+              ring: stats.data.tenants.total
+                ? stats.data.tenants.active / stats.data.tenants.total
+                : 0,
             },
             {
               label: 'Visits today',
+              icon: CalendarCheck,
               value: stats.data.bookings.today,
               note: `${formatCount(stats.data.bookings.upcoming)} still to come`,
             },
             {
               label: 'Visits, last 30 days',
+              icon: CalendarRange,
               value: stats.data.bookings.last30Days,
               note: `${formatCount(stats.data.tenants.newLast30Days)} new businesses joined`,
             },
-            { label: 'Clients', value: stats.data.clients, note: 'Across all businesses' },
+            {
+              label: 'Clients',
+              icon: Users,
+              value: stats.data.clients,
+              note: 'Across all businesses',
+            },
           ].map((tile, i) => (
-            <div key={tile.label} className={`p-6 ${i === 0 ? 'bg-accent-soft' : 'bg-surface'}`}>
-              <p className="text-sm text-ink-muted">{tile.label}</p>
+            <div
+              key={tile.label}
+              className={`relative flex animate-rise flex-col overflow-hidden rounded-[1.5rem] p-5 sm:p-6 ${
+                i === 0
+                  ? 'bg-brand text-on-brand shadow-[0_24px_50px_-28px_var(--brand,#1f5a48)]'
+                  : 'glass text-ink'
+              }`}
+              style={{ animationDelay: `${i * 80}ms` }}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <IconChip icon={tile.icon} tone={i === 0 ? 'onBrand' : 'brand'} />
+                  <p
+                    className={`text-sm font-medium ${i === 0 ? 'text-on-brand/85' : 'text-ink-muted'}`}
+                  >
+                    {tile.label}
+                  </p>
+                </div>
+                {tile.ring !== undefined ? (
+                  <RingGauge
+                    value={tile.ring}
+                    size={44}
+                    stroke={10}
+                    colour="var(--on-brand, #ffffff)"
+                    track="color-mix(in oklab, var(--on-brand, #ffffff) 22%, transparent)"
+                    label="Share of businesses that are active"
+                  >
+                    <span className="num text-[10px] font-bold">
+                      {Math.round(tile.ring * 100)}%
+                    </span>
+                  </RingGauge>
+                ) : null}
+              </div>
               <CountUp
                 value={tile.value}
-                className="mt-1 block text-[2.5rem] leading-none font-bold"
+                className="num mt-5 block text-[2.5rem] leading-none font-bold"
               />
-              <p className="mt-2 text-xs text-brand-ink">{tile.note}</p>
+              <p className={`mt-3 text-xs ${i === 0 ? 'text-on-brand/80' : 'text-ink-faint'}`}>
+                {tile.note}
+              </p>
             </div>
           ))}
         </div>
@@ -110,7 +171,11 @@ export const OverviewPage = () => {
       )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Panel title="New businesses" subtitle="Joined per month, last six months">
+        <GlassPanel
+          title="New businesses"
+          icon={TrendingUp}
+          subtitle="Joined per month, last six months"
+        >
           {growth.data ? (
             <BarChart
               ariaLabel="New businesses per month"
@@ -127,14 +192,17 @@ export const OverviewPage = () => {
           ) : (
             <Skeleton className="h-52" />
           )}
-        </Panel>
+        </GlassPanel>
         <div className="flex flex-col gap-6">
           <Link
             to="/billing"
-            className="block rounded-[var(--radius-panel)] bg-panel p-6 text-ink transition-transform hover:-translate-y-0.5"
+            className="glass block rounded-[1.5rem] p-6 text-ink transition-transform hover:-translate-y-0.5"
           >
-            <p className="flex items-center justify-between text-sm text-brand-ink">
-              Monthly revenue <ArrowRight className="size-4" />
+            <p className="flex items-center justify-between gap-3 text-sm font-medium text-ink-muted">
+              <span className="flex items-center gap-3">
+                <IconChip icon={Wallet} tone="accent" /> Monthly revenue
+              </span>
+              <ArrowRight className="size-4" />
             </p>
             <div className="mt-3 flex flex-col gap-1">
               {currencies.map((c) => (
@@ -147,29 +215,24 @@ export const OverviewPage = () => {
               ))}
             </div>
           </Link>
-          <Card className="divide-y divide-line">
+          <div className="glass divide-y divide-line/70 overflow-hidden rounded-[1.5rem]">
             {attention.map(({ to, icon: Icon, count, label }) => (
               <Link
                 key={label}
                 to={to}
-                className="flex items-center gap-3 px-5 py-3.5 hover:bg-surface-muted"
+                className="flex items-center gap-3 px-5 py-3.5 transition hover:bg-surface/60"
               >
-                <span
-                  className={`grid size-9 place-items-center rounded-xl ${count ? 'bg-blue text-white' : 'bg-surface-muted text-ink-faint'}`}
-                >
-                  <Icon className="size-4" />
-                </span>
+                <IconChip icon={Icon} size="sm" tone={count ? 'solid' : 'neutral'} />
                 <span className="num text-xl font-bold text-ink">{count}</span>
                 <span className="text-sm text-ink-muted">{label}</span>
               </Link>
             ))}
-          </Card>
+          </div>
         </div>
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <Card className="p-6">
-          <h2 className="mb-5 text-[17px] font-semibold text-ink">Businesses by country</h2>
+        <GlassPanel title="Businesses by country" icon={Globe2}>
           {countries.every(([, count]) => count === 0) ? (
             <p className="text-sm text-ink-muted">No businesses yet.</p>
           ) : (
@@ -183,18 +246,20 @@ export const OverviewPage = () => {
               centreLabel="businesses"
             />
           )}
-        </Card>
+        </GlassPanel>
 
-        <Card className="p-6">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-[17px] font-semibold text-ink">Newest businesses</h2>
+        <GlassPanel
+          title="Newest businesses"
+          icon={Sparkles}
+          action={
             <Link
               to="/businesses"
               className="flex items-center gap-1 text-sm font-medium text-brand-ink"
             >
               See all <ArrowRight className="size-4" />
             </Link>
-          </div>
+          }
+        >
           {!tenants.data ? (
             <Skeleton className="h-40" />
           ) : newest.length === 0 ? (
@@ -208,7 +273,7 @@ export const OverviewPage = () => {
                 <li key={tenant.id}>
                   <Link
                     to={`/businesses/${tenant.id}`}
-                    className="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-surface-muted"
+                    className="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-surface/60"
                   >
                     <Avatar name={tenant.name} size="sm" />
                     <div className="min-w-0 flex-1">
@@ -223,8 +288,8 @@ export const OverviewPage = () => {
               ))}
             </ul>
           )}
-        </Card>
+        </GlassPanel>
       </div>
-    </>
+    </div>
   );
 };

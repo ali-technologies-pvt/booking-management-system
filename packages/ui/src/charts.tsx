@@ -324,34 +324,39 @@ export const AreaChart = ({
             setHover(Math.max(0, Math.min(data.length - 1, i)));
           }}
         >
-          <g className="animate-reveal">
-            {comparePath ? (
+          {comparePath ? (
+            <path
+              d={comparePath}
+              fill="none"
+              stroke="var(--ink-faint)"
+              strokeWidth="1.75"
+              strokeDasharray="5 5"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+              opacity="0.75"
+              className="animate-[fade_900ms_400ms_both]"
+            />
+          ) : null}
+          {empty ? null : (
+            <>
               <path
-                d={comparePath}
+                d={area}
+                fill="var(--brand, #1f5a48)"
+                fillOpacity="0.11"
+                className="animate-[fade_1200ms_500ms_both]"
+              />
+              <path
+                d={line}
                 fill="none"
-                stroke="var(--ink-faint)"
-                strokeWidth="1.75"
-                strokeDasharray="5 5"
+                stroke="var(--brand, #1f5a48)"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
                 strokeLinecap="round"
                 vectorEffect="non-scaling-stroke"
-                opacity="0.8"
+                className="animate-reveal"
               />
-            ) : null}
-            {empty ? null : (
-              <>
-                <path d={area} fill="var(--brand, #1f5a48)" fillOpacity="0.1" />
-                <path
-                  d={line}
-                  fill="none"
-                  stroke="var(--brand, #1f5a48)"
-                  strokeWidth="2.25"
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </>
-            )}
-          </g>
+            </>
+          )}
           {point ? (
             <line
               x1={point[0]}
@@ -399,6 +404,21 @@ export const AreaChart = ({
               {data[hover].note ? <p className="mt-1 text-ink-faint">{data[hover].note}</p> : null}
             </ChartTooltip>
           </>
+        ) : null}
+        {hover === null && !empty && pts.length > 1 ? (
+          <span
+            className="pointer-events-none absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center animate-[fade_500ms_1500ms_both]"
+            style={{
+              left: `${((pts.at(-1)?.[0] ?? 0) / W) * 100}%`,
+              top: `${((pts.at(-1)?.[1] ?? 0) / H) * 100}%`,
+            }}
+          >
+            <span
+              className="absolute size-3.5 rounded-full bg-brand"
+              style={{ animation: 'ping-soft 2.4s ease-out infinite' }}
+            />
+            <span className="relative size-3.5 rounded-full border-[3px] border-surface bg-brand shadow-[0_0_0_1px_var(--line)]" />
+          </span>
         ) : null}
         {empty && emptyText ? <EmptyNote>{emptyText}</EmptyNote> : null}
       </div>
@@ -484,7 +504,8 @@ export const Sparkline = ({
 };
 
 /**
- * Share of a whole as a ring, with a legend that names every slice and its value, so the
+ * Share of a whole as a ring of rounded segments with small gaps, swept in on load, with the
+ * percentage called out beside each bigger segment and a legend that names every slice, so the
  * colours never carry meaning on their own. More than five slices fold into "Other".
  * Hovering a slice or its legend row lifts it and shows it in the centre.
  */
@@ -495,6 +516,7 @@ export const Donut = ({
   centreLabel,
   ariaLabel,
   emptyText = 'Nothing to show yet',
+  callouts = true,
 }: {
   data: Point[];
   format?: (n: number) => string;
@@ -502,6 +524,7 @@ export const Donut = ({
   centreLabel: string;
   ariaLabel: string;
   emptyText?: string;
+  callouts?: boolean;
 }) => {
   const id = useId();
   const [hover, setHover] = useState<number | null>(null);
@@ -512,62 +535,96 @@ export const Donut = ({
     return [...sorted.slice(0, 4), { label: 'Other', value: rest }];
   }, [data]);
   const total = slices.reduce((sum, d) => sum + d.value, 0);
-  const R = 40;
+  const R = 38;
+  const STROKE = 11;
   const C = 2 * Math.PI * R;
-  const gap = slices.length > 1 ? 1.6 : 0;
+  // Rounded ends reach half a stroke past each end, so leave room for them plus a gap.
+  const gap = slices.length > 1 ? STROKE + 3.2 : 0;
   let offset = 0;
   const active = hover !== null ? slices[hover] : undefined;
+  const pct = (v: number) => Math.round((v / (total || 1)) * 100);
 
   return (
     <div className="@container">
       <div className="flex flex-col items-center gap-6 @sm:flex-row">
         <div
-          className="relative size-44 shrink-0"
+          className="relative size-52 shrink-0"
           role="img"
           aria-label={ariaLabel}
           onMouseLeave={() => setHover(null)}
         >
-          <svg viewBox="0 0 100 100" className="size-full -rotate-90 overflow-visible">
+          <svg viewBox="-14 -14 128 128" className="size-full overflow-visible">
             <circle
               cx="50"
               cy="50"
               r={R}
               fill="none"
               stroke="var(--surface-muted)"
-              strokeWidth="9"
+              strokeWidth={STROKE}
+              opacity="0.6"
             />
-            {slices.map((s, i) => {
-              const length = (s.value / (total || 1)) * C;
-              const dash = Math.max(0.01, length - gap);
-              const el = (
-                <circle
-                  key={`${id}-${s.label}`}
-                  cx="50"
-                  cy="50"
-                  r={R}
-                  fill="none"
-                  strokeWidth={hover === i ? 12 : 9}
-                  strokeDasharray={`${dash} ${C - dash}`}
-                  strokeDashoffset={-offset}
-                  onMouseEnter={() => setHover(i)}
-                  className="cursor-pointer transition-[stroke-width,opacity] duration-200"
-                  style={{
-                    stroke: seriesColours[i],
-                    opacity: hover !== null && hover !== i ? 0.35 : 1,
-                    animation: `fade 600ms ${150 + i * 120}ms both`,
-                  }}
-                />
-              );
-              offset += length;
-              return el;
-            })}
+            <g transform="rotate(-90 50 50)">
+              {slices.map((s, i) => {
+                const length = (s.value / (total || 1)) * C;
+                const dash = Math.max(0.01, length - gap);
+                const start = offset + (slices.length > 1 ? gap / 2 : 0);
+                const el = (
+                  <circle
+                    key={`${id}-${s.label}`}
+                    cx="50"
+                    cy="50"
+                    r={R}
+                    fill="none"
+                    strokeWidth={hover === i ? STROKE + 4 : STROKE}
+                    strokeLinecap={slices.length > 1 ? 'round' : 'butt'}
+                    strokeDasharray={`${dash} ${C - dash}`}
+                    strokeDashoffset={-start}
+                    onMouseEnter={() => setHover(i)}
+                    className="cursor-pointer transition-[stroke-width,opacity] duration-200"
+                    style={{
+                      stroke: seriesColours[i],
+                      opacity: hover !== null && hover !== i ? 0.35 : 1,
+                      animation: `ring-in 1100ms var(--ease-out-quint) ${120 + i * 140}ms both`,
+                    }}
+                  />
+                );
+                offset += length;
+                return el;
+              })}
+            </g>
+            {callouts && total > 0
+              ? (() => {
+                  let acc = 0;
+                  return slices.map((s, i) => {
+                    const mid = acc + s.value / 2;
+                    acc += s.value;
+                    if (s.value / total < 0.06) return null;
+                    const a = (mid / total) * Math.PI * 2 - Math.PI / 2;
+                    const x = 50 + (R + STROKE / 2 + 9) * Math.cos(a);
+                    const y = 50 + (R + STROKE / 2 + 9) * Math.sin(a);
+                    return (
+                      <text
+                        key={`${id}-t-${s.label}`}
+                        x={x}
+                        y={y}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        className="num fill-ink-muted text-[7px] font-semibold"
+                        style={{ animation: `fade 500ms ${700 + i * 140}ms both` }}
+                      >
+                        {pct(s.value)}%
+                      </text>
+                    );
+                  });
+                })()
+              : null}
           </svg>
-          <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center">
+          <div className="pointer-events-none absolute inset-0 grid place-items-center px-10 text-center">
             {total === 0 ? (
               <p className="text-xs text-ink-faint">{emptyText}</p>
             ) : (
               <div className="min-w-0">
-                <div className="num text-[26px] leading-none font-bold text-ink">
+                <div className="num text-[24px] leading-none font-bold text-ink">
                   {active ? format(active.value) : centre}
                 </div>
                 <div className="mt-1.5 truncate text-[11px] text-ink-faint">
@@ -583,19 +640,19 @@ export const Donut = ({
               key={s.label}
               onMouseEnter={() => setHover(i)}
               className={clsx(
-                'flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition-colors',
+                'flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition-colors',
                 hover === i && 'bg-surface-muted/70',
               )}
             >
               <span
                 aria-hidden
-                className="size-2.5 shrink-0 rounded-full"
+                className="h-2.5 w-4 shrink-0 rounded-full"
                 style={{ background: seriesColours[i] }}
               />
               <span className="min-w-0 flex-1 truncate text-ink">{s.label}</span>
               <span className="num shrink-0 font-semibold text-ink">{format(s.value)}</span>
               <span className="num w-10 shrink-0 text-right text-xs text-ink-faint">
-                {total ? Math.round((s.value / total) * 100) : 0}%
+                {pct(s.value)}%
               </span>
             </li>
           ))}

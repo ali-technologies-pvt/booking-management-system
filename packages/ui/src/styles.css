@@ -284,6 +284,68 @@
   }
 }
 
+/*
+ * Frosted glass for dashboard cards: a see-through surface, a blur of whatever sits behind it
+ * (the soft colour shapes of <GlassBackdrop>), a fine light edge and a soft lift. Solid colours
+ * only; the depth comes from the blur, not from gradients.
+ */
+@utility glass {
+  background: color-mix(in oklab, var(--surface) 68%, transparent);
+  backdrop-filter: blur(22px) saturate(1.5);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  border: 1px solid color-mix(in oklab, #ffffff 70%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in oklab, #ffffff 80%, transparent) inset,
+    0 24px 48px -32px rgb(27 26 31 / 0.28);
+  :root[data-theme='dark'] & {
+    background: color-mix(in oklab, var(--surface) 62%, transparent);
+    border-color: color-mix(in oklab, #ffffff 9%, transparent);
+    box-shadow:
+      0 1px 0 color-mix(in oklab, #ffffff 6%, transparent) inset,
+      0 24px 48px -28px rgb(0 0 0 / 0.6);
+  }
+}
+/* A stronger glass for the one block that should stand out (e.g. a sticky header). */
+@utility glass-strong {
+  background: color-mix(in oklab, var(--surface) 84%, transparent);
+  backdrop-filter: blur(28px) saturate(1.6);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  border: 1px solid color-mix(in oklab, #ffffff 75%, transparent);
+  :root[data-theme='dark'] & {
+    border-color: color-mix(in oklab, #ffffff 10%, transparent);
+  }
+}
+
+:root[data-theme='dark'] .glass-blob {
+  opacity: 0.28;
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, -4%, 0) scale(1.06);
+  }
+}
+@keyframes ring-in {
+  from {
+    stroke-dasharray: 0 1000;
+  }
+}
+@keyframes ping-soft {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  80%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

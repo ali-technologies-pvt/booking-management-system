@@ -24,7 +24,7 @@ const navigation = [
   { to: '/settings', label: 'Settings', icon: Settings, end: false },
 ];
 
-/** The Super Admin Portal frame: a navy sidebar so it never looks like a business's portal. */
+/** The Super Admin Portal frame: a light frosted sidebar with the platform mark, in Seralia green. */
 export const Shell = () => {
   const { session, signOut } = useSession();
   const location = useLocation();
@@ -32,12 +32,12 @@ export const Shell = () => {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col bg-navy-deep px-4 py-6 text-white lg:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface/80 px-4 py-6 text-ink backdrop-blur-xl lg:flex">
         <div className="mb-8 flex items-center gap-3 px-2">
           <BrandMark size={40} tone="blue" />
           <div>
             <p className="font-display text-[17px] font-semibold">Seralia</p>
-            <p className="text-xs text-sky/80">Super Admin console</p>
+            <p className="text-xs text-brand-ink">Super Admin console</p>
           </div>
         </div>
         <nav className="scrollbar-thin -mx-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2">
@@ -50,22 +50,22 @@ export const Shell = () => {
                 clsx(
                   'flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors',
                   isActive
-                    ? 'bg-white text-navy [&_svg]:text-blue'
-                    : 'text-white/70 hover:bg-white/10 hover:text-white',
+                    ? 'bg-brand text-on-brand shadow-[0_10px_24px_-14px_var(--brand,#1f5a48)]'
+                    : 'text-ink-muted hover:bg-surface-muted hover:text-ink',
                 )
               }
             >
-              <Icon className="size-[18px]" /> {label}
+              <Icon className="size-[18px]" fill="currentColor" fillOpacity={0.14} /> {label}
             </NavLink>
           ))}
         </nav>
         <div className="flex items-center gap-2 rounded-xl px-2 py-2">
-          <Avatar name={session.admin.name} size="sm" className="ring-2 ring-white/20" />
+          <Avatar name={session.admin.name} size="sm" className="ring-2 ring-line" />
           <p className="min-w-0 flex-1 truncate text-sm font-semibold">{session.admin.name}</p>
-          <ThemeToggle className="text-white/70 hover:bg-white/10 hover:text-white" />
+          <ThemeToggle className="text-ink-muted hover:bg-surface-muted hover:text-ink" />
           <button
             onClick={signOut}
-            className="grid size-9 place-items-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white"
+            className="grid size-9 place-items-center rounded-xl text-ink-muted hover:bg-surface-muted hover:text-ink"
             aria-label="Sign out"
             title="Sign out"
           >
@@ -74,14 +74,14 @@ export const Shell = () => {
         </div>
       </aside>
 
-      <div className="sticky top-0 z-20 bg-navy-deep text-white lg:hidden">
+      <div className="sticky top-0 z-20 border-b border-line bg-surface/85 text-ink backdrop-blur-xl lg:hidden">
         <header className="flex items-center gap-2 px-4 py-3">
           <BrandMark size={28} tone="blue" />
           <p className="flex-1 truncate font-semibold">Super Admin</p>
-          <ThemeToggle className="text-white/70 hover:bg-white/10 hover:text-white" />
+          <ThemeToggle className="text-ink-muted hover:bg-surface-muted hover:text-ink" />
           <button
             onClick={signOut}
-            className="grid size-9 place-items-center rounded-xl text-white/70"
+            className="grid size-9 place-items-center rounded-xl text-ink-muted"
             aria-label="Sign out"
           >
             <LogOut className="size-4" />
@@ -96,7 +96,7 @@ export const Shell = () => {
               className={({ isActive }) =>
                 clsx(
                   'rounded-lg px-3 py-1.5 text-sm whitespace-nowrap',
-                  isActive ? 'bg-white text-navy' : 'text-white/70',
+                  isActive ? 'bg-brand text-on-brand' : 'text-ink-muted',
                 )
               }
             >

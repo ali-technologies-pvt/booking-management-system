@@ -18,6 +18,9 @@ import {
   Plus,
   RotateCcw,
   Sparkles,
+  Bell,
+  Wallet,
+  type LucideIcon,
 } from 'lucide-react';
 import type { ClientBooking, CustomerSession } from '@platform/contracts';
 import {
@@ -28,7 +31,7 @@ import {
   isUpcoming,
   paidPrice,
 } from '@platform/sdk';
-import { Avatar, Button, Card, Panel, Skeleton } from '@platform/ui';
+import { Avatar, Button, GlassBackdrop, GlassPanel, IconChip, Skeleton } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
 import { mediaUrl } from '../../lib/config';
 import { saveCustomerSession } from '../../lib/customer-session';
@@ -111,14 +114,17 @@ export const ClientDashboard = ({ session }: { session: CustomerSession }) => {
   );
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="relative isolate flex flex-col gap-8">
+      <GlassBackdrop />
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          <Avatar
-            name={customer.name}
-            src={customer.photo ? mediaUrl(customer.photo) : null}
-            size="lg"
-          />
+          <div className="hidden sm:block">
+            <Avatar
+              name={customer.name}
+              src={customer.photo ? mediaUrl(customer.photo) : null}
+              size="lg"
+            />
+          </div>
           <div className="min-w-0">
             <h1 className="text-[1.9rem] leading-tight font-bold text-ink sm:text-[2.3rem]">
               Hi {customer.name.split(' ')[0]}
@@ -163,10 +169,11 @@ export const ClientDashboard = ({ session }: { session: CustomerSession }) => {
             <NextVisit booking={upcoming[0] ?? null} more={upcoming.length - 1} />
           )}
 
-          <dl className="grid grid-cols-3 divide-x divide-line rounded-[var(--radius-card)] bg-surface py-4 ring-1 ring-line">
-            <Figure label="Coming up" value={String(upcoming.length)} />
-            <Figure label="Visits so far" value={String(done.length)} />
+          <dl className="grid grid-cols-3 gap-3">
+            <Figure icon={CalendarClock} label="Coming up" value={String(upcoming.length)} />
+            <Figure icon={CalendarCheck} label="Visits so far" value={String(done.length)} />
             <Figure
+              icon={Wallet}
               label="Spent with us"
               value={formatMoney(spent, tenant.currency).replace(/\.00$/, '')}
             />
@@ -178,7 +185,7 @@ export const ClientDashboard = ({ session }: { session: CustomerSession }) => {
         <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:self-start">
           <Reminders bookings={bookings} upcoming={upcoming} now={now} loading={loading} />
           {favourites.length > 0 ? (
-            <Panel title="Book again">
+            <GlassPanel title="Book again" icon={RotateCcw}>
               <ul className="-mx-2 -mt-1 flex flex-col">
                 {favourites.slice(0, 3).map((s) => (
                   <li key={s.id}>
@@ -186,9 +193,7 @@ export const ClientDashboard = ({ session }: { session: CustomerSession }) => {
                       to={`/book/${s.id}`}
                       className="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-surface-muted"
                     >
-                      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-ink">
-                        <RotateCcw className="size-4" />
-                      </span>
+                      <IconChip icon={Sparkles} tone="accent" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px] font-semibold text-ink">
                           {s.name}
@@ -202,7 +207,7 @@ export const ClientDashboard = ({ session }: { session: CustomerSession }) => {
                   </li>
                 ))}
               </ul>
-            </Panel>
+            </GlassPanel>
           ) : null}
           <AccountCard
             name={customer.name}
@@ -219,10 +224,13 @@ export const ClientDashboard = ({ session }: { session: CustomerSession }) => {
 };
 
 /** One number in the quiet history line under the next visit. */
-const Figure = ({ label, value }: { label: string; value: string }) => (
-  <div className="min-w-0 px-4 text-center sm:px-6">
-    <dt className="text-xs font-medium text-ink-muted">{label}</dt>
-    <dd className="num mt-1 truncate text-xl font-bold text-ink sm:text-2xl">{value}</dd>
+const Figure = ({ icon, label, value }: { icon: LucideIcon; label: string; value: string }) => (
+  <div className="glass flex min-w-0 flex-col gap-3 rounded-[1.25rem] p-4 sm:flex-row sm:items-center sm:p-5">
+    <IconChip icon={icon} />
+    <div className="min-w-0">
+      <dt className="text-xs font-medium text-ink-muted">{label}</dt>
+      <dd className="num mt-0.5 truncate text-xl font-bold text-ink sm:text-2xl">{value}</dd>
+    </div>
   </div>
 );
 
@@ -261,7 +269,7 @@ const AccountCard = ({
   const row =
     'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-ink transition hover:bg-surface-muted';
   return (
-    <Card className="p-2">
+    <section className="glass rounded-[1.5rem] p-2">
       <div className="px-3 pt-3 pb-2">
         <p className="text-[15px] font-semibold text-ink">Your account</p>
         <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-ink-muted">
@@ -286,7 +294,7 @@ const AccountCard = ({
           <span className="flex-1">Sign out</span>
         </button>
       </div>
-    </Card>
+    </section>
   );
 };
 
@@ -332,10 +340,8 @@ const NextVisit = ({ booking, more }: { booking: ClientBooking | null; more: num
   const [now] = useState(() => new Date());
   if (!booking) {
     return (
-      <div className="flex flex-col items-start gap-5 rounded-[var(--radius-panel)] bg-surface p-6 ring-1 ring-line sm:flex-row sm:items-center sm:p-8">
-        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent-soft text-brand-ink">
-          <Sparkles className="size-6" />
-        </span>
+      <div className="glass flex flex-col items-start gap-5 rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:p-8">
+        <IconChip icon={Sparkles} tone="accent" size="lg" />
         <div className="flex-1">
           <h2 className="text-2xl font-bold text-ink">Nothing booked right now</h2>
           <p className="mt-1 text-ink-muted">Pick a treatment and a time. It takes a minute.</p>
@@ -364,13 +370,17 @@ const NextVisit = ({ booking, more }: { booking: ClientBooking | null; more: num
           </a>
         ) : null}
       </div>
-      <div className="overflow-hidden rounded-[var(--radius-panel)] bg-surface ring-1 ring-line shadow-[0_20px_50px_-30px_rgb(27_26_31/0.35)]">
-        <div className="flex items-start gap-4 p-5 sm:items-center sm:gap-6 sm:p-8">
-          <div className="flex w-[4.5rem] shrink-0 flex-col items-center rounded-2xl bg-brand-soft py-3 leading-none text-brand-ink sm:w-28 sm:py-4">
+      <div className="glass overflow-hidden rounded-[1.75rem]">
+        <div className="relative flex items-start gap-4 p-5 sm:items-center sm:gap-6 sm:p-8">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -top-20 -right-16 size-56 rounded-full bg-accent-soft opacity-70"
+          />
+          <div className="relative flex w-[4.5rem] shrink-0 flex-col items-center rounded-2xl bg-brand py-3 leading-none text-on-brand/80 sm:w-28 sm:py-4">
             <span className="text-xs font-semibold tracking-wider uppercase">
               {part({ month: 'short' })}
             </span>
-            <span className="num mt-2 text-[2rem] font-bold text-ink sm:text-5xl">
+            <span className="num mt-2 text-[2rem] font-bold text-on-brand sm:text-5xl">
               {part({ day: 'numeric' })}
             </span>
             <span className="mt-2 text-xs font-medium">
@@ -378,7 +388,7 @@ const NextVisit = ({ booking, more }: { booking: ClientBooking | null; more: num
               <span className="hidden sm:inline">{part({ weekday: 'long' })}</span>
             </span>
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="relative min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-ink">
                 <AlarmClock className="size-3.5" />
@@ -408,7 +418,7 @@ const NextVisit = ({ booking, more }: { booking: ClientBooking | null; more: num
             ) : null}
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 border-t border-line px-6 py-4 sm:px-8">
+        <div className="flex flex-wrap gap-2 border-t border-line/70 bg-surface/40 px-6 py-4 sm:px-8">
           <Link to={manageLink(booking)}>
             <Button icon={<CalendarClock className="size-4" />}>
               {booking.canChange ? 'Change or cancel' : 'View booking'}
@@ -522,7 +532,11 @@ const Reminders = ({
   }
 
   return (
-    <Panel title="For you" subtitle={items.length ? `${items.length} to look at` : undefined}>
+    <GlassPanel
+      title="For you"
+      icon={Bell}
+      subtitle={items.length ? `${items.length} to look at` : undefined}
+    >
       {loading ? (
         <Skeleton className="h-16" />
       ) : items.length === 0 ? (
@@ -553,6 +567,6 @@ const Reminders = ({
           ))}
         </ul>
       )}
-    </Panel>
+    </GlassPanel>
   );
 };

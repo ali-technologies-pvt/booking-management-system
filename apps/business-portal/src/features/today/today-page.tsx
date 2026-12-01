@@ -2,16 +2,26 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import {
+  Ban,
   CalendarCheck,
+  CalendarClock,
   CalendarPlus,
   Check,
+  CheckCircle2,
   Clock3,
   Copy,
+  Globe,
+  Hourglass,
+  LineChart,
+  PieChart,
   Receipt,
-  Sparkles,
+  Stethoscope,
+  UserCheck,
   UserPlus,
-  Users,
+  UserRoundX,
   Wallet,
+  Workflow,
+  type LucideIcon,
 } from 'lucide-react';
 import { can } from '@platform/contracts';
 import {
@@ -29,7 +39,10 @@ import {
   CountUp,
   Donut,
   EmptyState,
-  Panel,
+  GlassBackdrop,
+  GlassPanel,
+  HatchBar,
+  IconChip,
   Segmented,
   Skeleton,
 } from '@platform/ui';
@@ -63,12 +76,64 @@ const CopyButton = ({ slug }: { slug: string }) => {
 type Period = '7' | '30' | '90';
 const periodName: Record<Period, string> = { '7': '7 days', '30': '30 days', '90': '90 days' };
 
-/** A small figure on the schedule card: label above, number below. */
-const DayFigure = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="min-w-0 rounded-xl bg-canvas px-4 py-3 ring-1 ring-line">
-    <p className="text-xs font-medium text-ink-muted">{label}</p>
-    <p className="num mt-1 text-xl leading-tight font-bold text-ink">{children}</p>
+/** A small figure on the schedule card: a duotone icon, the label and the number. */
+const DayFigure = ({
+  label,
+  icon,
+  children,
+}: {
+  label: string;
+  icon: LucideIcon;
+  children: React.ReactNode;
+}) => (
+  <div className="flex min-w-0 items-center gap-3 rounded-2xl bg-surface/60 px-3.5 py-3 ring-1 ring-line/60">
+    <IconChip icon={icon} size="sm" />
+    <div className="min-w-0">
+      <p className="text-xs font-medium text-ink-muted">{label}</p>
+      <p className="num text-xl leading-tight font-bold text-ink">{children}</p>
+    </div>
   </div>
+);
+
+/** One stage of where the period's bookings went: a pill, its share, a striped bar and the count. */
+const StageTile = ({
+  label,
+  icon,
+  count,
+  caption,
+  share,
+  solid,
+}: {
+  label: string;
+  icon: LucideIcon;
+  count: number;
+  caption: string;
+  share: number;
+  solid?: boolean;
+}) => (
+  <div className="flex min-w-0 animate-rise flex-col gap-3 rounded-2xl bg-surface/60 p-3.5 ring-1 ring-line/60">
+    <div className="flex items-center justify-between gap-2">
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+          solid ? 'bg-brand text-on-brand' : 'bg-surface text-ink ring-1 ring-line'
+        }`}
+      >
+        <IconChipless icon={icon} /> {label}
+      </span>
+      <span className="num text-xs font-semibold text-ink-muted">{Math.round(share * 100)}%</span>
+    </div>
+    <HatchBar share={share} solid={solid} />
+    <p className="flex items-baseline gap-1.5">
+      <span className="num text-[1.75rem] leading-none font-bold text-ink">
+        <CountUp value={count} />
+      </span>
+      <span className="text-xs text-ink-faint">{caption}</span>
+    </p>
+  </div>
+);
+
+const IconChipless = ({ icon: Icon }: { icon: LucideIcon }) => (
+  <Icon className="size-3.5" strokeWidth={2} fill="currentColor" fillOpacity={0.16} />
 );
 
 const Section = ({ title, action }: { title: string; action?: React.ReactNode }) => (
@@ -143,14 +208,21 @@ export const TodayPage = () => {
   const prevAverage =
     (prev?.totals.completed ?? 0) > 0 ? prevEarned / (prev?.totals.completed ?? 1) : 0;
   const vsLabel = `vs previous ${periodName[period]}`;
-  // Weekly sums for the 90-day sparkline, so it shows a trend rather than daily noise.
+  // Card trends are smoothed (a 7-day average, or weekly sums for 90 days) so they show the
+  // direction rather than every quiet Sunday.
   const trendOf = (pick: (d: (typeof daily)[number]) => number) => {
     const values = daily.map(pick);
-    if (values.length <= 31) return values;
-    const weeks: number[] = [];
-    for (let i = 0; i < values.length; i += 7)
-      weeks.push(values.slice(i, i + 7).reduce((s, v) => s + v, 0));
-    return weeks;
+    if (values.length > 31) {
+      const weeks: number[] = [];
+      for (let i = 0; i < values.length; i += 7)
+        weeks.push(values.slice(i, i + 7).reduce((s, v) => s + v, 0));
+      return weeks;
+    }
+    if (values.length < 10) return values;
+    return values.map((_, i) => {
+      const window = values.slice(Math.max(0, i - 6), i + 1);
+      return window.reduce((s, v) => s + v, 0) / window.length;
+    });
   };
 
   // 90 days of daily points is noise; show weeks instead (the same weeks for the earlier period).
@@ -218,9 +290,10 @@ export const TodayPage = () => {
   );
 
   const schedule = (
-    <Panel
+    <GlassPanel
       title="Today’s schedule"
       subtitle="Every visit, per team member"
+      icon={CalendarClock}
       action={
         <Link to="/calendar" className="text-sm font-semibold text-brand-ink hover:underline">
           Open calendar
@@ -228,17 +301,17 @@ export const TodayPage = () => {
       }
     >
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <DayFigure label="Visits">
+        <DayFigure label="Visits" icon={CalendarCheck}>
           <CountUp value={active.length} />
         </DayFigure>
-        <DayFigure label="Arrived">
+        <DayFigure label="Arrived" icon={UserCheck}>
           <CountUp value={arrived} />
           <span className="text-base font-semibold text-ink-faint"> / {active.length}</span>
         </DayFigure>
-        <DayFigure label="Still to come">
+        <DayFigure label="Still to come" icon={Hourglass}>
           <CountUp value={upcoming.length} />
         </DayFigure>
-        <DayFigure label="Expected">
+        <DayFigure label="Expected" icon={Wallet}>
           <CountUp value={expected} format={money} />
         </DayFigure>
       </div>
@@ -294,15 +367,16 @@ export const TodayPage = () => {
           </ul>
         )}
       </div>
-    </Panel>
+    </GlassPanel>
   );
 
   if (!seesMoney)
     return (
-      <>
+      <div className="relative isolate">
+        <GlassBackdrop />
         {header}
         {schedule}
-      </>
+      </div>
     );
 
   const loading = current.isPending || previous.isPending;
@@ -312,8 +386,13 @@ export const TodayPage = () => {
     note: `${s.bookings} ${s.bookings === 1 ? 'visit' : 'visits'}`,
   }));
 
+  const all =
+    (cur?.totals.bookings ?? 0) + (cur?.totals.cancelled ?? 0) + (cur?.totals.noShows ?? 0);
+  const shareOf = (n: number) => (all ? n / all : 0);
+
   return (
-    <>
+    <div className="relative isolate">
+      <GlassBackdrop />
       {header}
 
       <Section
@@ -333,13 +412,13 @@ export const TodayPage = () => {
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {loading
-          ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[178px]" />)
+          ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[220px] rounded-[1.5rem]" />)
           : [
               <KpiCard
                 key="earned"
                 featured
                 label="Takings"
-                icon={<Wallet className="size-[18px]" />}
+                icon={Wallet}
                 value={earned}
                 format={money}
                 previous={prevEarned}
@@ -349,7 +428,7 @@ export const TodayPage = () => {
               <KpiCard
                 key="visits"
                 label="Visits"
-                icon={<CalendarCheck className="size-[18px]" />}
+                icon={CalendarCheck}
                 value={visits}
                 previous={prevVisits}
                 compareLabel={vsLabel}
@@ -358,7 +437,7 @@ export const TodayPage = () => {
               <KpiCard
                 key="average"
                 label="Average per visit"
-                icon={<Receipt className="size-[18px]" />}
+                icon={Receipt}
                 value={average}
                 format={money}
                 previous={prevAverage}
@@ -367,7 +446,7 @@ export const TodayPage = () => {
               <KpiCard
                 key="new"
                 label="New clients"
-                icon={<UserPlus className="size-[18px]" />}
+                icon={UserPlus}
                 value={cur?.totals.newClients ?? 0}
                 previous={prev?.totals.newClients ?? 0}
                 compareLabel={vsLabel}
@@ -389,8 +468,9 @@ export const TodayPage = () => {
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <Panel
+        <GlassPanel
           title="Takings over time"
+          icon={LineChart}
           subtitle={`From visits that took place, ${byWeek ? 'week by week' : 'day by day'}`}
           action={
             <Link to="/reports" className="text-sm font-semibold text-brand-ink hover:underline">
@@ -424,13 +504,17 @@ export const TodayPage = () => {
               />
             </>
           )}
-        </Panel>
-        <Panel title="Treatment mix" subtitle={`Share of booked value, last ${periodName[period]}`}>
+        </GlassPanel>
+        <GlassPanel
+          title="Treatment mix"
+          icon={PieChart}
+          subtitle={`Share of booked value, last ${periodName[period]}`}
+        >
           {loading ? (
             <Skeleton className="h-[300px]" />
           ) : mix.length === 0 ? (
             <EmptyState
-              icon={<Sparkles className="size-5" />}
+              icon={<Stethoscope className="size-5" />}
               title="No treatments yet"
               body="Once visits take place, you will see which treatments bring in the most."
             />
@@ -443,8 +527,58 @@ export const TodayPage = () => {
               centreLabel="booked value"
             />
           )}
-        </Panel>
+        </GlassPanel>
       </div>
+
+      <GlassPanel
+        className="mt-6"
+        title="Where bookings went"
+        icon={Workflow}
+        subtitle={`Every booking in the last ${periodName[period]}, from booked to done`}
+      >
+        {loading ? (
+          <Skeleton className="h-36" />
+        ) : (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+            <StageTile
+              label="Booked"
+              icon={CalendarCheck}
+              count={all}
+              caption="bookings"
+              share={1}
+            />
+            <StageTile
+              label="Took place"
+              icon={CheckCircle2}
+              count={cur?.totals.completed ?? 0}
+              caption="visits done"
+              share={shareOf(cur?.totals.completed ?? 0)}
+              solid
+            />
+            <StageTile
+              label="Cancelled"
+              icon={Ban}
+              count={cur?.totals.cancelled ?? 0}
+              caption="cancelled"
+              share={shareOf(cur?.totals.cancelled ?? 0)}
+            />
+            <StageTile
+              label="Missed"
+              icon={UserRoundX}
+              count={cur?.totals.noShows ?? 0}
+              caption="no-shows"
+              share={shareOf(cur?.totals.noShows ?? 0)}
+            />
+            <StageTile
+              label="Online"
+              icon={Globe}
+              count={Math.round(((cur?.totals.onlineShare ?? 0) / 100) * all)}
+              caption="booked online"
+              share={(cur?.totals.onlineShare ?? 0) / 100}
+            />
+          </div>
+        )}
+      </GlassPanel>
 
       <div className="mt-10">
         <Section title="Today" />
@@ -460,29 +594,22 @@ export const TodayPage = () => {
 
       {insights.data ? (
         <div className="mt-10">
-          <Section
-            title="Clients and busy times"
-            action={
-              <Link
-                to="/clients"
-                className="flex items-center gap-1.5 text-sm font-semibold text-brand-ink hover:underline"
-              >
-                <Users className="size-4" /> All clients
-              </Link>
-            }
-          />
+          <Section title="Clients and busy times" />
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
             <Heatmap cells={insights.data.heatmap} />
             <TopClients data={insights.data.clients} />
           </div>
-          <div className="mt-10">
-            <Tips tips={insights.data.tips} />
-          </div>
+          {insights.data.tips.length > 0 ? (
+            <div className="mt-10">
+              <Section title="Ideas for you" />
+              <Tips tips={insights.data.tips} />
+            </div>
+          ) : null}
         </div>
       ) : null}
       <p className="mt-10 flex items-center gap-2 text-xs text-ink-faint">
         <Clock3 className="size-3.5" /> Numbers update every few minutes.
       </p>
-    </>
+    </div>
   );
 };

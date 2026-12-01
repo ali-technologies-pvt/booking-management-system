@@ -161,7 +161,7 @@ export const BookingsExplorer = ({
               <h3 className="px-1 text-xs font-semibold tracking-wide text-ink-faint uppercase">
                 {group.month}
               </h3>
-              <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[var(--radius-card)] bg-surface ring-1 ring-line">
+              <ul className="glass flex flex-col divide-y divide-line/70 overflow-hidden rounded-[1.25rem]">
                 {group.items.map((booking, i) => (
                   <VisitRow key={booking.id} booking={booking} now={now} index={i} />
                 ))}
@@ -193,7 +193,7 @@ const VisitRow = ({
     );
   return (
     <li
-      className="flex animate-rise items-center gap-3 px-3 py-3.5 transition hover:bg-canvas sm:gap-4 sm:px-5"
+      className="flex animate-rise items-center gap-3 px-3 py-3.5 transition hover:bg-surface/70 sm:gap-4 sm:px-5"
       style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
     >
       <Link to={manageLink(booking)} className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
