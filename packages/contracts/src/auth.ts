@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { emailSchema, idSchema } from './common';
+import { emailSchema, idSchema, phoneSchema } from './common';
 
 export const roleSchema = z.enum(['owner', 'manager', 'receptionist', 'practitioner']);
 export type Role = z.infer<typeof roleSchema>;
@@ -11,7 +11,17 @@ export const permissions = {
   manageStaff: ['owner', 'manager'],
   manageBookings: ['owner', 'manager', 'receptionist'],
   viewOwnBookings: ['owner', 'manager', 'receptionist', 'practitioner'],
+  /** Check in, complete or mark a no-show on visits; practitioners only on their own. */
+  updateOwnBookings: ['owner', 'manager', 'receptionist', 'practitioner'],
+  /** Give team members their own login and choose what they can see. */
+  manageLogins: ['owner', 'manager'],
   viewReports: ['owner', 'manager'],
+  /** Patient records: notes, photos and prescriptions. Reception books visits but cannot read them. */
+  viewRecords: ['owner', 'manager', 'practitioner'],
+  /** Add branches and change their address, hours, tax and senders. */
+  manageBranches: ['owner', 'manager'],
+  /** Choose the prescription letterhead and layout. */
+  manageRecordDesign: ['owner', 'manager'],
 } as const satisfies Record<string, readonly Role[]>;
 export type Permission = keyof typeof permissions;
 
@@ -33,6 +43,10 @@ export const sessionSchema = z.object({
     name: z.string(),
     email: emailSchema,
     role: roleSchema,
+    /** The calendar column this person works in, if they see clients themselves. */
+    staffId: idSchema.nullable().default(null),
+    /** Branches this person may see. Null means every branch. */
+    branchIds: z.array(idSchema).nullable().default(null),
   }),
   tenant: z.object({
     id: idSchema,
@@ -41,3 +55,10 @@ export const sessionSchema = z.object({
   }),
 });
 export type Session = z.infer<typeof sessionSchema>;
+
+/** What a team member can change about themselves. */
+export const updateMyProfileInputSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  phone: phoneSchema.nullable().default(null),
+});
+export type UpdateMyProfileInput = z.infer<typeof updateMyProfileInputSchema>;

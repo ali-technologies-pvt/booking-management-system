@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
+  availabilityDaysQuerySchema,
   availabilityQuerySchema,
   createBookingInputSchema,
   createHoldInputSchema,
@@ -9,7 +10,7 @@ import {
 import type { AppEnv } from '../../env';
 import { resolvePublicTenant } from '../../middleware/tenant';
 import { parse, readJson } from '../../lib/validate';
-import { getAvailability } from '../availability/availability.service';
+import { getAvailability, getAvailabilityDays } from '../availability/availability.service';
 import { toClientBooking } from '../client-bookings/client-bookings.service';
 import { confirmBooking, holdSlot, releaseSlot } from './bookings.service';
 
@@ -21,6 +22,10 @@ export const bookingRoutes = new Hono<AppEnv>()
   .get('/public/availability', async (c) => {
     const query = parse(availabilityQuerySchema, c.req.query());
     return c.json({ data: await getAvailability(c.var.db, c.env, c.var.tenant, query) });
+  })
+  .get('/public/availability/days', async (c) => {
+    const query = parse(availabilityDaysQuerySchema, c.req.query());
+    return c.json({ data: await getAvailabilityDays(c.var.db, c.env, c.var.tenant, query) });
   })
   .post('/public/holds', async (c) => {
     const input = parse(createHoldInputSchema, await readJson(c.req.raw));

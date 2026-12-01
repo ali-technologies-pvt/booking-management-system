@@ -20,6 +20,8 @@ export const errorCodes = [
   'HOLD_NOT_FOUND',
   'INVALID_STATUS_CHANGE',
   'TOO_LATE_TO_CHANGE',
+  'PLAN_LIMIT',
+  'SIGNUP_CLOSED',
   'RATE_LIMITED',
   'INTERNAL_ERROR',
 ] as const;

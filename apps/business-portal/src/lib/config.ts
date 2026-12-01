@@ -1,3 +1,5 @@
+import { clientPortalUrl } from '@platform/contracts';
+
 /** Build-time settings from .env files (see .env.example). */
 export const config = {
   apiUrl: import.meta.env.VITE_API_URL ?? 'http://localhost:8787',
@@ -5,12 +7,7 @@ export const config = {
 };
 
 /** The public booking link for a business, ready to share on Instagram or WhatsApp. */
-export const bookingLink = (slug: string): string => {
-  const url = new URL(config.bookingUrl);
-  if (url.hostname === 'localhost') {
-    url.searchParams.set('tenant', slug);
-    return url.toString();
-  }
-  url.hostname = `${slug}.${url.hostname}`;
-  return url.toString();
-};
+export const bookingLink = (slug: string): string => clientPortalUrl(config.bookingUrl, slug);
+
+/** Full address of a stored photo; the API gives paths like /v1/media/<key>. */
+export const mediaUrl = (path: string): string => `${config.apiUrl.replace(/\/+$/, '')}${path}`;

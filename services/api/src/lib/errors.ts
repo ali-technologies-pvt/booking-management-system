@@ -17,6 +17,8 @@ const statusByCode: Record<ErrorCode, ContentfulStatusCode> = {
   TOO_LATE_TO_CHANGE: 409,
   HOLD_EXPIRED: 410,
   SLOT_OUTSIDE_HOURS: 422,
+  PLAN_LIMIT: 402,
+  SIGNUP_CLOSED: 403,
   RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
 };

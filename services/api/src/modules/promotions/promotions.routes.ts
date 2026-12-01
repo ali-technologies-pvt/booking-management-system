@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import {
+  asBooked,
   checkPromoQuerySchema,
   discountFor,
   idSchema,
@@ -7,6 +8,7 @@ import {
   promotionProblem,
   type PromoCheck,
 } from '@platform/contracts';
+import { requireFeature } from '../console/entitlements';
 import type { AppEnv } from '../../env';
 import { requireAuth, requirePermission } from '../../middleware/auth';
 import { resolvePublicTenant } from '../../middleware/tenant';
@@ -32,7 +34,7 @@ export const promotionRoutes = new Hono<AppEnv>()
   .get('/promotions', async (c) =>
     c.json({ data: await listPromotions(c.var.db, c.var.auth.tenantId) }),
   )
-  .post('/promotions', async (c) => {
+  .post('/promotions', requireFeature('promoCodes'), async (c) => {
     const input = parse(promotionInputSchema, await readJson(c.req.raw));
     try {
       return c.json({ data: await createPromotion(c.var.db, c.var.auth.tenantId, input) }, 201);
@@ -66,11 +68,12 @@ export const promotionRoutes = new Hono<AppEnv>()
    * cannot be used to find out which codes exist. Add a Cloudflare rate-limit rule on it.
    */
   .get('/public/promotions/check', resolvePublicTenant, async (c) => {
-    const { serviceId, code } = parse(checkPromoQuerySchema, c.req.query());
-    const [promo, service] = await Promise.all([
+    const { serviceId, packageId, code } = parse(checkPromoQuerySchema, c.req.query());
+    const [promo, found] = await Promise.all([
       findPromotionByCode(c.var.db, c.var.tenant.id, code),
       findService(c.var.db, c.var.tenant.id, serviceId),
     ]);
+    const service = found ? asBooked(found, packageId)?.service : undefined;
     const invalid: PromoCheck = {
       valid: false,
       discountMinor: 0,

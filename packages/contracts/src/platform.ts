@@ -54,6 +54,16 @@ export const tenantSummarySchema = z.object({
   owner: z.object({ name: z.string(), email: z.string() }).nullable(),
   staffCount: z.number(),
   bookingsLast30Days: z.number(),
+  /** The plan the business is on; null for businesses made before plans existed. */
+  plan: z
+    .object({
+      id: idSchema,
+      name: z.string(),
+      status: z.enum(['trialing', 'active', 'past_due', 'cancelled']),
+      trialEndsAt: instantSchema.nullable(),
+      paidUntil: instantSchema.nullable(),
+    })
+    .nullable(),
 });
 export type TenantSummary = z.infer<typeof tenantSummarySchema>;
 

@@ -21,11 +21,13 @@ self.addEventListener('notificationclick', (event) => {
   const target = new URL(event.notification.data?.url || '/', self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
-      for (const client of windows) {
-        if ('focus' in client) {
-          client.navigate(target);
-          return client.focus();
-        }
+      const open = windows.find((client) => 'focus' in client);
+      if (open) {
+        // navigate() only works on pages this worker controls; focusing is enough otherwise.
+        return open
+          .focus()
+          .then((client) => client.navigate(target))
+          .catch(() => undefined);
       }
       return self.clients.openWindow(target);
     }),

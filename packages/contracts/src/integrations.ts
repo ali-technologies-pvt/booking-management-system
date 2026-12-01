@@ -8,9 +8,30 @@ import { phoneSchema } from './common';
 
 /** Meta WhatsApp Cloud API. Templates must be approved in Meta Business Manager first. */
 export const whatsappConfigSchema = z.object({
-  phoneNumberId: z.string().trim().min(5).max(40),
-  businessAccountId: z.string().trim().min(5).max(40),
-  accessToken: z.string().trim().min(20).max(1000),
+  /**
+   * Meta's id for the number (15 or so digits), NOT the phone number itself. People often
+   * paste their WhatsApp number here, so anything that looks like one is refused.
+   */
+  phoneNumberId: z
+    .string()
+    .trim()
+    .refine((v) => !/^[+0]/.test(v) && !/[\s-]/.test(v), {
+      message:
+        'This looks like a phone number. Phone Number ID is a long number from WhatsApp Manager, under Phone numbers.',
+    })
+    .refine((v) => /^\d{13,20}$/.test(v), {
+      message: 'Phone Number ID is 13 to 20 digits, copied from WhatsApp Manager.',
+    }),
+  businessAccountId: z
+    .string()
+    .trim()
+    .regex(/^\d{10,20}$/, 'WhatsApp Business Account ID is a long number from WhatsApp Manager.'),
+  accessToken: z
+    .string()
+    .trim()
+    .min(20)
+    .max(1000)
+    .regex(/^EAA/, 'Access token starts with EAA. Use a permanent System User token from Meta.'),
   /** Language code of the approved templates, e.g. en, en_GB, ur. */
   templateLanguage: z.string().trim().min(2).max(10).default('en'),
   /**
@@ -44,7 +65,7 @@ export const smsConfigSchema = z.object({
 });
 export type SmsConfig = z.infer<typeof smsConfigSchema>;
 
-export const integrationKindSchema = z.enum(['whatsapp', 'sms', 'stripe']);
+export const integrationKindSchema = z.enum(['whatsapp', 'sms', 'stripe', 'payfast']);
 export type IntegrationKind = z.infer<typeof integrationKindSchema>;
 
 /** What the settings screen shows: never the secret itself. */
@@ -69,11 +90,34 @@ export const notificationJobSchema = z.discriminatedUnion('type', [
     tenantId: z.string(),
     appointmentId: z.string(),
   }),
+  /** The booking moved to a new time. `startsAt` is the new time, so each move is told once. */
+  z.object({
+    type: z.literal('appointment.rescheduled'),
+    tenantId: z.string(),
+    appointmentId: z.string(),
+    startsAt: z.string(),
+  }),
   z.object({
     type: z.literal('appointment.reminder'),
     tenantId: z.string(),
     appointmentId: z.string(),
     reminder: z.enum(['24h', '2h']),
+  }),
+  /** Sends the next batch of a campaign, from `cursor` (the last client id done) onward. */
+  z.object({
+    type: z.literal('campaign.send'),
+    tenantId: z.string(),
+    campaignId: z.string(),
+    cursor: z.string().nullable(),
+  }),
+  /** Account emails for a client of a business: confirm the address, or reset the password. */
+  z.object({
+    type: z.literal('account.email'),
+    tenantId: z.string(),
+    purpose: z.enum(['verify', 'reset']),
+    to: z.string(),
+    name: z.string(),
+    link: z.string(),
   }),
 ]);
 export type NotificationJob = z.infer<typeof notificationJobSchema>;

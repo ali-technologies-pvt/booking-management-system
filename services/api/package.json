@@ -19,6 +19,7 @@
     "@platform/db": "workspace:*",
     "@platform/realtime": "workspace:*",
     "@platform/scheduling": "workspace:*",
+    "@platform/email": "workspace:*",
     "@platform/secrets": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",

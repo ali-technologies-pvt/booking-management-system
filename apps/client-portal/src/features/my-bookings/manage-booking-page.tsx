@@ -1,3 +1,4 @@
+import { goToCheckout } from '../../lib/checkout';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -5,10 +6,10 @@ import { ArrowLeft, CalendarClock, CalendarX2, Check, CreditCard, Info } from 'l
 import type { ClientBooking, Slot } from '@platform/contracts';
 import { ApiRequestError, formatDay, formatMoney, formatTime, todayIn } from '@platform/sdk';
 import { Button, Card, Dialog, EmptyState, Notice, Skeleton } from '@platform/ui';
+import { AddToCalendar } from '../booking/add-to-calendar';
 import { useTenant } from '../../app/tenant-context';
 import { saveBooking } from '../../lib/saved-bookings';
 import { DateStrip, SlotGrid } from '../booking/slot-picker';
-import { useLiveSlots } from '../booking/use-live-slots';
 import { BookingSummary, StatusBadge } from './booking-summary';
 
 /** Pick another time with the same person. Only free times are shown. */
@@ -29,7 +30,6 @@ const RescheduleDialog = ({
     mutationFn: (slot: Slot) => api.rescheduleBooking(booking.id, booking.linkKey, slot.startsAt),
     onSuccess: onMoved,
   });
-  useLiveSlots();
 
   return (
     <Dialog open={open} title="Choose a new time" onClose={onClose}>
@@ -54,7 +54,7 @@ const RescheduleDialog = ({
 /** One booking, opened from its private link: see it, move it, or cancel it. */
 export const ManageBookingPage = () => {
   const { id = '', key = '' } = useParams();
-  const { api, tenant } = useTenant();
+  const { api, tenant, branch, branches, pickBranch } = useTenant();
   const queryClient = useQueryClient();
   const [moving, setMoving] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
@@ -64,16 +64,29 @@ export const ManageBookingPage = () => {
 
   const [params] = useSearchParams();
   const justPaid = params.get('paid') === '1';
+  const paymentFailed = params.get('payment') === 'failed';
 
   const query = useQuery({
     queryKey: ['my-booking', id],
     queryFn: () => api.myBooking(id, key),
-    // Right after paying, Stripe tells us a moment later. Keep checking until it has.
+    // Right after paying, the gateway may tell us a moment later. Keep checking until it has.
     refetchInterval: (q) => (justPaid && q.state.data?.status === 'pending_payment' ? 2000 : false),
     retry: (count, error) =>
       !(error instanceof ApiRequestError && error.status === 404) && count < 1,
   });
   const booking = query.data;
+
+  // Show times in the clock of the location this visit is at, and move it within that location.
+  const visitBranch = booking?.branch?.id;
+  useEffect(() => {
+    if (
+      visitBranch &&
+      branch &&
+      visitBranch !== branch.id &&
+      branches.some((b) => b.id === visitBranch)
+    )
+      pickBranch(visitBranch);
+  }, [visitBranch, branch, branches, pickBranch]);
 
   // Opening the link on a new device adds the booking to that device's My bookings.
   useEffect(() => {
@@ -90,7 +103,7 @@ export const ManageBookingPage = () => {
 
   const pay = useMutation({
     mutationFn: () => api.payBooking(id, key),
-    onSuccess: ({ url }) => window.location.assign(url),
+    onSuccess: goToCheckout,
   });
 
   const cancel = useMutation({
@@ -166,6 +179,9 @@ export const ManageBookingPage = () => {
                 Your time is kept for a short while. Payment is on a secure page and we never see
                 your card details.
               </p>
+              {paymentFailed && !pay.isPending ? (
+                <Notice>The payment did not go through. You can try again.</Notice>
+              ) : null}
               {pay.error instanceof ApiRequestError ? <Notice>{pay.error.message}</Notice> : null}
               <Button
                 icon={<CreditCard className="size-4" />}
@@ -188,6 +204,12 @@ export const ManageBookingPage = () => {
           </p>
         ) : null}
       </Card>
+
+      {booking.status === 'confirmed' || booking.status === 'pending_payment' ? (
+        <div className="mt-4">
+          <AddToCalendar booking={booking} />
+        </div>
+      ) : null}
 
       {booking.canChange ? (
         <>

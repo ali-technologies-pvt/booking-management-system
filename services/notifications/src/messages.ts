@@ -15,7 +15,8 @@ export interface BookingDetails {
   manageUrl?: string | null;
 }
 
-export type MessageKind = 'confirmation' | 'reminder_24h' | 'reminder_2h' | 'cancellation';
+export type MessageKind =
+  'confirmation' | 'reminder_24h' | 'reminder_2h' | 'rescheduled' | 'cancellation';
 
 /** Date formats people expect in each country: "Tue, Dec 1, 11:00 AM" vs "Tue 1 Dec, 11:00". */
 const localeByCountry: Record<Country, string> = { US: 'en-US', GB: 'en-GB', PK: 'en-GB' };
@@ -45,22 +46,12 @@ export const textMessage = (kind: MessageKind, d: BookingDetails): string => {
       return `${hi} you're booked for ${d.serviceName} with ${d.staffName} at ${d.businessName} on ${when}. See you then!${change}`;
     case 'reminder_24h':
       return `${hi} a reminder that your ${d.serviceName} at ${d.businessName} is tomorrow, ${when}.${change || ' Need to change it? Just reply to this message.'}`;
+    case 'rescheduled':
+      return `${hi} your ${d.serviceName} with ${d.staffName} at ${d.businessName} has moved to ${when}. See you then!${change}`;
     case 'reminder_2h':
       return `${hi} see you soon! Your ${d.serviceName} with ${d.staffName} at ${d.businessName} starts at ${when}.`;
     case 'cancellation':
       return `${hi} your ${d.serviceName} at ${d.businessName} on ${when} has been cancelled. We'd love to see you another time.`;
-  }
-};
-
-export const emailSubject = (kind: MessageKind, d: BookingDetails): string => {
-  switch (kind) {
-    case 'confirmation':
-      return `Booking confirmed: ${d.serviceName} at ${d.businessName}`;
-    case 'reminder_24h':
-    case 'reminder_2h':
-      return `Reminder: ${d.serviceName} at ${d.businessName}`;
-    case 'cancellation':
-      return `Booking cancelled: ${d.serviceName} at ${d.businessName}`;
   }
 };
 

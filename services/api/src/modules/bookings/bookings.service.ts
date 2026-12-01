@@ -1,4 +1,5 @@
 import {
+  asBooked,
   discountFor,
   HOLD_MINUTES,
   promotionProblem,
@@ -10,12 +11,13 @@ import {
   type Staff,
 } from '@platform/contracts';
 import type { Database } from '@platform/db';
+import { assertCanTakeBooking } from '../console/entitlements';
 import type { Env, TenantContext } from '../../env';
 import { AppError, notFound } from '../../lib/errors';
 import { newId } from '../../lib/ids';
 import { findAppointment, findAppointmentByHold } from '../appointments/appointments.repository';
 import { findService } from '../catalog/catalog.repository';
-import { hasStripe } from '../payments/payments.repository';
+import { takesOnlinePayments } from '../payments/payments.repository';
 import {
   findPromotionByCode,
   redeemPromotion,
@@ -23,7 +25,7 @@ import {
 } from '../promotions/promotions.repository';
 import { upsertClient } from '../clients/clients.repository';
 import { findStaff } from '../staff/staff.repository';
-import { findDefaultBranch } from '../tenants/tenants.repository';
+import { assertRoomFree, serviceAtStaffBranch } from '../branches/branch-booking';
 import { buildSlotRequest, calendarFor } from './calendar';
 
 /** Loads a bookable service and a staff member who performs it, or explains why not. */
@@ -45,6 +47,23 @@ export const loadServiceAndStaff = async (
   return { service, staff };
 };
 
+/**
+ * The service priced and timed as booked. A service with packages must be booked with one of
+ * its active packages; a service without them must not name one.
+ */
+export const bookedService = (service: Service, packageId: string | null | undefined) => {
+  const booked = asBooked(service, packageId);
+  if (!booked) {
+    throw new AppError(
+      'VALIDATION_FAILED',
+      packageId
+        ? 'This package is no longer available.'
+        : `Please choose a package for ${service.name}.`,
+    );
+  }
+  return booked;
+};
+
 /** Step 1 of online booking: keep the chosen slot for the client for HOLD_MINUTES. */
 export const holdSlot = async (
   db: Database,
@@ -52,13 +71,17 @@ export const holdSlot = async (
   tenant: TenantContext,
   input: CreateHoldInput,
 ): Promise<Hold> => {
-  const { service, staff } = await loadServiceAndStaff(
+  await assertCanTakeBooking(db, tenant.id, true);
+  const loaded = await loadServiceAndStaff(db, tenant.id, input.serviceId, input.staffId);
+  const { staff } = loaded;
+  const { service } = bookedService(loaded.service, input.packageId);
+  const { branch } = await serviceAtStaffBranch(
     db,
     tenant.id,
-    input.serviceId,
-    input.staffId,
+    tenant.currency,
+    loaded.service,
+    staff.id,
   );
-  const branch = await findDefaultBranch(db, tenant.id);
   const request = buildSlotRequest({
     tenantId: tenant.id,
     service,
@@ -66,6 +89,12 @@ export const holdSlot = async (
     startsAt: Date.parse(input.startsAt),
     timeZone: branch.timezone,
     minNoticeMin: tenant.settings.minNoticeMin,
+    branchHours: branch.openingHours,
+  });
+  const startsAt = Date.parse(input.startsAt);
+  await assertRoomFree(db, tenant.id, branch, {
+    start: startsAt,
+    end: startsAt + service.durationMin * 60_000,
   });
 
   const result = await calendarFor(env, tenant.id, staff.id).placeHold(
@@ -109,15 +138,32 @@ export const confirmBooking = async (
     throw new AppError('HOLD_EXPIRED', 'Your 10 minutes ran out. Please pick the time again.');
   }
 
-  const service = await findService(db, tenant.id, hold.serviceId);
-  if (!service || hold.tenantId !== tenant.id) {
+  const found = await findService(db, tenant.id, hold.serviceId);
+  if (!found || hold.tenantId !== tenant.id) {
+    throw new AppError(
+      'HOLD_NOT_FOUND',
+      'This booking session has ended. Please pick the time again.',
+    );
+  }
+  // The hold only knows the service, so the package is sent again. Its length must match the
+  // time that was held, or a short package's hold could be booked as a long one.
+  // Priced at the branch where this person works, in that branch's currency.
+  const { branch, service: local } = await serviceAtStaffBranch(
+    db,
+    tenant.id,
+    tenant.currency,
+    found,
+    hold.staffId,
+  );
+  const { service, package: chosen } = bookedService(local, input.packageId);
+  if (hold.endsAt - hold.startsAt !== service.durationMin * 60_000) {
     throw new AppError(
       'HOLD_NOT_FOUND',
       'This booking session has ended. Please pick the time again.',
     );
   }
 
-  // Card needs a connected payment account (and Stripe only serves USD and GBP).
+  // Card needs a connected payment account: Stripe for USD and GBP, PayFast for PKR.
   // Bank transfer has no way to be confirmed yet, so it is not offered.
   if (input.paymentMethod === 'bank_transfer') {
     throw new AppError(
@@ -125,14 +171,16 @@ export const confirmBooking = async (
       'Bank transfer is not available. Please pay by card or at the clinic.',
     );
   }
-  if (input.paymentMethod === 'card' && !(await hasStripe(db, tenant.id))) {
+  if (
+    input.paymentMethod === 'card' &&
+    !(await takesOnlinePayments(db, tenant.id, branch.currency))
+  ) {
     throw new AppError(
       'VALIDATION_FAILED',
       'Online payment is not available. Please pay at the clinic.',
     );
   }
 
-  const branch = await findDefaultBranch(db, tenant.id);
   const clientId = await upsertClient(db, tenant.id, input.client);
 
   // A promo code is used up before the booking is made, in one atomic step, so two clients
@@ -158,13 +206,15 @@ export const confirmBooking = async (
       branchId: branch.id,
       clientId,
       serviceId: service.id,
+      packageId: chosen?.id ?? null,
+      packageName: chosen?.name ?? null,
       // Card and bank transfer wait for the payment to arrive; pay-at-clinic is confirmed now.
       status: input.paymentMethod === 'pay_at_clinic' ? 'confirmed' : 'pending_payment',
       source: 'online',
       priceMinor: service.priceMinor - discountMinor,
       discountMinor,
       promoCode: input.promoCode,
-      currency: tenant.currency,
+      currency: branch.currency,
       paymentMethod: input.paymentMethod,
       notes: input.notes,
       actorUserId: null,

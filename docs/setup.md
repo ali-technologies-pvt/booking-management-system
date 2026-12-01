@@ -15,6 +15,7 @@ cp apps/admin-portal/.env.example apps/admin-portal/.env
 
 Fill in `JWT_SECRET` and `ENCRYPTION_KEY` in both `.dev.vars` files. Make each with
 `openssl rand -base64 32`, and use the same `ENCRYPTION_KEY` in both workers.
+Every variable, secret and binding is listed in [ENVIRONMENT.md](ENVIRONMENT.md).
 
 ## 2. Create the local database
 
@@ -70,8 +71,22 @@ book. They pay on Stripe's own page; card details never reach this platform.
 - Locally, Stripe cannot call `localhost`. Use the Stripe CLI to try it:
   `stripe listen --forward-to localhost:8787/v1/webhooks/stripe/<business id>` and paste the
   `whsec_` secret it prints, with a `sk_test_` key, into the Business Portal.
-- Refunds are made from the Stripe dashboard. Pakistan businesses show "Coming soon" until the
-  local gateway is added.
+- Refunds are made from the Stripe dashboard.
+
+### Online payments in Pakistan (PayFast)
+
+Pakistan businesses connect their own PayFast merchant account under Settings, Online payments:
+Merchant ID, merchant name and Secured Key from the PayFast merchant portal. Clients then see
+"Pay now online" and pay on PayFast's page by card, bank account, JazzCash or Easypaisa.
+
+- The booking waits as "Awaiting payment". PayFast sends the client back to the API
+  (`/v1/payfast/return/<business id>`) and also notifies it (`/v1/webhooks/payfast/<business id>`).
+  Both carry a `validation_hash` made with the Secured Key, which is checked before anything is
+  trusted.
+- To try it locally, tick "test (UAT) details" and use PayFast's public demo merchant
+  (Merchant ID `102`, Secured Key `zWHjBp2AlttNu1sK`). The browser returns to `localhost` fine;
+  PayFast's server notification cannot reach `localhost`, so the return page confirms it.
+- Refunds are made from the PayFast merchant portal. Clients can always choose to pay at the clinic.
 
 ## 7. Super Admin Portal
 
@@ -84,6 +99,20 @@ pnpm --filter @platform/api admin:create --email you@company.com --name "Your Na
 
 Then sign in at http://localhost:5175. Running the same command again resets that admin's password.
 
+## 8. Promo codes
+
+In the Business Portal open Promo codes and add a code such as WELCOME10: a percent or fixed amount
+off, optional start and end day, and an optional limit on uses. Clients type it on the booking form
+and see the new price before confirming. A card deposit is worked out from the discounted price.
+
+## 9. Reports
+
+Owners and managers see Reports in the Business Portal: bookings, money from visits already done and
+from confirmed visits still to come, missed and cancelled visits, the share booked online, new
+clients, the busiest services and team members, and promo code use. Days are the business's own
+days (its time zone), and a report covers up to a year. Cancelled, missed and unpaid-card bookings
+never count as bookings or money.
+
 ## Checks
 
 ```bash
@@ -92,17 +121,3 @@ pnpm check   # formatting, lint, typecheck, all tests
 
 API tests run inside the real Workers runtime with a fresh D1 database per run, so they need no
 setup.
-
-## 7. Promo codes
-
-In the Business Portal open Promo codes and add a code such as WELCOME10: a percent or fixed amount
-off, optional start and end day, and an optional limit on uses. Clients type it on the booking form
-and see the new price before confirming. A card deposit is worked out from the discounted price.
-
-## 8. Reports
-
-Owners and managers see Reports in the Business Portal: bookings, money from visits already done and
-from confirmed visits still to come, missed and cancelled visits, the share booked online, new
-clients, the busiest services and team members, and promo code use. Days are the business's own
-days (its time zone), and a report covers up to a year. Cancelled, missed and unpaid-card bookings
-never count as bookings or money.

@@ -12,9 +12,11 @@ import {
   branches,
   clients,
   memberships,
+  plans,
   platformAdmins,
   services,
   staff,
+  subscriptions,
   tenantIntegrations,
   tenants,
   users,
@@ -112,9 +114,16 @@ const summaries = async (db: Database, filters: SQL[], nowMs: number): Promise<T
       status: tenants.status,
       createdAt: tenants.createdAt,
       timezone: branches.timezone,
+      planId: plans.id,
+      planName: plans.name,
+      planStatus: subscriptions.status,
+      trialEndsAt: subscriptions.trialEndsAt,
+      paidUntil: subscriptions.paidUntil,
     })
     .from(tenants)
     .leftJoin(branches, and(eq(branches.tenantId, tenants.id), eq(branches.isDefault, true)))
+    .leftJoin(subscriptions, eq(subscriptions.tenantId, tenants.id))
+    .leftJoin(plans, eq(plans.id, subscriptions.planId))
     .where(filters.length ? and(...filters) : undefined)
     .orderBy(desc(tenants.createdAt))
     .limit(500)
@@ -163,6 +172,16 @@ const summaries = async (db: Database, filters: SQL[], nowMs: number): Promise<T
       owner: owner ? { name: owner.name, email: owner.email } : null,
       staffCount: staffCounts.find((s) => s.tenantId === row.id)?.n ?? 0,
       bookingsLast30Days: bookingCounts.find((b) => b.tenantId === row.id)?.n ?? 0,
+      plan:
+        row.planId && row.planName && row.planStatus
+          ? {
+              id: row.planId,
+              name: row.planName,
+              status: row.planStatus,
+              trialEndsAt: row.trialEndsAt ? iso(row.trialEndsAt) : null,
+              paidUntil: row.paidUntil ? iso(row.paidUntil) : null,
+            }
+          : null,
     };
   });
 };

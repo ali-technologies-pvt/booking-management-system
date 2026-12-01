@@ -12,12 +12,14 @@
   },
   "dependencies": {
     "@platform/contracts": "workspace:*",
+    "@platform/email": "workspace:*",
     "@platform/scheduling": "workspace:*",
     "@platform/sdk": "workspace:*",
     "@platform/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.4",
     "clsx": "^2.1.1",
     "lucide-react": "^1.83.0",
+    "pdf-lib": "^1.17.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^7.18.7"

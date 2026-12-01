@@ -4,3 +4,6 @@ export const config = {
   rootDomain: import.meta.env.VITE_ROOT_DOMAIN ?? 'localhost',
   defaultTenant: import.meta.env.VITE_DEFAULT_TENANT ?? '',
 };
+
+/** Full address of a stored photo; the API gives paths like /v1/media/<key>. */
+export const mediaUrl = (path: string): string => `${config.apiUrl.replace(/\/+$/, '')}${path}`;

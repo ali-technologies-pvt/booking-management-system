@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type {
+  PlatformEmailStatus,
   PlatformSession,
   PlatformStats,
   TenantDetail,
@@ -32,6 +33,16 @@ describe('Super Admin Portal', () => {
       (await call('/v1/platform/auth/login', { body: { ...ADMIN, password: 'nope' } })).status,
     ).toBe(401);
     expect(await platformToken()).toBeTruthy();
+  });
+
+  it('shows whether client email is set up, and explains a test send without a key', async () => {
+    const token = await platformToken();
+    const status = await call<PlatformEmailStatus>('/v1/platform/email', { token });
+    expect(status.status).toBe(200);
+    expect(status.data.configured).toBe(false);
+    const test = await call('/v1/platform/email/test', { token, body: { to: 'me@example.com' } });
+    expect(test.status).toBe(400);
+    expect((await call('/v1/platform/email', {})).status).toBe(401);
   });
 
   it('keeps business and platform tokens apart', async () => {

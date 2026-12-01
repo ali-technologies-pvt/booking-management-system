@@ -1,0 +1,5 @@
+# Seralia website. The portals live on their own address (see llms.txt).
+User-agent: *
+Allow: /
+
+Sitemap: https://__DOMAIN__/sitemap.xml
