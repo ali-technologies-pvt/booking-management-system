@@ -15,6 +15,8 @@ export const availabilityQuerySchema = z.object({
   packageId: idSchema.optional(),
   date: localDateSchema,
   staffId: idSchema.optional(),
+  /** The location picked on the booking site. Without one, the main branch is used. */
+  branchId: idSchema.optional(),
 });
 export type AvailabilityQuery = z.infer<typeof availabilityQuerySchema>;
 
@@ -119,6 +121,8 @@ export const appointmentSchema = z.object({
   service: z.object({ id: idSchema, name: z.string(), packageName: z.string().nullable() }),
   staff: z.object({ id: idSchema, displayName: z.string() }),
   client: z.object({ id: idSchema, name: z.string(), phone: z.string(), email: z.string() }),
+  /** Where the visit happens. */
+  branch: z.object({ id: idSchema, name: z.string() }).nullable().default(null),
   priceMinor: z.number().int(),
   currency: currencySchema,
   paymentMethod: paymentMethodSchema,
@@ -171,6 +175,8 @@ export const clientListItemSchema = clientSchema.extend({
   spentMinor: z.number().int(),
   lastVisitAt: instantSchema.nullable(),
   nextVisitAt: instantSchema.nullable(),
+  /** Branches this client has booked at. Clients are shared by every branch. */
+  branchIds: z.array(idSchema).default([]),
 });
 export type ClientListItem = z.infer<typeof clientListItemSchema>;
 
@@ -192,6 +198,7 @@ export const clientBookingSchema = appointmentSchema
     endsAt: true,
     service: true,
     staff: true,
+    branch: true,
     priceMinor: true,
     currency: true,
     paymentMethod: true,

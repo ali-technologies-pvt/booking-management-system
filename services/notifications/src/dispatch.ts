@@ -103,7 +103,10 @@ export const dispatch = async (job: AppointmentJob, deps: DispatchDeps): Promise
     );
   }
 
-  const integrations = await loadIntegrations(deps.db, deps.encryptionKey, job.tenantId);
+  const integrations = withBranchSenders(
+    await loadIntegrations(deps.db, deps.encryptionKey, job.tenantId),
+    booking.senders,
+  );
   // Each move is its own message, so a second move is not mistaken for a repeat of the first.
   const template = kind === 'rescheduled' ? `rescheduled@${booking.details.startsAt}` : kind;
   const log = logger(deps.db, job.tenantId, job.appointmentId, template);
@@ -282,7 +285,14 @@ const loadBooking = async (db: Database, tenantId: string, appointmentId: string
       settings: tenants.settings,
       profile: tenants.profile,
       branchAddress: branches.address,
+      branchCity: branches.city,
+      branchRegion: branches.region,
       branchPhone: branches.phone,
+      branchMapUrl: branches.mapUrl,
+      branchName: branches.name,
+      branchIsDefault: branches.isDefault,
+      branchWhatsapp: branches.whatsappPhoneNumberId,
+      branchSmsFrom: branches.smsFrom,
       slug: tenants.slug,
       businessName: tenants.name,
       country: tenants.country,
@@ -316,24 +326,60 @@ const loadBooking = async (db: Database, tenantId: string, appointmentId: string
     settings,
     profile,
     branchAddress,
+    branchCity,
+    branchRegion,
     branchPhone,
+    branchMapUrl,
+    branchName,
+    branchIsDefault,
+    branchWhatsapp,
+    branchSmsFrom,
     ...rest
   } = row;
-  const details: BookingDetails = rest;
+  // A second location names itself in messages ("Glow Clinic, DHA Lahore") and gives its own
+  // address and phone, so the client goes to the right door.
+  const ownAddress = [branchAddress, branchCity, branchRegion].filter(Boolean).join(', ') || null;
+  const details: BookingDetails = branchIsDefault
+    ? rest
+    : { ...rest, businessName: `${rest.businessName}, ${branchName}` };
   const look = currentBranding(brandingSchema.catch(defaultBranding).parse(branding));
   const info = businessProfileSchema.catch(businessProfileSchema.parse({})).parse(profile);
   const rules = tenantSettingsSchema.catch(defaultTenantSettings).parse(settings);
   const business = {
     brand: { name: rest.businessName, color: look.primaryColor, logoUrl: look.logoUrl },
     email: info.email,
-    address: info.address ?? branchAddress,
-    phone: info.phone ?? branchPhone,
-    mapUrl: info.mapUrl,
+    address: branchIsDefault ? (info.address ?? ownAddress) : (ownAddress ?? info.address),
+    phone: branchIsDefault ? (info.phone ?? branchPhone) : (branchPhone ?? info.phone),
+    mapUrl: branchIsDefault ? (info.mapUrl ?? branchMapUrl) : (branchMapUrl ?? info.mapUrl),
     cancellationHours: rules.cancellationHours,
     emailNewBookings: rules.emailNewBookings !== false,
   };
-  return { id, status, slug, source, staffUserId, endsAt, packageName, details, business };
+  const senders = { whatsappPhoneNumberId: branchWhatsapp, smsFrom: branchSmsFrom };
+  return {
+    id,
+    status,
+    slug,
+    source,
+    staffUserId,
+    endsAt,
+    packageName,
+    details,
+    business,
+    senders,
+  };
 };
+
+/** A branch can send from its own number under the business's WhatsApp and SMS accounts. */
+const withBranchSenders = (
+  found: { whatsapp: WhatsappConfig | null; sms: SmsConfig | null },
+  senders: { whatsappPhoneNumberId: string | null; smsFrom: string | null },
+) => ({
+  whatsapp:
+    found.whatsapp && senders.whatsappPhoneNumberId
+      ? { ...found.whatsapp, phoneNumberId: senders.whatsappPhoneNumberId }
+      : found.whatsapp,
+  sms: found.sms && senders.smsFrom ? { ...found.sms, from: senders.smsFrom } : found.sms,
+});
 
 const loadIntegrations = async (db: Database, key: string, tenantId: string) => {
   const rows = await db

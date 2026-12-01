@@ -13,7 +13,12 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react';
-import type { PublicProfile, Service } from '@platform/contracts';
+import {
+  branchAddressLine,
+  branchMapLink,
+  type PublicProfile,
+  type Service,
+} from '@platform/contracts';
 import { useInstallApp } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
 import { WhatsAppGlyph } from './brand-icons';
@@ -215,10 +220,13 @@ const pct = (min: number) =>
 
 /** Opening hours drawn as a week of bars, with a live marker for right now. Plus a map and directions. */
 export const HoursAndVisit = ({ data }: { data: PublicProfile }) => {
-  const { tenant } = useTenant();
-  const { profile, hours } = data;
+  const { tenant, branch } = useTenant();
+  // With several locations, this shows the one being booked; the main page's hours otherwise.
+  const hours = branch?.openingHours.length ? branch.openingHours : data.hours;
+  const address = branch ? branchAddressLine(branch) || null : data.profile.address;
+  const profile = { ...data.profile, address };
   const now = nowAt(tenant.timezone);
-  const directions = mapLink(profile);
+  const directions = branch ? branchMapLink(branch) : mapLink(data.profile);
   if (!hours.length && !profile.address) return null;
 
   return (
@@ -297,7 +305,7 @@ export const HoursAndVisit = ({ data }: { data: PublicProfile }) => {
           />
         ) : null}
         <div className="flex flex-1 flex-col p-5 sm:p-7">
-          <h2 className="text-2xl font-bold">Visit us</h2>
+          <h2 className="text-2xl font-bold">{branch ? `Visit ${branch.name}` : 'Visit us'}</h2>
           {profile.address ? (
             <p className="mt-2 flex gap-2 text-[15px] text-ink-muted">
               <MapPin className="mt-0.5 size-4 shrink-0 text-brand" /> {profile.address}

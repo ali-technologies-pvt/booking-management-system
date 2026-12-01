@@ -1,4 +1,4 @@
-import { and, asc, eq, max } from 'drizzle-orm';
+import { and, asc, eq, inArray, max } from 'drizzle-orm';
 import type {
   AddTeamLoginInput,
   ChangePasswordInput,
@@ -7,7 +7,7 @@ import type {
   TeamLoginCreated,
   UpdateTeamLoginInput,
 } from '@platform/contracts';
-import { auditLogs, memberships, staff, users, type Database } from '@platform/db';
+import { auditLogs, branches, memberships, staff, users, type Database } from '@platform/db';
 import type { AuthContext } from '../../env';
 import { AppError, notFound } from '../../lib/errors';
 import { newId } from '../../lib/ids';
@@ -37,6 +37,32 @@ const assertMayGrant = (actor: AuthContext, role: Role) => {
   }
 };
 
+/**
+ * Branch access someone may hand out: real branches of this business, and only branches the
+ * giver can see themselves. Someone limited to some branches cannot give "every branch".
+ */
+const checkBranchAccess = async (
+  db: Database,
+  actor: AuthContext,
+  wanted: string[] | null,
+): Promise<string[] | null> => {
+  if (wanted === null) {
+    if (actor.branchIds) throw new AppError('FORBIDDEN', 'Pick from your own branches');
+    return null;
+  }
+  const unique = [...new Set(wanted)];
+  const own = await db
+    .select({ id: branches.id })
+    .from(branches)
+    .where(and(eq(branches.tenantId, actor.tenantId), inArray(branches.id, unique)))
+    .all();
+  if (own.length !== unique.length) throw notFound('Branch');
+  if (actor.branchIds && unique.some((id) => !actor.branchIds?.includes(id))) {
+    throw new AppError('FORBIDDEN', 'Pick from your own branches');
+  }
+  return unique;
+};
+
 const audit = (db: Database, actor: AuthContext, action: string, userId: string, note: string) =>
   db.insert(auditLogs).values({
     id: newId(),
@@ -56,6 +82,7 @@ export const listTeamLogins = async (db: Database, tenantId: string): Promise<Te
         name: users.name,
         email: users.email,
         role: memberships.role,
+        branchIds: memberships.branchIds,
         joinedAt: memberships.createdAt,
       })
       .from(memberships)
@@ -85,6 +112,7 @@ export const listTeamLogins = async (db: Database, tenantId: string): Promise<Te
         email: row.email,
         role: row.role,
         staffId: links.find((l) => l.userId === row.userId)?.id ?? null,
+        branchIds: row.role === 'owner' ? null : (row.branchIds ?? null),
         lastLoginAt: last ? iso(last) : null,
         joinedAt: iso(row.joinedAt),
       };
@@ -151,8 +179,10 @@ export const addTeamLogin = async (
   }
   const userId = existing?.id ?? newId();
   const password = existing ? null : temporaryPassword();
+  const branchIds =
+    input.role === 'owner' ? null : await checkBranchAccess(db, actor, input.branchIds);
   const steps = [
-    db.insert(memberships).values({ userId, tenantId, role: input.role }),
+    db.insert(memberships).values({ userId, tenantId, role: input.role, branchIds }),
     ...linkStaff(db, tenantId, userId, input.staffId),
     audit(db, actor, 'team.login_added', userId, `${input.email} as ${input.role}`),
   ] as const;
@@ -201,10 +231,16 @@ export const updateTeamLogin = async (
       throw new AppError('VALIDATION_FAILED', 'This team member already has a login');
     }
   }
+  const branchIds =
+    role === 'owner'
+      ? null
+      : input.branchIds === undefined
+        ? current.branchIds
+        : await checkBranchAccess(db, actor, input.branchIds);
   await db.batch([
     db
       .update(memberships)
-      .set({ role })
+      .set({ role, branchIds })
       .where(and(eq(memberships.tenantId, tenantId), eq(memberships.userId, userId))),
     ...linkStaff(db, tenantId, userId, staffId),
     audit(db, actor, 'team.login_changed', userId, `${current.role} to ${role}`),

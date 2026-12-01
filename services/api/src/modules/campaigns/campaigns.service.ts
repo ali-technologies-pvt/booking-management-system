@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
 import {
   CAMPAIGNS_PER_DAY,
   type Campaign,
@@ -26,6 +26,7 @@ export const toCampaign = (row: Row): Campaign => ({
   message: row.message,
   promotionCode: row.promotionCode,
   audience: row.audience,
+  branchId: row.branchId,
   channels: row.channels,
   status: row.status,
   audienceSize: row.audienceSize,
@@ -44,6 +45,7 @@ const selectCampaign = (db: Database) =>
       message: campaigns.message,
       promotionId: campaigns.promotionId,
       audience: campaigns.audience,
+      branchId: campaigns.branchId,
       channels: campaigns.channels,
       status: campaigns.status,
       audienceSize: campaigns.audienceSize,
@@ -57,10 +59,23 @@ const selectCampaign = (db: Database) =>
     .from(campaigns)
     .leftJoin(promotions, eq(promotions.id, campaigns.promotionId));
 
-export const listCampaigns = async (db: Database, tenantId: string): Promise<Campaign[]> =>
+export const listCampaigns = async (
+  db: Database,
+  tenantId: string,
+  branchIds: string[] | null = null,
+): Promise<Campaign[]> =>
   (
     await selectCampaign(db)
-      .where(eq(campaigns.tenantId, tenantId))
+      .where(
+        and(
+          eq(campaigns.tenantId, tenantId),
+          branchIds
+            ? branchIds.length
+              ? inArray(campaigns.branchId, branchIds)
+              : sql`0`
+            : undefined,
+        ),
+      )
       .orderBy(desc(campaigns.createdAt))
       .limit(50)
       .all()
@@ -89,14 +104,20 @@ export const smsReady = async (db: Database, tenantId: string) =>
   );
 
 /** How many clients one audience reaches by email (with an address) and by text (everyone). */
-const reach = async (db: Database, tenantId: string, audience: CampaignAudience, nowMs: number) => {
+const reach = async (
+  db: Database,
+  tenantId: string,
+  audience: CampaignAudience,
+  nowMs: number,
+  branchId: string | null = null,
+) => {
   const row = await db
     .select({
       email: sql<number>`coalesce(sum(case when ${looksLikeEmail} then 1 else 0 end), 0)`,
       sms: count(),
     })
     .from(clients)
-    .where(campaignAudienceWhere(tenantId, audience, nowMs))
+    .where(campaignAudienceWhere(tenantId, audience, nowMs, 90, branchId))
     .get();
   return { email: Number(row?.email ?? 0), sms: Number(row?.sms ?? 0) };
 };
@@ -114,11 +135,12 @@ export const audienceCounts = async (
   db: Database,
   tenantId: string,
   nowMs = Date.now(),
+  branchId: string | null = null,
 ): Promise<Omit<CampaignAudienceCounts, 'emailReady'>> => {
   const [all, recent, lapsed, notAgreed, ready, today] = await Promise.all([
-    reach(db, tenantId, 'all', nowMs),
-    reach(db, tenantId, 'recent', nowMs),
-    reach(db, tenantId, 'lapsed', nowMs),
+    reach(db, tenantId, 'all', nowMs, branchId),
+    reach(db, tenantId, 'recent', nowMs, branchId),
+    reach(db, tenantId, 'lapsed', nowMs, branchId),
     db
       .select({ n: count() })
       .from(clients)
@@ -144,8 +166,9 @@ export const reachFor = async (
   audience: CampaignAudience,
   channels: CampaignChannel[],
   nowMs: number,
+  branchId: string | null = null,
 ): Promise<number> => {
-  const counts = await reach(db, tenantId, audience, nowMs);
+  const counts = await reach(db, tenantId, audience, nowMs, branchId);
   return channels.includes('sms') ? counts.sms : counts.email;
 };
 

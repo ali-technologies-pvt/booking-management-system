@@ -11,6 +11,7 @@ import { useDesign, usePrintPrescription } from './use-print';
 const sample: Prescription = {
   id: '00000000000000000000000000',
   appointmentId: null,
+  branchId: null,
   items: [
     {
       medicine: 'Hydrocortisone 1% cream',

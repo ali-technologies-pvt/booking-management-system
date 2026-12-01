@@ -1,3 +1,6 @@
+import { BranchAccess } from './branch-access';
+import { useBranches } from '../../app/branches';
+import { BranchTag } from '../../components/branch-switcher';
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, KeyRound, MessageCircle, Plus, Trash2, UserCog } from 'lucide-react';
@@ -112,6 +115,9 @@ export const AddLoginForm = ({
     email: '',
     role: (forStaff ? 'practitioner' : 'receptionist') as Role,
     staffId: forStaff?.id ?? '',
+    // A practitioner's login starts at their own branch; someone limited hands out their own.
+    branchIds: (forStaff ? [forStaff.branchId] : (session.user.branchIds ?? null)) as
+      string[] | null,
   });
   const add = useMutation({
     mutationFn: () =>
@@ -120,6 +126,7 @@ export const AddLoginForm = ({
         email: form.email.trim(),
         role: form.role,
         staffId: form.staffId || null,
+        branchIds: form.role === 'owner' ? null : form.branchIds,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['team-logins'] }),
   });
@@ -228,6 +235,12 @@ export const AddLoginForm = ({
           )}
         </Field>
       )}
+      {form.role === 'owner' ? null : (
+        <BranchAccess
+          value={form.branchIds}
+          onChange={(branchIds) => setForm({ ...form, branchIds })}
+        />
+      )}
       <Button type="submit" size="lg" loading={add.isPending}>
         Create login
       </Button>
@@ -238,6 +251,7 @@ export const AddLoginForm = ({
 /** Everyone who can sign in, with their role and the calendar they work in. */
 export const TeamLogins = ({ staff }: { staff: Staff[] }) => {
   const { api, session } = useSignedIn();
+  const { multi, nameOf } = useBranches();
   const queryClient = useQueryClient();
   const logins = useQuery({ queryKey: ['team-logins'], queryFn: api.teamLogins });
   const [adding, setAdding] = useState(false);
@@ -291,6 +305,13 @@ export const TeamLogins = ({ staff }: { staff: Staff[] }) => {
                       {login.email}
                       {column ? `, calendar: ${column}` : ''}
                     </p>
+                    {multi && login.branchIds ? (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {login.branchIds.map((id) => (
+                          <BranchTag key={id} name={nameOf(id)} />
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
                   <Badge tone={login.role === 'practitioner' ? 'brand' : 'neutral'}>
                     {roleInfo[login.role].label}
@@ -382,8 +403,14 @@ const EditLogin = ({
   const { api, session } = useSignedIn();
   const [role, setRole] = useState<Role>(login.role);
   const [staffId, setStaffId] = useState(login.staffId ?? '');
+  const [branchIds, setBranchIds] = useState<string[] | null>(login.branchIds ?? null);
   const save = useMutation({
-    mutationFn: () => api.updateTeamLogin(login.userId, { role, staffId: staffId || null }),
+    mutationFn: () =>
+      api.updateTeamLogin(login.userId, {
+        role,
+        staffId: staffId || null,
+        branchIds: role === 'owner' ? null : branchIds,
+      }),
     onSuccess: onDone,
   });
   const remove = useMutation({
@@ -430,6 +457,7 @@ const EditLogin = ({
           </Select>
         )}
       </Field>
+      {role === 'owner' ? null : <BranchAccess value={branchIds} onChange={setBranchIds} />}
       <Button size="lg" loading={save.isPending} onClick={() => save.mutate()}>
         Save
       </Button>

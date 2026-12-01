@@ -1,6 +1,6 @@
-import { and, eq, gte, lt } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt } from 'drizzle-orm';
 import { addDays, localDateAt, localToUtc } from '@platform/scheduling';
-import { MAX_REPORT_DAYS, type Report, type ReportQuery } from '@platform/contracts';
+import { MAX_REPORT_DAYS, taxPart, type Report, type ReportQuery } from '@platform/contracts';
 import { appointments, clients, services, staff, type Database } from '@platform/db';
 import { AppError } from '../../lib/errors';
 
@@ -15,6 +15,17 @@ export interface ReportRow {
   serviceName: string;
   staffId: string;
   staffName: string;
+  branchId: string;
+  currency: string;
+}
+
+export interface ReportBranch {
+  id: string;
+  name: string;
+  currency: string;
+  taxName: string | null;
+  taxRateBps: number;
+  pricesIncludeTax: boolean;
 }
 
 const COUNTED = new Set(['confirmed', 'checked_in', 'completed']);
@@ -31,8 +42,34 @@ const daysBetween = (from: string, to: string): string[] => {
 /** Turns the visits in a range into the numbers on the Reports page. Pure, so it is easy to test. */
 export const buildReport = (
   rows: readonly ReportRow[],
-  input: { query: ReportQuery; timeZone: string; currency: string; newClients: number },
+  input: {
+    query: ReportQuery;
+    timeZone: string;
+    currency: string;
+    newClients: number;
+    branches?: readonly ReportBranch[];
+  },
 ): Report => {
+  const branchStats = new Map(
+    (input.branches ?? []).map((b) => [
+      b.id,
+      {
+        branchId: b.id,
+        name: b.name,
+        currency: b.currency,
+        bookings: 0,
+        completed: 0,
+        cancelled: 0,
+        noShows: 0,
+        earnedMinor: 0,
+        upcomingMinor: 0,
+        taxMinor: 0,
+        taxName: b.taxName,
+        rate: { taxRateBps: b.taxRateBps, pricesIncludeTax: b.pricesIncludeTax },
+      },
+    ]),
+  );
+  let mixedCurrency = false;
   const { query, timeZone } = input;
   const daily = new Map(
     daysBetween(query.from, query.to).map((date) => [date, { date, bookings: 0, revenueMinor: 0 }]),
@@ -51,7 +88,26 @@ export const buildReport = (
   };
   let online = 0;
 
-  for (const row of rows) {
+  for (const original of rows) {
+    const place = branchStats.get(original.branchId);
+    if (place) {
+      if (original.status === 'cancelled') place.cancelled += 1;
+      if (original.status === 'no_show') place.noShows += 1;
+      if (COUNTED.has(original.status)) {
+        place.bookings += 1;
+        if (original.status === 'completed') place.completed += 1;
+        if (original.status === 'confirmed') place.upcomingMinor += original.priceMinor;
+        else {
+          place.earnedMinor += original.priceMinor;
+          place.taxMinor += taxPart(original.priceMinor, place.rate);
+        }
+      }
+    }
+    // Money in another currency is never added to this one; its branch row shows it.
+    const foreign = original.currency !== input.currency;
+    if (foreign && COUNTED.has(original.status)) mixedCurrency = true;
+    const row = foreign ? { ...original, priceMinor: 0, discountMinor: 0 } : original;
+
     if (row.status === 'cancelled') totals.cancelled += 1;
     if (row.status === 'no_show') totals.noShows += 1;
     if (!COUNTED.has(row.status)) continue;
@@ -117,6 +173,8 @@ export const buildReport = (
     services: ranked(byService.values()),
     team: ranked(byStaff.values()),
     promos: [...byPromo.values()].sort((a, b) => b.uses - a.uses),
+    branches: [...branchStats.values()].map(({ rate: _rate, ...b }) => b),
+    mixedCurrency,
   };
 };
 
@@ -126,7 +184,14 @@ const checkedIn = (rows: readonly ReportRow[]) =>
 /** Loads the visits for the range (in the business's own days) and builds the report. */
 export const loadReport = async (
   db: Database,
-  business: { tenantId: string; timeZone: string; currency: string },
+  business: {
+    tenantId: string;
+    timeZone: string;
+    currency: string;
+    /** Only these branches (null = all); each also gets its own row. */
+    branchIds: string[] | null;
+    branches: readonly ReportBranch[];
+  },
   query: ReportQuery,
 ): Promise<Report> => {
   if (query.to < query.from)
@@ -150,6 +215,8 @@ export const loadReport = async (
         serviceName: services.name,
         staffId: appointments.staffId,
         staffName: staff.displayName,
+        branchId: appointments.branchId,
+        currency: appointments.currency,
       })
       .from(appointments)
       .innerJoin(services, eq(services.id, appointments.serviceId))
@@ -159,6 +226,7 @@ export const loadReport = async (
           eq(appointments.tenantId, business.tenantId),
           gte(appointments.startsAt, start),
           lt(appointments.startsAt, end),
+          business.branchIds ? inArray(appointments.branchId, business.branchIds) : undefined,
         ),
       )
       .all(),
@@ -180,5 +248,8 @@ export const loadReport = async (
     timeZone: business.timeZone,
     currency: business.currency,
     newClients: joined.length,
+    branches: business.branchIds
+      ? business.branches.filter((b) => business.branchIds?.includes(b.id))
+      : business.branches,
   });
 };

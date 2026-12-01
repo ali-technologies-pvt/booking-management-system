@@ -1,5 +1,5 @@
 import {
-  amountDueNow,
+  amountDueForBooking,
   clientChangeableStatuses,
   type Appointment,
   type ClientBooking,
@@ -14,7 +14,8 @@ import { paymentsForAppointment } from '../payments/payments.repository';
 import { updateAppointmentStatus } from '../appointments/appointments.service';
 import { loadServiceAndStaff } from '../bookings/bookings.service';
 import { buildSlotRequest, calendarFor } from '../bookings/calendar';
-import { findDefaultBranch } from '../tenants/tenants.repository';
+import { findBranchForStaff } from '../branches/branches.repository';
+import { assertRoomFree } from '../branches/branch-booking';
 
 const HOUR_MS = 3_600_000;
 
@@ -41,7 +42,7 @@ export const toClientBooking = async (
     ]);
     payment = {
       // The deposit is worked out from what the client actually pays, after any promo code.
-      dueMinor: full ? amountDueNow({ ...full, priceMinor }) : priceMinor,
+      dueMinor: full ? amountDueForBooking(full, { priceMinor, currency }) : priceMinor,
       paid: attempts.some((p) => p.status === 'paid'),
     };
   }
@@ -52,6 +53,7 @@ export const toClientBooking = async (
     endsAt,
     service,
     staff,
+    branch: appointment.branch,
     priceMinor,
     currency,
     paymentMethod,
@@ -122,7 +124,7 @@ export const rescheduleByClient = async (
     appointment.service.id,
     appointment.staff.id,
   );
-  const branch = await findDefaultBranch(db, tenant.id);
+  const branch = await findBranchForStaff(db, tenant.id, tenant.currency, staff.id);
   // The visit keeps its own length, which a package may have set.
   const lengthMin = (Date.parse(appointment.endsAt) - Date.parse(appointment.startsAt)) / 60_000;
   const request = buildSlotRequest({
@@ -132,7 +134,16 @@ export const rescheduleByClient = async (
     startsAt: Date.parse(startsAt),
     timeZone: branch.timezone,
     minNoticeMin: tenant.settings.minNoticeMin,
+    branchHours: branch.openingHours,
   });
+  const moveStart = Date.parse(startsAt);
+  await assertRoomFree(
+    db,
+    tenant.id,
+    branch,
+    { start: moveStart, end: moveStart + lengthMin * 60_000 },
+    appointment.id,
+  );
 
   const result = await calendarFor(env, tenant.id, staff.id).moveAppointment(
     request,

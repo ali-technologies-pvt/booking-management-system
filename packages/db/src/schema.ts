@@ -63,7 +63,38 @@ export const branches = sqliteTable(
     address: text('address'),
     phone: text('phone'),
     isDefault: integer('is_default', { mode: 'boolean' }).notNull().default(false),
+    /** Where the branch is. Country drives currency, tax and compliance defaults. */
+    city: text('city'),
+    region: text('region'),
+    postalCode: text('postal_code'),
+    country: text('country', { enum: ['US', 'GB', 'PK'] }),
+    /** Prices at this branch are charged in this currency. Null means the business currency. */
+    currency: text('currency', { enum: ['USD', 'GBP', 'PKR'] }),
+    email: text('email'),
+    mapUrl: text('map_url'),
+    /** JSON list of { weekday, startMin, endMin }. Empty means the team's own hours decide. */
+    openingHours: text('opening_hours', { mode: 'json' })
+      .$type<{ weekday: number; startMin: number; endMin: number }[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    /** Treatment rooms: at most this many visits at the same time. 0 means no limit. */
+    rooms: integer('rooms').notNull().default(0),
+    active: integer('active', { mode: 'boolean' }).notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+    /** Tax shown to clients and used in reports, e.g. "VAT" at 2000 basis points (20%). */
+    taxName: text('tax_name'),
+    taxRateBps: integer('tax_rate_bps').notNull().default(0),
+    taxNumber: text('tax_number'),
+    pricesIncludeTax: integer('prices_include_tax', { mode: 'boolean' }).notNull().default(true),
+    /** Which privacy rules apply to patient data here: hipaa, uk_gdpr, pk_pdpa or none. */
+    compliance: text('compliance', { enum: ['hipaa', 'uk_gdpr', 'pk_pdpa', 'none'] })
+      .notNull()
+      .default('none'),
+    /** Optional sender for this branch only, under the business's own WhatsApp and SMS accounts. */
+    whatsappPhoneNumberId: text('whatsapp_phone_number_id'),
+    smsFrom: text('sms_from'),
     createdAt: createdAt(),
+    updatedAt: updatedAt(),
   },
   (t) => [index('branches_tenant_idx').on(t.tenantId)],
 );
@@ -97,6 +128,8 @@ export const memberships = sqliteTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     tenantId: tenantId(),
     role: text('role', { enum: ['owner', 'manager', 'receptionist', 'practitioner'] }).notNull(),
+    /** JSON list of branch ids this person may see. Null means every branch. */
+    branchIds: text('branch_ids', { mode: 'json' }).$type<string[] | null>(),
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.tenantId] })],
@@ -191,6 +224,27 @@ export const serviceStaff = sqliteTable(
   (t) => [primaryKey({ columns: [t.serviceId, t.staffId] })],
 );
 
+/**
+ * A service's price or availability at one branch. No row means the branch offers the service
+ * at its normal price (when the branch uses the business currency).
+ */
+export const serviceBranches = sqliteTable(
+  'service_branches',
+  {
+    tenantId: tenantId(),
+    serviceId: text('service_id')
+      .notNull()
+      .references(() => services.id, { onDelete: 'cascade' }),
+    branchId: text('branch_id')
+      .notNull()
+      .references(() => branches.id, { onDelete: 'cascade' }),
+    offered: integer('offered', { mode: 'boolean' }).notNull().default(true),
+    /** Price in the branch's currency. Null means the service's normal price. */
+    priceMinor: integer('price_minor'),
+  },
+  (t) => [primaryKey({ columns: [t.serviceId, t.branchId] })],
+);
+
 export const clients = sqliteTable(
   'clients',
   {
@@ -257,6 +311,7 @@ export const appointments = sqliteTable(
   (t) => [
     index('appointments_staff_time_idx').on(t.tenantId, t.staffId, t.startsAt),
     index('appointments_tenant_time_idx').on(t.tenantId, t.startsAt),
+    index('appointments_branch_time_idx').on(t.tenantId, t.branchId, t.startsAt),
     index('appointments_client_idx').on(t.tenantId, t.clientId),
     // Used by the reminder cron, which scans upcoming confirmed bookings across tenants.
     index('appointments_status_time_idx').on(t.status, t.startsAt),
@@ -448,6 +503,8 @@ export const campaigns = sqliteTable(
     message: text('message').notNull(),
     promotionId: text('promotion_id').references(() => promotions.id, { onDelete: 'set null' }),
     audience: text('audience', { enum: ['all', 'recent', 'lapsed'] }).notNull(),
+    /** Only clients who visited this branch. Null means every client. */
+    branchId: text('branch_id').references(() => branches.id, { onDelete: 'set null' }),
     /** JSON list of channels: email, sms. */
     channels: text('channels', { mode: 'json' }).$type<('email' | 'sms')[]>().notNull(),
     status: text('status', { enum: ['sending', 'sent', 'failed'] })
@@ -478,6 +535,7 @@ export const plans = sqliteTable('plans', {
   pricePkrMinor: integer('price_pkr_minor').notNull().default(0),
   maxStaff: integer('max_staff'),
   maxBookingsPerMonth: integer('max_bookings_per_month'),
+  maxBranches: integer('max_branches'),
   /** JSON: { onlinePayments, whatsapp, sms, promoCodes, reports, teamNotifications }. */
   features: text('features', { mode: 'json' }).notNull(),
   active: integer('active', { mode: 'boolean' }).notNull().default(true),
@@ -664,6 +722,8 @@ export const clinicalNotes = sqliteTable(
     clientId: text('client_id')
       .notNull()
       .references(() => clients.id, { onDelete: 'cascade' }),
+    /** The branch where this was written; records themselves are shared by every branch. */
+    branchId: text('branch_id').references(() => branches.id, { onDelete: 'set null' }),
     appointmentId: text('appointment_id').references(() => appointments.id, {
       onDelete: 'set null',
     }),
@@ -683,6 +743,8 @@ export const recordPhotos = sqliteTable(
     clientId: text('client_id')
       .notNull()
       .references(() => clients.id, { onDelete: 'cascade' }),
+    /** The branch where this was written; records themselves are shared by every branch. */
+    branchId: text('branch_id').references(() => branches.id, { onDelete: 'set null' }),
     appointmentId: text('appointment_id').references(() => appointments.id, {
       onDelete: 'set null',
     }),
@@ -706,6 +768,8 @@ export const prescriptions = sqliteTable(
     clientId: text('client_id')
       .notNull()
       .references(() => clients.id, { onDelete: 'cascade' }),
+    /** The branch where this was written; records themselves are shared by every branch. */
+    branchId: text('branch_id').references(() => branches.id, { onDelete: 'set null' }),
     appointmentId: text('appointment_id').references(() => appointments.id, {
       onDelete: 'set null',
     }),

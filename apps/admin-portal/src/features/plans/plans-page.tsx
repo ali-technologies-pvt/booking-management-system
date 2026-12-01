@@ -28,6 +28,7 @@ const blank: PlanInput = {
   pricePkrMinor: 0,
   maxStaff: null,
   maxBookingsPerMonth: null,
+  maxBranches: null,
   features: {
     onlinePayments: true,
     whatsapp: true,
@@ -105,6 +106,7 @@ export const PlansPage = () => {
                 </p>
                 <ul className="mt-6 flex flex-col gap-2 text-sm">
                   <li className="font-semibold">{limitText(plan.maxStaff, 'team members')}</li>
+                  <li className="font-semibold">{limitText(plan.maxBranches, 'branches')}</li>
                   <li className="font-semibold">
                     {limitText(plan.maxBookingsPerMonth, 'bookings a month')}
                   </li>
@@ -175,6 +177,7 @@ const PlanEditor = ({
   const [limits, setLimits] = useState({
     staff: initial.maxStaff?.toString() ?? '',
     bookings: initial.maxBookingsPerMonth?.toString() ?? '',
+    branches: initial.maxBranches?.toString() ?? '',
   });
 
   const done = () => {
@@ -199,6 +202,7 @@ const PlanEditor = ({
       pricePkrMinor: toMinor(prices.PKR),
       maxStaff: limits.staff.trim() ? Number(limits.staff) : null,
       maxBookingsPerMonth: limits.bookings.trim() ? Number(limits.bookings) : null,
+      maxBranches: limits.branches.trim() ? Number(limits.branches) : null,
     });
   };
   const error = save.error ?? remove.error;
@@ -274,6 +278,18 @@ const PlanEditor = ({
                 value={limits.bookings}
                 onChange={(e) =>
                   setLimits({ ...limits, bookings: e.target.value.replace(/\D/g, '') })
+                }
+              />
+            )}
+          </Field>
+          <Field label="Branches" hint="Locations a business can run. Empty means unlimited.">
+            {(p) => (
+              <Input
+                {...p}
+                inputMode="numeric"
+                value={limits.branches}
+                onChange={(e) =>
+                  setLimits({ ...limits, branches: e.target.value.replace(/\D/g, '') })
                 }
               />
             )}

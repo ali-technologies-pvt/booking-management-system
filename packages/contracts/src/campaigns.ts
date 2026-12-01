@@ -21,6 +21,8 @@ export const campaignInputSchema = z.object({
   message: z.string().trim().min(10, 'Write a few words for your clients').max(1500),
   promotionId: idSchema.nullable().default(null),
   audience: campaignAudienceSchema,
+  /** Only clients of one branch. Null sends to every branch's clients. */
+  branchId: idSchema.nullable().default(null),
   channels: z
     .array(campaignChannelSchema)
     .min(1, 'Pick at least one way to send it')
@@ -34,6 +36,7 @@ export const campaignSchema = z.object({
   message: z.string(),
   promotionCode: z.string().nullable(),
   audience: campaignAudienceSchema,
+  branchId: idSchema.nullable().default(null),
   channels: z.array(campaignChannelSchema),
   status: z.enum(['sending', 'sent', 'failed']),
   audienceSize: z.number().int(),

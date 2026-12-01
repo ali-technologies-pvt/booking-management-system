@@ -12,6 +12,7 @@ import type {
 } from '@platform/contracts';
 import { defaultPrescriptionDesign, letterheadTypes } from '@platform/contracts';
 import {
+  appointments,
   auditLogs,
   clinicalNotes,
   prescriptionDesigns,
@@ -58,7 +59,7 @@ const author = async (db: Database, actor: AuthContext) => {
   const staffId = await linkedStaffId(db, actor.tenantId, actor.userId);
   const column = staffId
     ? await db
-        .select({ displayName: staff.displayName, title: staff.title })
+        .select({ displayName: staff.displayName, title: staff.title, branchId: staff.branchId })
         .from(staff)
         .where(eq(staff.id, staffId))
         .get()
@@ -66,7 +67,30 @@ const author = async (db: Database, actor: AuthContext) => {
   return {
     name: column?.displayName ?? user?.name ?? 'Team member',
     title: column?.title ?? null,
+    branchId: column?.branchId ?? null,
   };
+};
+
+/**
+ * Which branch a new note, photo or prescription is tagged with: the visit's branch, else the
+ * branch picked in the switcher, else the branch the writer works at.
+ */
+const entryBranch = async (
+  db: Database,
+  tenantId: string,
+  appointmentId: string | null,
+  picked: string | null,
+  writerBranch: string | null,
+): Promise<string | null> => {
+  if (appointmentId) {
+    const visit = await db
+      .select({ branchId: appointments.branchId })
+      .from(appointments)
+      .where(and(eq(appointments.tenantId, tenantId), eq(appointments.id, appointmentId)))
+      .get();
+    if (visit) return visit.branchId;
+  }
+  return picked ?? writerBranch;
 };
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -118,6 +142,7 @@ export const loadPatientRecord = async (
     noteRows.map(async (row) => ({
       id: row.id,
       appointmentId: row.appointmentId,
+      branchId: row.branchId,
       body: await decryptSecret(row.bodyEncrypted, key),
       authorName: row.authorName,
       createdAt: iso(row.createdAt),
@@ -126,6 +151,7 @@ export const loadPatientRecord = async (
   const photos: RecordPhoto[] = photoRows.map((row) => ({
     id: row.id,
     appointmentId: row.appointmentId,
+    branchId: row.branchId,
     caption: row.caption,
     authorName: row.authorName,
     takenAt: iso(row.takenAt),
@@ -139,6 +165,7 @@ export const loadPatientRecord = async (
       spentMinor: visited.reduce((sum, a) => sum + a.priceMinor, 0),
       lastVisitAt: last,
       nextVisitAt: upcoming[0]?.startsAt ?? null,
+      branchIds: [...new Set(history.map((a) => a.branch?.id).filter((id) => id !== undefined))],
     },
     appointments: [...history].sort((a, b) => b.startsAt.localeCompare(a.startsAt)),
     notes,
@@ -155,6 +182,7 @@ const toPrescription = async (
   return {
     id: row.id,
     appointmentId: row.appointmentId,
+    branchId: row.branchId,
     items: data.items,
     advice: data.advice,
     followUpOn: row.followUpOn,
@@ -170,6 +198,7 @@ export const addNote = async (
   actor: AuthContext,
   clientId: string,
   input: AddClinicalNoteInput,
+  pickedBranch: string | null = null,
 ): Promise<ClinicalNote> => {
   if (!(await findClient(db, actor.tenantId, clientId))) throw notFound('Patient');
   const who = await author(db, actor);
@@ -178,6 +207,13 @@ export const addNote = async (
     tenantId: actor.tenantId,
     clientId,
     appointmentId: input.appointmentId,
+    branchId: await entryBranch(
+      db,
+      actor.tenantId,
+      input.appointmentId,
+      pickedBranch,
+      who.branchId,
+    ),
     authorUserId: actor.userId,
     authorName: who.name,
     bodyEncrypted: await encryptSecret(input.body, key),
@@ -190,6 +226,7 @@ export const addNote = async (
   return {
     id: row.id,
     appointmentId: row.appointmentId,
+    branchId: row.branchId,
     body: input.body,
     authorName: who.name,
     createdAt: iso(row.createdAt),
@@ -202,6 +239,7 @@ export const addPrescription = async (
   actor: AuthContext,
   clientId: string,
   input: AddPrescriptionInput,
+  pickedBranch: string | null = null,
 ): Promise<Prescription> => {
   if (!(await findClient(db, actor.tenantId, clientId))) throw notFound('Patient');
   const who = await author(db, actor);
@@ -210,6 +248,13 @@ export const addPrescription = async (
     tenantId: actor.tenantId,
     clientId,
     appointmentId: input.appointmentId,
+    branchId: await entryBranch(
+      db,
+      actor.tenantId,
+      input.appointmentId,
+      pickedBranch,
+      who.branchId,
+    ),
     prescriberUserId: actor.userId,
     prescriberName: who.name,
     prescriberTitle: who.title,
@@ -233,12 +278,20 @@ export const addPhotoRow = async (
     caption: string | null;
     appointmentId: string | null;
   },
+  pickedBranch: string | null = null,
 ): Promise<RecordPhoto> => {
   const who = await author(db, actor);
   const row = {
     id: newId(),
     tenantId: actor.tenantId,
     ...input,
+    branchId: await entryBranch(
+      db,
+      actor.tenantId,
+      input.appointmentId,
+      pickedBranch,
+      who.branchId,
+    ),
     authorUserId: actor.userId,
     authorName: who.name,
     consentAt: Date.now(),
@@ -251,6 +304,7 @@ export const addPhotoRow = async (
   return {
     id: row.id,
     appointmentId: row.appointmentId,
+    branchId: row.branchId,
     caption: row.caption,
     authorName: who.name,
     takenAt: iso(row.takenAt),

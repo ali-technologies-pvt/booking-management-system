@@ -50,6 +50,9 @@ const SettingsPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import('./features/profile/profile-page').then((m) => ({ default: m.ProfilePage })),
 );
+const BranchesPage = lazy(() =>
+  import('./features/branches/branches-page').then((m) => ({ default: m.BranchesPage })),
+);
 const TeamPage = lazy(() =>
   import('./features/team/team-page').then((m) => ({ default: m.TeamPage })),
 );
@@ -150,6 +153,14 @@ const router = createBrowserRouter(
                   element: (
                     <RequirePermission permission="viewReports">
                       <ReportsPage />
+                    </RequirePermission>
+                  ),
+                },
+                {
+                  path: 'branches',
+                  element: (
+                    <RequirePermission permission="manageBranches">
+                      <BranchesPage />
                     </RequirePermission>
                   ),
                 },

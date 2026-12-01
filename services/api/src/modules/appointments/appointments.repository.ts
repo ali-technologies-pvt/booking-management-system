@@ -3,6 +3,7 @@ import type { Appointment, AppointmentStatus } from '@platform/contracts';
 import {
   appointmentEvents,
   appointments,
+  branches,
   clients,
   services,
   staff,
@@ -31,6 +32,8 @@ const appointmentColumns = {
   clientName: clients.name,
   clientPhone: clients.phone,
   clientEmail: clients.email,
+  branchId: appointments.branchId,
+  branchName: branches.name,
 };
 
 type AppointmentRow = Awaited<ReturnType<ReturnType<typeof baseQuery>['all']>>[number];
@@ -48,6 +51,7 @@ const toAppointment = (row: AppointmentRow): Appointment => ({
     phone: row.clientPhone,
     email: row.clientEmail,
   },
+  branch: { id: row.branchId, name: row.branchName },
   priceMinor: row.priceMinor,
   currency: row.currency,
   paymentMethod: row.paymentMethod,
@@ -63,7 +67,8 @@ const baseQuery = (db: Database) =>
     .from(appointments)
     .innerJoin(services, eq(services.id, appointments.serviceId))
     .innerJoin(staff, eq(staff.id, appointments.staffId))
-    .innerJoin(clients, eq(clients.id, appointments.clientId));
+    .innerJoin(clients, eq(clients.id, appointments.clientId))
+    .innerJoin(branches, eq(branches.id, appointments.branchId));
 
 export const findAppointment = async (
   db: Database,
@@ -90,7 +95,14 @@ export const findAppointmentByHold = async (
 export const listAppointments = async (
   db: Database,
   tenantId: string,
-  range: { from: number; to: number; staffId?: string; clientId?: string },
+  range: {
+    from: number;
+    to: number;
+    staffId?: string;
+    clientId?: string;
+    /** Only these branches; null or missing means every branch. */
+    branchIds?: string[] | null;
+  },
 ): Promise<Appointment[]> => {
   const filters = [
     eq(appointments.tenantId, tenantId),
@@ -99,6 +111,10 @@ export const listAppointments = async (
   ];
   if (range.staffId) filters.push(eq(appointments.staffId, range.staffId));
   if (range.clientId) filters.push(eq(appointments.clientId, range.clientId));
+  if (range.branchIds) {
+    if (range.branchIds.length === 0) return [];
+    filters.push(inArray(appointments.branchId, range.branchIds));
+  }
   const rows = await baseQuery(db)
     .where(and(...filters))
     .orderBy(asc(appointments.startsAt))

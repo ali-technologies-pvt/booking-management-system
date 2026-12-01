@@ -10,6 +10,8 @@ export const teamLoginSchema = z.object({
   role: roleSchema,
   /** The team member (calendar column) this login belongs to. Practitioners see only theirs. */
   staffId: idSchema.nullable(),
+  /** Branches this login can see. Null means every branch (owners always see every branch). */
+  branchIds: z.array(idSchema).nullable().default(null),
   lastLoginAt: instantSchema.nullable(),
   joinedAt: instantSchema,
 });
@@ -21,6 +23,7 @@ export const addTeamLoginInputSchema = z
     email: emailSchema,
     role: roleSchema,
     staffId: idSchema.nullable().default(null),
+    branchIds: z.array(idSchema).min(1, 'Pick at least one branch').nullable().default(null),
   })
   .refine((v) => v.role !== 'practitioner' || v.staffId !== null, {
     message: 'Choose which team member this login is for',
@@ -31,6 +34,7 @@ export type AddTeamLoginInput = z.infer<typeof addTeamLoginInputSchema>;
 export const updateTeamLoginInputSchema = z.object({
   role: roleSchema.optional(),
   staffId: idSchema.nullable().optional(),
+  branchIds: z.array(idSchema).min(1, 'Pick at least one branch').nullable().optional(),
 });
 export type UpdateTeamLoginInput = z.infer<typeof updateTeamLoginInputSchema>;
 

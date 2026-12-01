@@ -29,6 +29,7 @@ import { tenantRoutes } from './modules/tenants/tenants.routes';
 import { teamRoutes } from './modules/team/team.routes';
 import { profileRoutes } from './modules/profiles/profiles.routes';
 import { recordRoutes } from './modules/records/records.routes';
+import { branchRoutes } from './modules/branches/branches.routes';
 
 /**
  * Builds the API. Every route lives under /v1 so a future /v2 can run side by side.
@@ -45,6 +46,7 @@ export const createApp = () => {
     .route('/', tenantRoutes)
     .route('/auth', authRoutes)
     .route('/', catalogRoutes)
+    .route('/', branchRoutes)
     .route('/', mediaRoutes)
     .route('/', customerRoutes)
     .route('/', staffRoutes)
@@ -97,7 +99,7 @@ export const createApp = () => {
         allowedOrigins(c.env.ALLOWED_ORIGINS, c.env.ROOT_DOMAIN).some((rule) => rule(origin))
           ? origin
           : null,
-      allowHeaders: ['Content-Type', 'Authorization', 'X-Tenant', 'X-Request-Id'],
+      allowHeaders: ['Content-Type', 'Authorization', 'X-Tenant', 'X-Branch', 'X-Request-Id'],
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
       exposeHeaders: ['X-Request-Id'],
       maxAge: 600,

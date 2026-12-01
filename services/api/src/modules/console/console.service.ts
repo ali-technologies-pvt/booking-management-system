@@ -14,6 +14,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import {
+  complianceByCountry,
   currencyByCountry,
   defaultBranding,
   defaultTenantSettings,
@@ -107,6 +108,7 @@ const toPlan = (row: PlanRow, businesses: number): Plan => ({
   pricePkrMinor: row.pricePkrMinor,
   maxStaff: row.maxStaff,
   maxBookingsPerMonth: row.maxBookingsPerMonth,
+  maxBranches: row.maxBranches,
   features: planFeaturesSchema.catch(allFeatures).parse(row.features),
   active: row.active,
   sortOrder: row.sortOrder,
@@ -514,6 +516,10 @@ export const createTenant = async (
       name: input.businessName,
       timezone: input.timezone,
       isDefault: true,
+      country: input.country,
+      currency: currencyByCountry[input.country],
+      compliance: complianceByCountry[input.country],
+      updatedAt: Date.now(),
     }),
     ...(password
       ? [

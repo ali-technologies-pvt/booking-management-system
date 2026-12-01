@@ -19,7 +19,12 @@ import {
 import { verifyBookingLink } from '@platform/secrets';
 import type { AppEnv } from '../../env';
 import { requireFeature } from '../console/entitlements';
-import { requireAuth, requirePermission } from '../../middleware/auth';
+import {
+  assertBranchAccess,
+  branchScope,
+  requireAuth,
+  requirePermission,
+} from '../../middleware/auth';
 import { AppError, notFound } from '../../lib/errors';
 import { newId } from '../../lib/ids';
 import { parse, readJson } from '../../lib/validate';
@@ -47,16 +52,20 @@ const businessDetails = async (db: Database, tenantId: string) => {
 };
 
 /** Offers and announcements to clients who agreed to hear from the business. */
+const campaignBranch = (c: {
+  var: { branchId: string | null; auth: { branchIds?: string[] | null } };
+}) => c.var.branchId ?? c.var.auth.branchIds?.[0] ?? null;
+
 export const campaignRoutes = new Hono<AppEnv>()
   .use('/campaigns/*', requireAuth, requirePermission('manageCatalog'))
   .use('/campaigns', requireAuth, requirePermission('manageCatalog'))
   .get('/campaigns', async (c) =>
-    c.json({ data: await listCampaigns(c.var.db, c.var.auth.tenantId) }),
+    c.json({ data: await listCampaigns(c.var.db, c.var.auth.tenantId, branchScope(c)) }),
   )
   .get('/campaigns/audience', async (c) =>
     c.json({
       data: {
-        ...(await audienceCounts(c.var.db, c.var.auth.tenantId)),
+        ...(await audienceCounts(c.var.db, c.var.auth.tenantId, Date.now(), campaignBranch(c))),
         emailReady: emailSettingsFromEnv(c.env) !== null,
       },
     }),
@@ -81,7 +90,14 @@ export const campaignRoutes = new Hono<AppEnv>()
     if (input.promotionId && !(await promotionInTenant(db, tenantId, input.promotionId))) {
       throw notFound('Promo code');
     }
-    const size = await reachFor(db, tenantId, input.audience, input.channels, now);
+    // One branch's clients: the one chosen, else the one picked in the switcher. People limited
+    // to some branches can only write to their own branches' clients.
+    const branchId = input.branchId ?? c.var.branchId;
+    if (branchId) assertBranchAccess(c, branchId);
+    else if (c.var.auth.branchIds) {
+      throw new AppError('FORBIDDEN', 'Pick one of your branches to send to');
+    }
+    const size = await reachFor(db, tenantId, input.audience, input.channels, now, branchId);
     if (size === 0) {
       throw new AppError('VALIDATION_FAILED', 'Nobody in this group has agreed to get offers yet', {
         fields: [{ path: 'audience', message: 'Nobody to send to' }],
@@ -96,6 +112,7 @@ export const campaignRoutes = new Hono<AppEnv>()
       message: input.message,
       promotionId: input.promotionId,
       audience: input.audience,
+      branchId,
       channels: input.channels,
       audienceSize: size,
       createdBy: c.var.auth.userId,

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { can, type Permission } from '@platform/contracts';
+import { BranchesProvider } from './branches';
 import { BusinessProvider } from './business';
 import { useSession, useSignedIn } from './session';
 
@@ -11,7 +12,9 @@ export const RequireSession = () => {
   if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   return (
     <BusinessProvider>
-      <Outlet />
+      <BranchesProvider>
+        <Outlet />
+      </BranchesProvider>
     </BusinessProvider>
   );
 };

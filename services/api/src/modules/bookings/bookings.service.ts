@@ -25,7 +25,7 @@ import {
 } from '../promotions/promotions.repository';
 import { upsertClient } from '../clients/clients.repository';
 import { findStaff } from '../staff/staff.repository';
-import { findDefaultBranch } from '../tenants/tenants.repository';
+import { assertRoomFree, serviceAtStaffBranch } from '../branches/branch-booking';
 import { buildSlotRequest, calendarFor } from './calendar';
 
 /** Loads a bookable service and a staff member who performs it, or explains why not. */
@@ -75,7 +75,13 @@ export const holdSlot = async (
   const loaded = await loadServiceAndStaff(db, tenant.id, input.serviceId, input.staffId);
   const { staff } = loaded;
   const { service } = bookedService(loaded.service, input.packageId);
-  const branch = await findDefaultBranch(db, tenant.id);
+  const { branch } = await serviceAtStaffBranch(
+    db,
+    tenant.id,
+    tenant.currency,
+    loaded.service,
+    staff.id,
+  );
   const request = buildSlotRequest({
     tenantId: tenant.id,
     service,
@@ -83,6 +89,12 @@ export const holdSlot = async (
     startsAt: Date.parse(input.startsAt),
     timeZone: branch.timezone,
     minNoticeMin: tenant.settings.minNoticeMin,
+    branchHours: branch.openingHours,
+  });
+  const startsAt = Date.parse(input.startsAt);
+  await assertRoomFree(db, tenant.id, branch, {
+    start: startsAt,
+    end: startsAt + service.durationMin * 60_000,
   });
 
   const result = await calendarFor(env, tenant.id, staff.id).placeHold(
@@ -135,7 +147,15 @@ export const confirmBooking = async (
   }
   // The hold only knows the service, so the package is sent again. Its length must match the
   // time that was held, or a short package's hold could be booked as a long one.
-  const { service, package: chosen } = bookedService(found, input.packageId);
+  // Priced at the branch where this person works, in that branch's currency.
+  const { branch, service: local } = await serviceAtStaffBranch(
+    db,
+    tenant.id,
+    tenant.currency,
+    found,
+    hold.staffId,
+  );
+  const { service, package: chosen } = bookedService(local, input.packageId);
   if (hold.endsAt - hold.startsAt !== service.durationMin * 60_000) {
     throw new AppError(
       'HOLD_NOT_FOUND',
@@ -153,7 +173,7 @@ export const confirmBooking = async (
   }
   if (
     input.paymentMethod === 'card' &&
-    !(await takesOnlinePayments(db, tenant.id, tenant.currency))
+    !(await takesOnlinePayments(db, tenant.id, branch.currency))
   ) {
     throw new AppError(
       'VALIDATION_FAILED',
@@ -161,7 +181,6 @@ export const confirmBooking = async (
     );
   }
 
-  const branch = await findDefaultBranch(db, tenant.id);
   const clientId = await upsertClient(db, tenant.id, input.client);
 
   // A promo code is used up before the booking is made, in one atomic step, so two clients
@@ -195,7 +214,7 @@ export const confirmBooking = async (
       priceMinor: service.priceMinor - discountMinor,
       discountMinor,
       promoCode: input.promoCode,
-      currency: tenant.currency,
+      currency: branch.currency,
       paymentMethod: input.paymentMethod,
       notes: input.notes,
       actorUserId: null,

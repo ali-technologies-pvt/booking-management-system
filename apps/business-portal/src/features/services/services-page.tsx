@@ -20,7 +20,7 @@ export const ServicesPage = () => {
   const welcome = params.get('welcome') === '1';
   const [editing, setEditing] = useState<Editing>(null);
   const services = useQuery({ queryKey: ['services'], queryFn: () => api.services() });
-  const staff = useQuery({ queryKey: ['staff'], queryFn: () => api.staff() });
+  const staff = useQuery({ queryKey: ['staff', 'every-branch'], queryFn: () => api.staff(true) });
 
   const [category, setCategory] = useState(ALL);
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { Report } from '@platform/contracts';
+import type { BranchReport, Currency, Report } from '@platform/contracts';
 import { addDaysTo, formatMoney, formatShortDate, todayIn } from '@platform/sdk';
 import {
   AreaChart,
@@ -18,6 +18,7 @@ import {
   Segmented,
   Skeleton,
 } from '@platform/ui';
+import { useBranches } from '../../app/branches';
 import { useBusiness } from '../../app/business';
 import { useSignedIn } from '../../app/session';
 import { compactMoney, wholeMoney } from '../../lib/money';
@@ -52,6 +53,72 @@ const series = (
 };
 
 /** How the business is doing: visits, money, busiest treatments and people. */
+/** Branches side by side, each in its own currency, with the tax inside its takings. */
+const BranchTable = ({ rows }: { rows: BranchReport[] }) => {
+  const best = Math.max(1, ...rows.map((r) => r.bookings));
+  return (
+    <Panel
+      title={rows.length > 1 ? 'Branches side by side' : 'This branch'}
+      subtitle="Each branch in its own currency. Tax is worked out from its tax rate."
+    >
+      <div className="-mx-5 overflow-x-auto sm:-mx-6">
+        <table className="w-full min-w-[640px] text-sm">
+          <thead>
+            <tr className="border-b border-line text-left text-xs font-semibold tracking-wide text-ink-faint uppercase">
+              <th className="px-5 py-2.5 sm:px-6">Branch</th>
+              <th className="px-3 py-2.5">Visits</th>
+              <th className="px-3 py-2.5 text-right">Takings</th>
+              <th className="px-3 py-2.5 text-right">To come</th>
+              <th className="px-3 py-2.5 text-right">Tax</th>
+              <th className="px-5 py-2.5 text-right sm:px-6">Missed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => {
+              const cur = r.currency as Currency;
+              return (
+                <tr key={r.branchId} className="border-b border-line/70 last:border-0">
+                  <td className="px-5 py-3 sm:px-6">
+                    <span className="flex items-center gap-2 font-semibold text-ink">
+                      <span
+                        className={`size-2.5 rounded-full ${i === 0 ? 'bg-brand' : 'bg-brand-accent'}`}
+                      />
+                      {r.name}
+                    </span>
+                  </td>
+                  <td className="px-3 py-3">
+                    <div className="flex items-center gap-2">
+                      <span className="num w-8 font-semibold text-ink">{r.bookings}</span>
+                      <span className="h-1.5 w-24 overflow-hidden rounded-full bg-surface-muted">
+                        <span
+                          className="block h-full origin-left rounded-full bg-brand animate-grow-x"
+                          style={{ width: `${(r.bookings / best) * 100}%` }}
+                        />
+                      </span>
+                    </div>
+                  </td>
+                  <td className="num px-3 py-3 text-right font-semibold text-ink">
+                    {wholeMoney(r.earnedMinor, cur)}
+                  </td>
+                  <td className="num px-3 py-3 text-right text-ink-muted">
+                    {wholeMoney(r.upcomingMinor, cur)}
+                  </td>
+                  <td className="num px-3 py-3 text-right text-ink-muted">
+                    {r.taxMinor ? `${wholeMoney(r.taxMinor, cur)} ${r.taxName ?? ''}` : '–'}
+                  </td>
+                  <td className="num px-5 py-3 text-right text-ink-muted sm:px-6">
+                    {r.noShows + r.cancelled}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
+  );
+};
+
 export const ReportsPage = () => {
   const { api } = useSignedIn();
   const business = useBusiness();
@@ -66,7 +133,10 @@ export const ReportsPage = () => {
     enabled: valid,
   });
   const data = report.data;
-  const money = (minor: number) => wholeMoney(minor, business.currency);
+  const { current, multi } = useBranches();
+  // Money is in the report's own currency: a picked branch's, else the business's.
+  const currency = (data?.currency ?? business.currency) as Currency;
+  const money = (minor: number) => wholeMoney(minor, currency);
 
   const choose = (value: Preset) => {
     setPreset(value);
@@ -79,7 +149,7 @@ export const ReportsPage = () => {
         title="Reports"
         subtitle={
           data
-            ? `${formatShortDate(data.from, business.country)} to ${formatShortDate(data.to, business.country)}`
+            ? `${multi ? `${current ? current.name : 'All branches'} · ` : ''}${formatShortDate(data.from, business.country)} to ${formatShortDate(data.to, business.country)}`
             : 'Visits and money for the days you pick.'
         }
         actions={<Segmented label="Period" value={preset} onChange={choose} options={PRESETS} />}
@@ -176,6 +246,15 @@ export const ReportsPage = () => {
             ))}
           </div>
 
+          {data.mixedCurrency ? (
+            <Notice tone="warn">
+              Some branches charge in another currency. Takings above are in {currency} only; each
+              branch's own takings are in the table below. Pick a branch to see its full report.
+            </Notice>
+          ) : null}
+
+          {multi && data.branches.length > 0 ? <BranchTable rows={data.branches} /> : null}
+
           <Panel
             title={measure === 'money' ? 'Takings over time' : 'Visits over time'}
             subtitle={
@@ -198,7 +277,7 @@ export const ReportsPage = () => {
                 key={`${data.from}-money`}
                 ariaLabel="Takings over time"
                 data={series(data, (d) => d.revenueMinor, business.country)}
-                format={(n) => formatMoney(Math.round(n), business.currency)}
+                format={(n) => formatMoney(Math.round(n), currency)}
                 height={260}
               />
             ) : (
@@ -220,7 +299,7 @@ export const ReportsPage = () => {
                 <Donut
                   ariaLabel="Takings by treatment"
                   data={data.services.map((s) => ({ label: s.name, value: s.revenueMinor }))}
-                  format={(n) => compactMoney(n, business.currency)}
+                  format={(n) => compactMoney(n, currency)}
                   centre={<CountUp value={data.services.length} />}
                   centreLabel="treatments"
                 />

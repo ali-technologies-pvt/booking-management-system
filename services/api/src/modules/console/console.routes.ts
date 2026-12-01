@@ -272,7 +272,14 @@ export const consoleRoutes = new Hono<AppEnv>()
     const session: Session = {
       accessToken: token,
       expiresAt,
-      user: { id: owner.id, name: owner.name, email: owner.email, role: 'owner', staffId: null },
+      user: {
+        id: owner.id,
+        name: owner.name,
+        email: owner.email,
+        role: 'owner',
+        staffId: null,
+        branchIds: null,
+      },
       tenant: { id: tenant.id, slug: tenant.slug, name: tenant.name },
     };
     return c.json({ data: session });

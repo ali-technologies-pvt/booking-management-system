@@ -26,7 +26,11 @@ export const accountRoutes = new Hono<AppEnv>()
     const data: MyPlan = {
       subscription,
       features: plan.features,
-      limits: { maxStaff: plan.maxStaff, maxBookingsPerMonth: plan.maxBookingsPerMonth },
+      limits: {
+        maxStaff: plan.maxStaff,
+        maxBookingsPerMonth: plan.maxBookingsPerMonth,
+        maxBranches: plan.maxBranches,
+      },
       usage: used,
       announcement: settings.announcement,
       supportEmail: settings.supportEmail,

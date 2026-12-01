@@ -88,3 +88,26 @@ export const checkoutSchema = z.object({
   fields: z.record(z.string(), z.string()).optional(),
 });
 export type Checkout = z.infer<typeof checkoutSchema>;
+
+/**
+ * What is due online for one booking. A branch in another currency charges its own price, so
+ * a fixed deposit (set in the business currency) moves in the same ratio as the price.
+ */
+export const amountDueForBooking = (
+  service: {
+    priceMinor: number;
+    currency: Currency;
+    depositType: DepositType;
+    depositValue: number;
+  },
+  booking: { priceMinor: number; currency: Currency },
+): number => {
+  if (service.depositType === 'fixed' && booking.currency !== service.currency) {
+    const scaled =
+      service.priceMinor > 0
+        ? Math.round((service.depositValue * booking.priceMinor) / service.priceMinor)
+        : service.depositValue;
+    return amountDueNow({ ...service, depositValue: scaled, priceMinor: booking.priceMinor });
+  }
+  return amountDueNow({ ...service, priceMinor: booking.priceMinor });
+};

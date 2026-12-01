@@ -250,6 +250,10 @@ export const TenantPlanTab = ({ tenant }: { tenant: TenantDetail }) => {
                 ? 'unlimited team'
                 : `up to ${chosen.maxStaff} team members`}
               ,{' '}
+              {chosen.maxBranches === null
+                ? 'unlimited branches'
+                : `up to ${chosen.maxBranches} ${chosen.maxBranches === 1 ? 'branch' : 'branches'}`}
+              ,{' '}
               {chosen.maxBookingsPerMonth === null
                 ? 'unlimited bookings'
                 : `${chosen.maxBookingsPerMonth} bookings a month`}

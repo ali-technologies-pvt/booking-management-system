@@ -1,5 +1,5 @@
 import {
-  amountDueNow,
+  amountDueForBooking,
   clientPortalUrl,
   PAYMENT_WINDOW_MINUTES,
   paymentProviderFor,
@@ -58,7 +58,7 @@ export const startCheckout = async (
       'This booking was not paid in time. Please book again.',
     );
   }
-  if (paymentProviderFor(tenant.currency) === 'payfast') {
+  if (paymentProviderFor(appointment.currency) === 'payfast') {
     return startPayfastCheckout(db, env, tenant, appointment, fetcher, nowMs, apiOrigin);
   }
   const config = await loadStripeConfig(db, env.ENCRYPTION_KEY, tenant.id);
@@ -73,7 +73,7 @@ export const startCheckout = async (
     await setPaymentStatus(db, tenant.id, earlier.id, 'expired');
   }
 
-  const amountMinor = amountDueNow({ ...service, priceMinor: appointment.priceMinor });
+  const amountMinor = amountDueForBooking(service, appointment);
   const returnPath = `/bookings/${appointment.id}/${linkKey}`;
   const session = await createCheckoutSession(
     config,
@@ -82,7 +82,7 @@ export const startCheckout = async (
       tenantId: tenant.id,
       productName: `${service.name} at ${tenant.name}`,
       amountMinor,
-      currency: tenant.currency,
+      currency: appointment.currency,
       customerEmail: appointment.client.email,
       successUrl: `${clientPortalUrl(env.CLIENT_PORTAL_URL, tenant.slug, returnPath)}${returnQuery(env, 'paid=1')}`,
       cancelUrl: clientPortalUrl(env.CLIENT_PORTAL_URL, tenant.slug, returnPath),
@@ -95,7 +95,7 @@ export const startCheckout = async (
     appointmentId: appointment.id,
     providerRef: session.id,
     amountMinor,
-    currency: tenant.currency,
+    currency: appointment.currency,
   });
   return { url: session.url };
 };
@@ -125,7 +125,7 @@ const startPayfastCheckout = async (
     if (earlier.status === 'pending') await setPaymentStatus(db, tenant.id, earlier.id, 'expired');
   }
 
-  const amountMinor = amountDueNow({ ...service, priceMinor: appointment.priceMinor });
+  const amountMinor = amountDueForBooking(service, appointment);
   const basketId = newId();
   const token = await getPayfastToken(config, basketId, amountMinor, fetcher);
   const back = `${apiOrigin}/v1/payfast/return/${tenant.id}`;
@@ -136,7 +136,7 @@ const startPayfastCheckout = async (
     provider: 'payfast',
     providerRef: basketId,
     amountMinor,
-    currency: tenant.currency,
+    currency: appointment.currency,
   });
   return {
     url: payfastPaymentUrl(config),

@@ -1,4 +1,4 @@
-import { and, eq, gte, lt } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt } from 'drizzle-orm';
 import { addDays, localDateAt, localPartsAt, localToUtc, weekdayOf } from '@platform/scheduling';
 import type { Insights, InsightTip } from '@platform/contracts';
 import {
@@ -277,10 +277,12 @@ const tipsFor = (data: Omit<Insights, 'tips'>, input: InsightInput): InsightTip[
 /** Loads a year of visits plus the team's hours, then builds the insights. */
 export const loadInsights = async (
   db: Database,
-  business: { tenantId: string; timeZone: string; currency: string },
+  business: { tenantId: string; timeZone: string; currency: string; branchIds?: string[] | null },
   nowMs = Date.now(),
 ): Promise<Insights> => {
   const { tenantId } = business;
+  const scope = business.branchIds ?? null;
+  if (scope && scope.length === 0) scope.push('none');
   const [visits, people, team, hours, timeOff] = await Promise.all([
     db
       .select({
@@ -291,11 +293,13 @@ export const loadInsights = async (
         status: appointments.status,
         source: appointments.source,
         priceMinor: appointments.priceMinor,
+        currency: appointments.currency,
       })
       .from(appointments)
       .where(
         and(
           eq(appointments.tenantId, tenantId),
+          scope ? inArray(appointments.branchId, scope) : undefined,
           gte(appointments.startsAt, nowMs - 366 * DAY_MS),
           lt(appointments.startsAt, nowMs + 8 * DAY_MS),
         ),
@@ -314,7 +318,13 @@ export const loadInsights = async (
     db
       .select({ id: staff.id, name: staff.displayName })
       .from(staff)
-      .where(and(eq(staff.tenantId, tenantId), eq(staff.active, true)))
+      .where(
+        and(
+          eq(staff.tenantId, tenantId),
+          eq(staff.active, true),
+          scope ? inArray(staff.branchId, scope) : undefined,
+        ),
+      )
       .all(),
     db
       .select({
@@ -346,7 +356,10 @@ export const loadInsights = async (
     nowMs,
     timeZone: business.timeZone,
     currency: business.currency,
-    visits,
+    // Money in another branch currency is not added to this one.
+    visits: visits.map(({ currency, ...v }) =>
+      currency === business.currency ? v : { ...v, priceMinor: 0 },
+    ),
     clients: people,
     staff: team,
     hours,

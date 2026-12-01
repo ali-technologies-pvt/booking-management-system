@@ -30,6 +30,8 @@ export const staffInputSchema = z.object({
   title: z.string().trim().max(80).nullable().default(null),
   bio: z.string().trim().max(1000).nullable().default(null),
   active: z.boolean().default(true),
+  /** The branch this person works at. Null puts them at the main branch. */
+  branchId: idSchema.nullable().default(null),
 });
 export type StaffInput = z.infer<typeof staffInputSchema>;
 
@@ -42,6 +44,7 @@ export const staffSchema = z.object({
   photo: z.string().nullable().default(null),
   active: z.boolean(),
   workingHours: z.array(workingHoursSchema),
+  branchId: idSchema,
 });
 export type Staff = z.infer<typeof staffSchema>;
 

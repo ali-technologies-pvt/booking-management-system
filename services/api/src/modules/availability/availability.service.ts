@@ -20,6 +20,15 @@ import { calendarFor } from '../bookings/calendar';
 import { findService } from '../catalog/catalog.repository';
 import { listStaff, listTimeOff } from '../staff/staff.repository';
 import { findDefaultBranch, type TenantRecord } from '../tenants/tenants.repository';
+import { hoursWithinBranch, keepSlotsWithRoom, localizeService } from '../branches/branch-booking';
+import {
+  findBranch,
+  findBranchForStaff,
+  serviceBranchMap,
+  staffIdsAtBranch,
+  toBranchRecord,
+  type BranchRecord,
+} from '../branches/branches.repository';
 
 type Booked = NonNullable<ReturnType<typeof asBooked>>['service'];
 
@@ -36,6 +45,7 @@ const freeSlotsFor = async (
   staffIds: string[],
   dates: string[],
   nowMs: number,
+  branch: BranchRecord,
 ) => {
   const team = await listStaff(db, tenant.id, { activeOnly: true, ids: staffIds });
   const result = new Map<string, ReturnType<typeof findFreeSlots>>();
@@ -83,21 +93,37 @@ const freeSlotsFor = async (
   ];
   const staffDays = team.map((member) => ({
     staffId: member.id,
-    weeklyHours: member.workingHours,
+    // Nobody can be booked while the branch is closed.
+    weeklyHours: hoursWithinBranch(member.workingHours, branch.openingHours),
     busy: busyFor(member.id),
   }));
 
-  for (const date of dates) {
+  const all = dates.map((date) => ({
+    date,
+    slots: findFreeSlots({
+      date,
+      timeZone,
+      service,
+      staff: staffDays,
+      nowMs,
+      minNoticeMin: tenant.settings.minNoticeMin,
+    }),
+  }));
+  // With a room limit, a start time is only free while a room is.
+  const roomy = new Set(
+    (
+      await keepSlotsWithRoom(
+        db,
+        tenant.id,
+        branch,
+        all.flatMap((d) => d.slots),
+      )
+    ).map((s) => `${s.staffId}:${s.startsAt}`),
+  );
+  for (const { date, slots } of all) {
     result.set(
       date,
-      findFreeSlots({
-        date,
-        timeZone,
-        service,
-        staff: staffDays,
-        nowMs,
-        minNoticeMin: tenant.settings.minNoticeMin,
-      }),
+      branch.rooms ? slots.filter((s) => roomy.has(`${s.staffId}:${s.startsAt}`)) : slots,
     );
   }
   return result;
@@ -107,13 +133,28 @@ const freeSlotsFor = async (
 const prepare = async (
   db: Database,
   tenant: TenantRecord,
-  query: { serviceId: string; packageId?: string; staffId?: string },
+  query: { serviceId: string; packageId?: string; staffId?: string; branchId?: string },
   nowMs: number,
 ) => {
-  const branch = await findDefaultBranch(db, tenant.id);
   const found = await findService(db, tenant.id, query.serviceId);
   if (!found || !found.active) throw notFound('Service');
-  const asked = asBooked(found, query.packageId);
+
+  // The branch: the chosen person's, else the one picked on the site, else the main branch.
+  const branchId = query.staffId
+    ? (await findBranchForStaff(db, tenant.id, tenant.currency, query.staffId)).id
+    : (query.branchId ?? (await findDefaultBranch(db, tenant.id)).id);
+  const branchFull = await findBranch(db, tenant.id, tenant.currency, branchId);
+  if (!branchFull || !branchFull.active) throw notFound('Branch');
+  const branch = toBranchRecord(branchFull);
+  const local = localizeService(
+    found,
+    branch,
+    (await serviceBranchMap(db, tenant.id, [found.id])).get(found.id),
+    await staffIdsAtBranch(db, tenant.id, branch.id),
+  );
+  if (!local)
+    throw new AppError('VALIDATION_FAILED', `${found.name} is not offered at ${branch.name}`);
+  const asked = asBooked(local, query.packageId);
   if (!asked) throw new AppError('VALIDATION_FAILED', 'Please choose a package');
   const { service } = asked;
 
@@ -126,7 +167,7 @@ const prepare = async (
   }
   const today = localDateAt(nowMs, branch.timezone);
   const lastBookableDay = addDays(today, tenant.settings.bookingWindowDays);
-  return { timeZone: branch.timezone, service, staffIds, today, lastBookableDay };
+  return { timeZone: branch.timezone, service, staffIds, today, lastBookableDay, branch };
 };
 
 /**
@@ -143,7 +184,7 @@ export const getAvailability = async (
   query: AvailabilityQuery,
   nowMs = Date.now(),
 ): Promise<Availability> => {
-  const { timeZone, service, staffIds, today, lastBookableDay } = await prepare(
+  const { timeZone, service, staffIds, today, lastBookableDay, branch } = await prepare(
     db,
     tenant,
     query,
@@ -161,6 +202,7 @@ export const getAvailability = async (
     staffIds,
     [query.date],
     nowMs,
+    branch,
   );
   return {
     date: query.date,
@@ -188,7 +230,7 @@ export const getAvailabilityDays = async (
   query: AvailabilityDaysQuery,
   nowMs = Date.now(),
 ): Promise<AvailabilityDays> => {
-  const { timeZone, service, staffIds, today, lastBookableDay } = await prepare(
+  const { timeZone, service, staffIds, today, lastBookableDay, branch } = await prepare(
     db,
     tenant,
     query,
@@ -198,7 +240,17 @@ export const getAvailabilityDays = async (
   for (let d = today; d <= lastBookableDay && dates.length < MAX_OVERVIEW_DAYS; d = addDays(d, 1)) {
     dates.push(d);
   }
-  const byDay = await freeSlotsFor(db, env, tenant, timeZone, service, staffIds, dates, nowMs);
+  const byDay = await freeSlotsFor(
+    db,
+    env,
+    tenant,
+    timeZone,
+    service,
+    staffIds,
+    dates,
+    nowMs,
+    branch,
+  );
   const days = dates.map((date) => ({
     date,
     // Count start times, not people, so "anyone" does not double up.

@@ -18,6 +18,7 @@ import {
   Store,
   LayoutDashboard,
   Megaphone,
+  MapPinned,
   Tag,
   Users,
   UserRound,
@@ -31,6 +32,7 @@ import { useBusiness } from './business';
 import { ChangePasswordButton } from '../features/account/change-password';
 import { MyProfileButton } from '../features/account/my-profile';
 import { useSignedIn } from './session';
+import { BranchPills, BranchSwitcher } from '../components/branch-switcher';
 
 const navigation = [
   { to: '/', label: 'Today', icon: LayoutDashboard, end: true, show: () => true },
@@ -84,6 +86,13 @@ const navigation = [
     icon: BarChart3,
     end: false,
     show: (role: Parameters<typeof can>[0]) => can(role, 'viewReports'),
+  },
+  {
+    to: '/branches',
+    label: 'Branches',
+    icon: MapPinned,
+    end: false,
+    show: (role: Parameters<typeof can>[0]) => can(role, 'manageBranches'),
   },
   {
     to: '/team',
@@ -166,6 +175,9 @@ export const Shell = () => {
             </p>
             <p className="text-xs text-ink-faint">Seralia Business</p>
           </div>
+        </div>
+        <div className="mb-4 shrink-0 [@media(max-height:720px)]:mb-2">
+          <BranchSwitcher />
         </div>
         <nav
           ref={rail}
@@ -268,6 +280,9 @@ export const Shell = () => {
 
       <main className="min-w-0 px-4 pt-6 pb-28 sm:px-8 lg:px-10 lg:pt-10 lg:pb-12">
         <div className="mx-auto max-w-7xl">
+          <div className="mb-4 lg:hidden">
+            <BranchPills />
+          </div>
           <AccountBanners />
           <Suspense
             fallback={

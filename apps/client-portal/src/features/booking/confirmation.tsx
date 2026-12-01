@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarCog, Check, ChevronRight, MapPin, Smartphone, UserRound } from 'lucide-react';
+import { branchAddressLine, branchMapLink } from '@platform/contracts';
 import { formatMoney, formatTime, type BookingConfirmation } from '@platform/sdk';
 import { Button, InstallAppButton, useInstallApp } from '@platform/ui';
 import { useTenant } from '../../app/tenant-context';
@@ -21,19 +22,22 @@ export const Confirmation = ({
   const [booking] = bookings;
   const lastOne = bookings[bookings.length - 1] ?? booking;
   const total = bookings.reduce((sum, b) => sum + b.priceMinor, 0);
-  const { api, tenant } = useTenant();
+  const { api, tenant, branches } = useTenant();
   const signedIn = useCustomerSession(tenant.slug) !== null;
   const install = useInstallApp();
   const profile = useQuery({ queryKey: ['profile'], queryFn: api.profile, staleTime: 60_000 });
   const locale = tenant.country === 'US' ? 'en-US' : 'en-GB';
   const zone = tenant.timezone;
 
-  const address = profile.data?.profile.address ?? '';
-  const directions =
-    profile.data?.profile.mapUrl ??
-    (address
-      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${tenant.name}, ${address}`)}`
-      : null);
+  // With several locations, point to the one this visit is at.
+  const at = branches.length > 1 ? branches.find((b) => b.id === booking.branch?.id) : undefined;
+  const address = at ? branchAddressLine(at) : (profile.data?.profile.address ?? '');
+  const directions = at
+    ? branchMapLink(at)
+    : (profile.data?.profile.mapUrl ??
+      (address
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${tenant.name}, ${address}`)}`
+        : null));
   const treatment = `${booking.service.name}${booking.service.packageName ? `, ${booking.service.packageName}` : ''}`;
 
   return (
@@ -123,7 +127,13 @@ export const Confirmation = ({
           </Button>
         </Link>
       </div>
-      {address ? <p className="-mt-3 text-center text-xs text-ink-faint">{address}</p> : null}
+      {address || at ? (
+        <p className="-mt-3 text-center text-xs text-ink-faint">
+          {at ? <strong className="font-semibold text-ink-muted">{at.name}</strong> : null}
+          {at && address ? ', ' : null}
+          {address}
+        </p>
+      ) : null}
 
       {install.available ? (
         <div className="flex items-center gap-4 rounded-[var(--radius-card)] bg-surface p-5 ring-1 ring-line">

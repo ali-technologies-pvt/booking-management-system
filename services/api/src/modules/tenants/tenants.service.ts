@@ -1,5 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import {
+  complianceByCountry,
   currencyByCountry,
   defaultBranding,
   defaultTenantSettings,
@@ -90,6 +91,10 @@ export const signUpBusiness = async (
       name: input.businessName,
       timezone: input.timezone,
       isDefault: true,
+      country: input.country,
+      currency: currencyByCountry[input.country],
+      compliance: complianceByCountry[input.country],
+      updatedAt: Date.now(),
     }),
     db
       .insert(users)
@@ -113,7 +118,14 @@ export const signUpBusiness = async (
   return {
     accessToken: token,
     expiresAt,
-    user: { id: userId, name: input.ownerName, email: input.email, role: 'owner', staffId: null },
+    user: {
+      id: userId,
+      name: input.ownerName,
+      email: input.email,
+      role: 'owner',
+      staffId: null,
+      branchIds: null,
+    },
     tenant: { id: tenantId, slug: input.slug, name: input.businessName },
   };
 };

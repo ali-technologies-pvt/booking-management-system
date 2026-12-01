@@ -15,6 +15,8 @@ import {
   Skeleton,
 } from '@platform/ui';
 import { useSignedIn } from '../../app/session';
+import { useBranches } from '../../app/branches';
+import { BranchTag } from '../../components/branch-switcher';
 import { mediaUrl } from '../../lib/config';
 import { HoursEditor } from './hours-editor';
 import { StaffForm } from './staff-form';
@@ -98,6 +100,7 @@ export const TeamPage = () => {
     enabled: managesLogins,
   });
   const [panel, setPanel] = useState<Panel>(null);
+  const { multi, nameOf } = useBranches();
   const staff = useQuery({ queryKey: ['staff'], queryFn: () => api.staff() });
   const close = () => setPanel(null);
 
@@ -150,6 +153,7 @@ export const TeamPage = () => {
                     {member.displayName}
                   </p>
                   <p className="truncate text-sm text-ink-muted">{member.title ?? 'Team member'}</p>
+                  {multi ? <BranchTag name={nameOf(member.branchId)} className="mt-1" /> : null}
                 </div>
                 {!member.active ? <Badge>Not booking</Badge> : null}
               </div>

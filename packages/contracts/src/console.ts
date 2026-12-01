@@ -74,6 +74,8 @@ export const planInputSchema = z.object({
   pricePkrMinor: minor,
   maxStaff: limit,
   maxBookingsPerMonth: limit,
+  /** Locations the business can run. Null means no limit. */
+  maxBranches: limit.default(null),
   features: planFeaturesSchema,
   active: z.boolean().default(true),
   sortOrder: z.number().int().min(0).max(1000).default(0),
@@ -380,8 +382,16 @@ export type TicketReplyInput = z.infer<typeof ticketReplyInputSchema>;
 export const myPlanSchema = z.object({
   subscription: subscriptionSchema.nullable(),
   features: planFeaturesSchema,
-  limits: z.object({ maxStaff: z.number().nullable(), maxBookingsPerMonth: z.number().nullable() }),
-  usage: z.object({ staff: z.number().int(), bookingsThisMonth: z.number().int() }),
+  limits: z.object({
+    maxStaff: z.number().nullable(),
+    maxBookingsPerMonth: z.number().nullable(),
+    maxBranches: z.number().nullable().default(null),
+  }),
+  usage: z.object({
+    staff: z.number().int(),
+    bookingsThisMonth: z.number().int(),
+    branches: z.number().int().default(1),
+  }),
   announcement: z.string().nullable(),
   supportEmail: z.string().nullable(),
   /** True while a platform admin is signed in as this business. */

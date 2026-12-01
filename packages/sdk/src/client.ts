@@ -24,6 +24,8 @@ export interface ClientOptions {
   tenant?: string;
   /** Returns the current access token for signed-in calls. */
   getToken?: () => string | null;
+  /** The branch picked in the Business Portal's switcher; sent as X-Branch. */
+  getBranch?: () => string | null;
   /** Called on 401 so the app can send the user to the sign-in page. */
   onUnauthenticated?: () => void;
   fetcher?: typeof fetch;
@@ -105,6 +107,8 @@ export class HttpClient {
     if (this.options.tenant) headers['X-Tenant'] = this.options.tenant;
     const token = this.options.getToken?.();
     if (token) headers.Authorization = `Bearer ${token}`;
+    const branch = this.options.getBranch?.();
+    if (branch) headers['X-Branch'] = branch;
 
     let response: Response;
     try {

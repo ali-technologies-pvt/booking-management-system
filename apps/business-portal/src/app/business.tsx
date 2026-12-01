@@ -10,12 +10,14 @@ export interface Business {
   name: string;
   country: Country;
   currency: Currency;
+  /** The business's own currency (service prices), even while one branch is picked. */
+  homeCurrency: Currency;
   timezone: string;
   branding: Branding;
   booking: TenantSettings;
 }
 
-const BusinessContext = createContext<Business | null>(null);
+export const BusinessContext = createContext<Business | null>(null);
 
 /**
  * Loads the signed-in business (profile, branding, rules) once and applies its colours.
@@ -29,7 +31,7 @@ export const BusinessProvider = ({ children }: { children: ReactNode }) => {
     queryKey: ['business'],
     queryFn: async (): Promise<Business> => {
       const { profile: p, branding, booking } = await api.settings();
-      return { ...p, branding, booking };
+      return { ...p, homeCurrency: p.currency, branding, booking };
     },
     staleTime: 5 * 60_000,
   });

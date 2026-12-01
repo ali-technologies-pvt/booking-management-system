@@ -12,6 +12,7 @@ import {
 } from '@platform/contracts';
 import {
   appointments,
+  branches,
   plans,
   platformSettings,
   staff,
@@ -31,6 +32,7 @@ export interface Entitlements {
   features: PlanFeatures;
   maxStaff: number | null;
   maxBookingsPerMonth: number | null;
+  maxBranches: number | null;
 }
 
 export const loadEntitlements = async (db: Database, tenantId: string): Promise<Entitlements> => {
@@ -41,6 +43,7 @@ export const loadEntitlements = async (db: Database, tenantId: string): Promise<
       features: plans.features,
       maxStaff: plans.maxStaff,
       maxBookingsPerMonth: plans.maxBookingsPerMonth,
+      maxBranches: plans.maxBranches,
     })
     .from(subscriptions)
     .innerJoin(plans, eq(plans.id, subscriptions.planId))
@@ -53,6 +56,7 @@ export const loadEntitlements = async (db: Database, tenantId: string): Promise<
       features: allFeatures,
       maxStaff: null,
       maxBookingsPerMonth: null,
+      maxBranches: null,
     };
   }
   return {
@@ -61,6 +65,7 @@ export const loadEntitlements = async (db: Database, tenantId: string): Promise<
     features: planFeaturesSchema.catch(allFeatures).parse(row.features),
     maxStaff: row.maxStaff,
     maxBookingsPerMonth: row.maxBookingsPerMonth,
+    maxBranches: row.maxBranches,
   };
 };
 
@@ -84,7 +89,7 @@ export const monthStart = (nowMs = Date.now()) => {
 };
 
 export const usage = async (db: Database, tenantId: string, nowMs = Date.now()) => {
-  const [staffCount, bookings] = await Promise.all([
+  const [staffCount, bookings, branchCount] = await Promise.all([
     db
       .select({ n: count() })
       .from(staff)
@@ -107,8 +112,17 @@ export const usage = async (db: Database, tenantId: string, nowMs = Date.now()) 
         ),
       )
       .get(),
+    db
+      .select({ n: count() })
+      .from(branches)
+      .where(and(eq(branches.tenantId, tenantId), eq(branches.active, true)))
+      .get(),
   ]);
-  return { staff: staffCount?.n ?? 0, bookingsThisMonth: bookings?.n ?? 0 };
+  return {
+    staff: staffCount?.n ?? 0,
+    bookingsThisMonth: bookings?.n ?? 0,
+    branches: branchCount?.n ?? 0,
+  };
 };
 
 export const assertCanAddStaff = async (db: Database, tenantId: string) => {
@@ -120,6 +134,22 @@ export const assertCanAddStaff = async (db: Database, tenantId: string) => {
       'PLAN_LIMIT',
       `The ${plan.planName} plan allows ${plan.maxStaff} team members. Upgrade to add more.`,
       { limit: 'maxStaff' },
+    );
+  }
+};
+
+/** Opening (or re-opening) a branch counts against the plan's branch limit. */
+export const assertCanAddBranch = async (db: Database, tenantId: string) => {
+  const plan = await loadEntitlements(db, tenantId);
+  if (plan.maxBranches === null) return;
+  const { branches: current } = await usage(db, tenantId);
+  if (current >= plan.maxBranches) {
+    throw new AppError(
+      'PLAN_LIMIT',
+      plan.maxBranches === 1
+        ? `The ${plan.planName} plan is for one location. Upgrade to add branches.`
+        : `The ${plan.planName} plan allows ${plan.maxBranches} branches. Upgrade to add more.`,
+      { limit: 'maxBranches' },
     );
   }
 };

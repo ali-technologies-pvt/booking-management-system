@@ -153,6 +153,14 @@
   }
 }
 
+/* Sideways rows of chips that scroll without showing a bar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @utility num {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;

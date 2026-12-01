@@ -18,6 +18,8 @@ export const permissions = {
   viewReports: ['owner', 'manager'],
   /** Patient records: notes, photos and prescriptions. Reception books visits but cannot read them. */
   viewRecords: ['owner', 'manager', 'practitioner'],
+  /** Add branches and change their address, hours, tax and senders. */
+  manageBranches: ['owner', 'manager'],
   /** Choose the prescription letterhead and layout. */
   manageRecordDesign: ['owner', 'manager'],
 } as const satisfies Record<string, readonly Role[]>;
@@ -43,6 +45,8 @@ export const sessionSchema = z.object({
     role: roleSchema,
     /** The calendar column this person works in, if they see clients themselves. */
     staffId: idSchema.nullable().default(null),
+    /** Branches this person may see. Null means every branch. */
+    branchIds: z.array(idSchema).nullable().default(null),
   }),
   tenant: z.object({
     id: idSchema,

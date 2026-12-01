@@ -86,6 +86,7 @@ export const recordRoutes = new Hono<AppEnv>()
       c.var.auth,
       parse(idSchema, c.req.param('id')),
       input,
+      c.var.branchId,
     );
     return c.json({ data: note }, 201);
   })
@@ -97,6 +98,7 @@ export const recordRoutes = new Hono<AppEnv>()
       c.var.auth,
       parse(idSchema, c.req.param('id')),
       input,
+      c.var.branchId,
     );
     return c.json({ data: rx }, 201);
   })
@@ -113,12 +115,17 @@ export const recordRoutes = new Hono<AppEnv>()
     await c.env.MEDIA.put(storageKey, await file.arrayBuffer(), {
       metadata: { contentType: file.type },
     });
-    const photo = await addPhotoRow(db, auth, {
-      clientId,
-      storageKey,
-      caption: text(form.get('caption'), 140),
-      appointmentId: rawAppointment ? parse(idSchema, rawAppointment) : null,
-    });
+    const photo = await addPhotoRow(
+      db,
+      auth,
+      {
+        clientId,
+        storageKey,
+        caption: text(form.get('caption'), 140),
+        appointmentId: rawAppointment ? parse(idSchema, rawAppointment) : null,
+      },
+      c.var.branchId,
+    );
     return c.json({ data: photo }, 201);
   })
   .get('/records/photos/:id', async (c) => {

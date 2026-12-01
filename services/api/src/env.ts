@@ -51,6 +51,8 @@ export interface AuthContext {
   role: Role;
   /** Set when a platform admin is signed in as this business for support. */
   impersonatorId?: string;
+  /** Branches this person may see; null means every branch. Loaded per request, not from the token. */
+  branchIds?: string[] | null;
 }
 
 /** The business a request is for, loaded once per request by the tenant or auth middleware. */
@@ -73,6 +75,11 @@ export interface AppEnv {
     db: Database;
     auth: AuthContext;
     tenant: TenantContext;
+    /**
+     * The branch picked in the Business Portal's branch switcher (X-Branch header), or null for
+     * every branch the person may see. Use `branchScope(c)` to filter lists.
+     */
+    branchId: string | null;
     /** Set by requirePlatformAdmin on Super Admin Portal routes. */
     platformAdminId: string;
     /** Set by requireCustomer on booking-site account routes. */

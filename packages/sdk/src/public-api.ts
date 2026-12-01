@@ -10,6 +10,7 @@ import type {
   Hold,
   PaymentMethod,
   PromoCheck,
+  PublicBranch,
   PublicProfile,
   PublicTenant,
   Service,
@@ -18,6 +19,7 @@ import { HttpClient, type ClientOptions } from './client';
 
 export interface PublicStaff {
   id: string;
+  branchId: string;
   displayName: string;
   title: string | null;
   bio: string | null;
@@ -33,12 +35,37 @@ export const createPublicApi = (options: ClientOptions & { tenant: string }) => 
   return {
     tenant: () => http.get<PublicTenant>('/v1/public/tenant'),
     profile: () => http.get<PublicProfile>('/v1/public/profile'),
-    services: () => http.get<Service[]>('/v1/public/services'),
-    staff: () => http.get<PublicStaff[]>('/v1/public/staff'),
-    availability: (serviceId: string, date: string, staffId?: string, packageId?: string) =>
-      http.get<Availability>('/v1/public/availability', { serviceId, date, staffId, packageId }),
-    availabilityDays: (serviceId: string, staffId?: string, packageId?: string) =>
-      http.get<AvailabilityDays>('/v1/public/availability/days', { serviceId, staffId, packageId }),
+    /** Open locations, main branch first. */
+    branches: () => http.get<PublicBranch[]>('/v1/public/branches'),
+    /** With a branch: priced at that branch, in its currency, with only its team. */
+    services: (branchId?: string) => http.get<Service[]>('/v1/public/services', { branchId }),
+    staff: (branchId?: string) => http.get<PublicStaff[]>('/v1/public/staff', { branchId }),
+    availability: (
+      serviceId: string,
+      date: string,
+      staffId?: string,
+      packageId?: string,
+      branchId?: string,
+    ) =>
+      http.get<Availability>('/v1/public/availability', {
+        serviceId,
+        date,
+        staffId,
+        packageId,
+        branchId,
+      }),
+    availabilityDays: (
+      serviceId: string,
+      staffId?: string,
+      packageId?: string,
+      branchId?: string,
+    ) =>
+      http.get<AvailabilityDays>('/v1/public/availability/days', {
+        serviceId,
+        staffId,
+        packageId,
+        branchId,
+      }),
     hold: (input: { serviceId: string; packageId?: string; staffId: string; startsAt: string }) =>
       http.post<Hold>('/v1/public/holds', input),
     releaseHold: (holdId: string, staffId: string) =>

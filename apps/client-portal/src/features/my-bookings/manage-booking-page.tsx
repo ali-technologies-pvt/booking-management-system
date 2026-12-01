@@ -54,7 +54,7 @@ const RescheduleDialog = ({
 /** One booking, opened from its private link: see it, move it, or cancel it. */
 export const ManageBookingPage = () => {
   const { id = '', key = '' } = useParams();
-  const { api, tenant } = useTenant();
+  const { api, tenant, branch, branches, pickBranch } = useTenant();
   const queryClient = useQueryClient();
   const [moving, setMoving] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
@@ -75,6 +75,18 @@ export const ManageBookingPage = () => {
       !(error instanceof ApiRequestError && error.status === 404) && count < 1,
   });
   const booking = query.data;
+
+  // Show times in the clock of the location this visit is at, and move it within that location.
+  const visitBranch = booking?.branch?.id;
+  useEffect(() => {
+    if (
+      visitBranch &&
+      branch &&
+      visitBranch !== branch.id &&
+      branches.some((b) => b.id === visitBranch)
+    )
+      pickBranch(visitBranch);
+  }, [visitBranch, branch, branches, pickBranch]);
 
   // Opening the link on a new device adds the booking to that device's My bookings.
   useEffect(() => {

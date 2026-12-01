@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import type { DepositType, Service, Staff } from '@platform/contracts';
 import { ApiRequestError, formatMoney, parseMoney, type ServiceDraft } from '@platform/sdk';
@@ -7,6 +7,8 @@ import { Button, Field, Input, Notice, Select, Textarea } from '@platform/ui';
 import { useBusiness } from '../../app/business';
 import { useSignedIn } from '../../app/session';
 import { PhotoManager } from '../../components/photo-manager';
+import { useBranches } from '../../app/branches';
+import { BranchPrices, toRows, type BranchPriceRow } from './branch-prices';
 
 interface PackageRow {
   key: string;
@@ -79,10 +81,32 @@ export const ServiceForm = ({
       },
     ]);
   const [localError, setLocalError] = useState<string | null>(null);
+  const { branches, multi } = useBranches();
+  const savedPrices = useQuery({
+    queryKey: ['services', service?.id, 'branches'],
+    queryFn: () => (service ? api.serviceBranches(service.id) : Promise.resolve([])),
+    enabled: multi,
+  });
+  const [priceRows, setPriceRows] = useState<BranchPriceRow[] | null>(null);
+  const rows = priceRows ?? (savedPrices.data ? toRows(branches, savedPrices.data) : null);
 
   const save = useMutation({
-    mutationFn: (draft: ServiceDraft) =>
-      service ? api.updateService(service.id, draft) : api.createService(draft),
+    mutationFn: async (draft: ServiceDraft) => {
+      const saved = service
+        ? await api.updateService(service.id, draft)
+        : await api.createService(draft);
+      if (multi && rows) {
+        await api.setServiceBranches(
+          saved.id,
+          rows.map((r) => ({
+            branchId: r.branchId,
+            offered: r.offered,
+            priceMinor: r.price.trim() ? parseMoney(r.price) : null,
+          })),
+        );
+      }
+      return saved;
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['services'] });
       onDone();
@@ -115,6 +139,12 @@ export const ServiceForm = ({
         durationMin: Number(row.durationMin),
         active: row.active,
       });
+    }
+    for (const row of rows ?? []) {
+      if (row.price.trim() && parseMoney(row.price) === null) {
+        const name = branches.find((b) => b.id === row.branchId)?.name ?? 'a branch';
+        return setLocalError(`Enter a price for ${name}, for example 2500 or 45.50`);
+      }
     }
     setLocalError(null);
     save.mutate({
@@ -195,7 +225,9 @@ export const ServiceForm = ({
       </div>
       <Field
         label={
-          packages.length ? `Starting price (${business.currency})` : `Price (${business.currency})`
+          packages.length
+            ? `Starting price (${business.homeCurrency})`
+            : `Price (${business.homeCurrency})`
         }
         error={error?.fieldError('priceMinor')}
       >
@@ -226,7 +258,7 @@ export const ServiceForm = ({
         </Field>
         {form.depositType !== 'none' ? (
           <Field
-            label={form.depositType === 'percent' ? 'Percent' : `Amount (${business.currency})`}
+            label={form.depositType === 'percent' ? 'Percent' : `Amount (${business.homeCurrency})`}
             error={error?.fieldError('depositValue')}
           >
             {(p) => (
@@ -287,7 +319,7 @@ export const ServiceForm = ({
             </div>
             <div className="grid grid-cols-2 gap-2">
               <label className="flex flex-col gap-1 text-xs font-medium text-ink-muted">
-                Price ({business.currency})
+                Price ({business.homeCurrency})
                 <Input
                   inputMode="decimal"
                   placeholder="0"
@@ -363,11 +395,25 @@ export const ServiceForm = ({
                   }`}
                 >
                   {member.displayName}
+                  {multi ? (
+                    <span className="ml-1 text-xs font-normal text-ink-faint">
+                      · {branches.find((b) => b.id === member.branchId)?.name}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
           </div>
         </fieldset>
+      ) : null}
+      {multi && rows ? (
+        <BranchPrices
+          branches={branches}
+          rows={rows}
+          basePriceMinor={parseMoney(form.price)}
+          baseCurrency={business.homeCurrency}
+          onChange={setPriceRows}
+        />
       ) : null}
       <label className="flex items-center gap-3 text-sm text-ink">
         <input
@@ -383,7 +429,7 @@ export const ServiceForm = ({
       </Button>
       {form.price && parseMoney(form.price) !== null ? (
         <p className="text-center text-xs text-ink-faint">
-          Clients will see {formatMoney(parseMoney(form.price) ?? 0, business.currency)}
+          Clients will see {formatMoney(parseMoney(form.price) ?? 0, business.homeCurrency)}
         </p>
       ) : null}
     </form>

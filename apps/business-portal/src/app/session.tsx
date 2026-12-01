@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@platform/contracts';
 import { createBusinessApi, type BusinessApi } from '@platform/sdk';
 import { config } from '../lib/config';
+import { readPickedBranch, writePickedBranch } from '../lib/picked-branch';
 
 const STORAGE_KEY = 'business:session';
 
@@ -65,6 +66,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   // Drop every cached answer so the next person on this device never sees the last one's data.
   const signOut = useCallback(() => {
     save(null);
+    writePickedBranch(null);
     setSession(null);
     queryClient.clear();
   }, [queryClient]);
@@ -79,6 +81,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
       createBusinessApi({
         baseUrl: config.apiUrl,
         getToken: () => load()?.accessToken ?? null,
+        getBranch: readPickedBranch,
         onUnauthenticated: signOut,
       }),
     [signOut],

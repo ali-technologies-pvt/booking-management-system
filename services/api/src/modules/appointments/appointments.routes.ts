@@ -6,7 +6,7 @@ import {
   updateAppointmentStatusInputSchema,
 } from '@platform/contracts';
 import type { AppEnv } from '../../env';
-import { requireAuth, requirePermission } from '../../middleware/auth';
+import { branchScope, requireAuth, requirePermission } from '../../middleware/auth';
 import { AppError } from '../../lib/errors';
 import { parse, readJson } from '../../lib/validate';
 import { findAppointment, listAppointments } from './appointments.repository';
@@ -25,7 +25,11 @@ export const appointmentRoutes = new Hono<AppEnv>()
     if (to <= from || to - from > MAX_RANGE_DAYS * 86_400_000) {
       throw new AppError('VALIDATION_FAILED', `Pick a range of up to ${MAX_RANGE_DAYS} days`);
     }
-    const range: { from: number; to: number; staffId?: string } = { from, to };
+    const range: { from: number; to: number; staffId?: string; branchIds?: string[] | null } = {
+      from,
+      to,
+      branchIds: branchScope(c),
+    };
     if (query.staffId) range.staffId = query.staffId;
     // Practitioners only ever see their own column, whatever they ask for.
     if (!can(c.var.auth.role, 'manageBookings')) {
@@ -51,6 +55,11 @@ export const appointmentRoutes = new Hono<AppEnv>()
       const visit = await findAppointment(c.var.db, c.var.auth.tenantId, c.req.param('id'));
       if (!own || !visit || visit.staff.id !== own) {
         throw new AppError('FORBIDDEN', 'You can only update your own visits');
+      }
+    } else if (c.var.auth.branchIds) {
+      const visit = await findAppointment(c.var.db, c.var.auth.tenantId, c.req.param('id'));
+      if (visit?.branch && !c.var.auth.branchIds.includes(visit.branch.id)) {
+        throw new AppError('FORBIDDEN', 'You do not have access to this branch');
       }
     }
     const appointment = await updateAppointmentStatus(

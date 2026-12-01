@@ -15,6 +15,7 @@ cp apps/admin-portal/.env.example apps/admin-portal/.env
 
 Fill in `JWT_SECRET` and `ENCRYPTION_KEY` in both `.dev.vars` files. Make each with
 `openssl rand -base64 32`, and use the same `ENCRYPTION_KEY` in both workers.
+Every variable, secret and binding is listed in [ENVIRONMENT.md](ENVIRONMENT.md).
 
 ## 2. Create the local database
 

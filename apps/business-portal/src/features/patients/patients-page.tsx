@@ -31,7 +31,9 @@ import {
   Segmented,
   Skeleton,
 } from '@platform/ui';
+import { useBranches } from '../../app/branches';
 import { useBusiness } from '../../app/business';
+import { BranchTag } from '../../components/branch-switcher';
 import { useSignedIn } from '../../app/session';
 import { statusLabel } from '../today/appointment-row';
 import { DesignDialog } from './design-dialog';
@@ -208,6 +210,7 @@ export const PatientRecordPage = () => {
   const { id = '' } = useParams();
   const { api, session } = useSignedIn();
   const business = useBusiness();
+  const { multi, nameOf } = useBranches();
   const queryClient = useQueryClient();
   const print = usePrintPrescription();
   const [tab, setTab] = useState<'all' | 'rx' | 'photos' | 'visits'>('all');
@@ -256,6 +259,10 @@ export const PatientRecordPage = () => {
     </Button>
   );
 
+  // Patient records are shared by every branch; each entry says where it happened.
+  const at = (id: string | null | undefined) =>
+    multi && id ? <BranchTag name={nameOf(id)} className="mt-1.5" /> : null;
+
   const renderEntry = (entry: Entry) => {
     switch (entry.kind) {
       case 'visit':
@@ -276,6 +283,7 @@ export const PatientRecordPage = () => {
             meta={when(entry.visit.startsAt)}
           >
             <p className="text-sm text-ink-muted">With {entry.visit.staff.displayName}</p>
+            {at(entry.visit.branch?.id)}
             {entry.visit.notes ? (
               <p className="mt-1 text-sm text-ink-muted">Booking note: {entry.visit.notes}</p>
             ) : null}
@@ -291,6 +299,7 @@ export const PatientRecordPage = () => {
             meta={`${when(entry.note.createdAt)} by ${entry.note.authorName}`}
           >
             <p className="mt-1 text-sm whitespace-pre-line text-ink">{entry.note.body}</p>
+            {at(entry.note.branchId)}
           </TimelineItem>
         );
       case 'rx':
@@ -303,6 +312,7 @@ export const PatientRecordPage = () => {
             meta={`${when(entry.rx.createdAt)} by ${entry.rx.prescriberName}`}
           >
             <RxSummary rx={entry.rx} />
+            {at(entry.rx.branchId)}
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {printButton(entry.rx)}
               {entry.rx.followUpOn ? (
@@ -329,6 +339,7 @@ export const PatientRecordPage = () => {
             >
               <PrivatePhoto id={entry.photo.id} className="size-28" />
             </button>
+            {at(entry.photo.branchId)}
           </TimelineItem>
         );
     }

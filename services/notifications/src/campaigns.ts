@@ -113,10 +113,21 @@ export const sendCampaignBatch = async (
         until: promotion.endsAt ? untilText(promotion.endsAt, tenant.timeZone, country) : null,
       }
     : null;
-  const bookUrl = deps.clientPortalUrl ? clientPortalUrl(deps.clientPortalUrl, tenant.slug) : null;
+  // A branch's campaign links to that branch's booking page and texts from its own sender.
+  const branch = campaign.branchId
+    ? await db
+        .select({ id: branches.id, smsFrom: branches.smsFrom })
+        .from(branches)
+        .where(and(eq(branches.tenantId, job.tenantId), eq(branches.id, campaign.branchId)))
+        .get()
+    : undefined;
+  const bookUrl = deps.clientPortalUrl
+    ? `${clientPortalUrl(deps.clientPortalUrl, tenant.slug)}${branch ? `?branch=${branch.id}` : ''}`
+    : null;
 
   const wantsEmail = campaign.channels.includes('email') && deps.email !== null;
-  const sms = campaign.channels.includes('sms') ? await smsConfig(deps, job.tenantId) : null;
+  const tenantSms = campaign.channels.includes('sms') ? await smsConfig(deps, job.tenantId) : null;
+  const sms = tenantSms && branch?.smsFrom ? { ...tenantSms, from: branch.smsFrom } : tenantSms;
 
   const nowMs = deps.nowMs ?? campaign.createdAt;
   const batch = await db
@@ -124,7 +135,7 @@ export const sendCampaignBatch = async (
     .from(clients)
     .where(
       and(
-        campaignAudienceWhere(job.tenantId, campaign.audience, nowMs),
+        campaignAudienceWhere(job.tenantId, campaign.audience, nowMs, 90, campaign.branchId),
         job.cursor ? gt(clients.id, job.cursor) : undefined,
       ),
     )

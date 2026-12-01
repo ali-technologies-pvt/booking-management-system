@@ -1,3 +1,5 @@
+import { useBranches } from '../../app/branches';
+import { BranchTag } from '../../components/branch-switcher';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, LogIn, UserX, X } from 'lucide-react';
 import {
@@ -44,6 +46,7 @@ export const AppointmentRow = ({
   appointment: Appointment;
   highlight?: boolean;
 }) => {
+  const branches = useBranches();
   const business = useBusiness();
   const { api, session } = useSignedIn();
   const queryClient = useQueryClient();
@@ -83,6 +86,9 @@ export const AppointmentRow = ({
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
           <p className="truncate font-semibold text-ink">{appointment.client.name}</p>
           <Badge tone={status.tone}>{status.label}</Badge>
+          {branches.multi && !branches.current ? (
+            <BranchTag name={appointment.branch?.name ?? null} />
+          ) : null}
         </div>
         <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-ink-muted">
           <span>

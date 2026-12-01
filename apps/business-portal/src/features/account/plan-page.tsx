@@ -99,6 +99,7 @@ export const PlanPage = () => {
           <Panel title="Usage" subtitle="Bookings count from the first of the month.">
             <div className="flex flex-col gap-5">
               <Meter label="Team members" used={usage.staff} limit={limits.maxStaff} />
+              <Meter label="Branches" used={usage.branches} limit={limits.maxBranches} />
               <Meter
                 label="Bookings this month"
                 used={usage.bookingsThisMonth}

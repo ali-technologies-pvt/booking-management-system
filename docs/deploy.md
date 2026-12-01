@@ -99,6 +99,17 @@ Consider putting `admin.yourdomain.com` behind Cloudflare Access as a second loc
 
 Run `pnpm db:migrate:remote` before deploying any change that adds a migration.
 
+Every variable, secret and binding, with its production value, is listed in
+[ENVIRONMENT.md](ENVIRONMENT.md).
+
+## Branches (clinics with several locations)
+
+Migration `0016_multi_branch` adds branch address, country, currency, opening hours, rooms, tax,
+privacy rules and senders, per-branch prices, and which branches each team login may see. It
+fills every existing business's main branch from its current profile, so nothing changes until a
+business adds a second branch (Business Portal, Branches). Plans limit the number of branches
+(`max_branches`: Starter 1, Growth 3, others unlimited); change it in Super Admin, Plans.
+
 ## Each business's WhatsApp and SMS
 
 Businesses connect these themselves in Settings. For WhatsApp they need a Meta WhatsApp Business

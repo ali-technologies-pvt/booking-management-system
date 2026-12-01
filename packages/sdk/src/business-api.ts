@@ -1,4 +1,7 @@
 import type {
+  Branch,
+  BranchInput,
+  ServiceBranch,
   AddClinicalNoteInput,
   AddPrescriptionInput,
   ClinicalNote,
@@ -193,12 +196,24 @@ export const createBusinessApi = (options: ClientOptions) => {
       http.put<Promotion>(`/v1/promotions/${id}`, input),
     deletePromotion: (id: string) => http.delete<undefined>(`/v1/promotions/${id}`),
 
+    branches: () => http.get<Branch[]>('/v1/branches'),
+    createBranch: (input: BranchInput) => http.post<Branch>('/v1/branches', input),
+    updateBranch: (id: string, input: BranchInput) => http.put<Branch>(`/v1/branches/${id}`, input),
+    makeMainBranch: (id: string) => http.post<Branch[]>(`/v1/branches/${id}/default`, {}),
+    deleteBranch: (id: string) => http.delete<undefined>(`/v1/branches/${id}`),
+    serviceBranches: (serviceId: string) =>
+      http.get<ServiceBranch[]>(`/v1/services/${serviceId}/branches`),
+    setServiceBranches: (serviceId: string, branches: ServiceBranch[]) =>
+      http.put<ServiceBranch[]>(`/v1/services/${serviceId}/branches`, { branches }),
+
     services: () => http.get<Service[]>('/v1/services'),
     createService: (input: ServiceDraft) => http.post<Service>('/v1/services', input),
     updateService: (id: string, input: ServiceDraft) =>
       http.put<Service>(`/v1/services/${id}`, input),
 
-    staff: () => http.get<Staff[]>('/v1/staff'),
+    /** The team at the picked branch, or with `everyBranch` the whole team this person may see. */
+    staff: (everyBranch = false) =>
+      http.get<Staff[]>('/v1/staff', everyBranch ? { scope: 'all' } : undefined),
     createStaff: (input: StaffDraft) => http.post<Staff>('/v1/staff', input),
     updateStaff: (id: string, input: StaffDraft) => http.put<Staff>(`/v1/staff/${id}`, input),
     setHours: (id: string, hours: WorkingHours[]) =>
@@ -216,10 +231,17 @@ export const createBusinessApi = (options: ClientOptions) => {
       http.patch<Appointment>(`/v1/appointments/${id}/status`, { status }),
 
     teamLogins: () => http.get<TeamLogin[]>('/v1/team'),
-    addTeamLogin: (input: { name: string; email: string; role: Role; staffId: string | null }) =>
-      http.post<TeamLoginCreated>('/v1/team', input),
-    updateTeamLogin: (userId: string, input: { role?: Role; staffId?: string | null }) =>
-      http.patch<TeamLogin>(`/v1/team/${userId}`, input),
+    addTeamLogin: (input: {
+      name: string;
+      email: string;
+      role: Role;
+      staffId: string | null;
+      branchIds?: string[] | null;
+    }) => http.post<TeamLoginCreated>('/v1/team', input),
+    updateTeamLogin: (
+      userId: string,
+      input: { role?: Role; staffId?: string | null; branchIds?: string[] | null },
+    ) => http.patch<TeamLogin>(`/v1/team/${userId}`, input),
     removeTeamLogin: (userId: string) => http.delete<undefined>(`/v1/team/${userId}`),
     resetTeamPassword: (userId: string) =>
       http.post<{ temporaryPassword: string }>(`/v1/team/${userId}/reset-password`, {}),

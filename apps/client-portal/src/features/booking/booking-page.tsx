@@ -17,6 +17,7 @@ import { basket, useBasket, type BasketItem } from './basket';
 import { useTenant } from '../../app/tenant-context';
 import { formatDuration } from '../catalog/format';
 import { PackageCards } from '../catalog/package-cards';
+import { LocationPicker, taxNote } from '../catalog/locations';
 import { manageLink, saveBooking } from '../../lib/saved-bookings';
 import { Confirmation } from './confirmation';
 import { Steps } from './steps';
@@ -57,7 +58,7 @@ export const BookingPage = () => {
  * back where possible, and all are confirmed together with one set of details.
  */
 const BookingFlow = ({ serviceId }: { serviceId: string }) => {
-  const { api, tenant } = useTenant();
+  const { api, tenant, branch } = useTenant();
   const items = useBasket();
   const [adding, setAdding] = useState(false);
   const queryClient = useQueryClient();
@@ -206,8 +207,17 @@ const BookingFlow = ({ serviceId }: { serviceId: string }) => {
     return (
       <EmptyState
         title="Service not found"
-        body="It may no longer be offered."
-        action={<Link to="/">See all services</Link>}
+        body={
+          branch
+            ? `It is not offered at ${branch.name}. Pick another location or treatment.`
+            : 'It may no longer be offered.'
+        }
+        action={
+          <div className="flex flex-col items-center gap-3">
+            <LocationPicker />
+            <Link to="/">See all services</Link>
+          </div>
+        }
       />
     );
   }
@@ -290,6 +300,11 @@ const BookingFlow = ({ serviceId }: { serviceId: string }) => {
           </h1>
           {service.description ? (
             <p className="mt-2 max-w-xl text-ink-muted">{service.description}</p>
+          ) : null}
+          {/* One visit stays at one location, so the choice locks once a time is held. */}
+          {items.length === 0 ? <LocationPicker className="mt-5" /> : null}
+          {taxNote(branch) ? (
+            <p className="mt-2 text-xs text-ink-faint">{taxNote(branch)}.</p>
           ) : null}
         </div>
 

@@ -12,6 +12,8 @@ import { idSchema, instantSchema, localDateSchema } from './common';
 export const clinicalNoteSchema = z.object({
   id: idSchema,
   appointmentId: idSchema.nullable(),
+  /** The branch where it was written; the record itself is shared by every branch. */
+  branchId: idSchema.nullable().default(null),
   body: z.string(),
   authorName: z.string(),
   createdAt: instantSchema,
@@ -27,6 +29,7 @@ export type AddClinicalNoteInput = z.infer<typeof addClinicalNoteInputSchema>;
 export const recordPhotoSchema = z.object({
   id: idSchema,
   appointmentId: idSchema.nullable(),
+  branchId: idSchema.nullable().default(null),
   caption: z.string().nullable(),
   authorName: z.string(),
   takenAt: instantSchema,
@@ -45,6 +48,7 @@ export type PrescriptionItem = z.infer<typeof prescriptionItemSchema>;
 export const prescriptionSchema = z.object({
   id: idSchema,
   appointmentId: idSchema.nullable(),
+  branchId: idSchema.nullable().default(null),
   items: z.array(prescriptionItemSchema),
   advice: z.string().nullable(),
   followUpOn: localDateSchema.nullable(),

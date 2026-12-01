@@ -26,6 +26,7 @@ export const login = async (
       email: users.email,
       passwordHash: users.passwordHash,
       role: memberships.role,
+      branchIds: memberships.branchIds,
       tenantId: tenants.id,
       tenantSlug: tenants.slug,
       tenantName: tenants.name,
@@ -65,6 +66,7 @@ export const login = async (
       email: row.email,
       role: row.role,
       staffId: await linkedStaffId(db, row.tenantId, row.userId),
+      branchIds: row.role === 'owner' ? null : (row.branchIds ?? null),
     },
     tenant: { id: row.tenantId, slug: row.tenantSlug, name: row.tenantName },
   };
@@ -83,5 +85,10 @@ export const currentUser = async (db: Database, auth: AuthContext) => {
     .where(eq(users.id, auth.userId))
     .get();
   if (!row) throw new AppError('UNAUTHENTICATED', 'Please sign in again');
-  return { ...row, role: auth.role, staffId: await linkedStaffId(db, auth.tenantId, auth.userId) };
+  return {
+    ...row,
+    role: auth.role,
+    staffId: await linkedStaffId(db, auth.tenantId, auth.userId),
+    branchIds: auth.branchIds ?? null,
+  };
 };

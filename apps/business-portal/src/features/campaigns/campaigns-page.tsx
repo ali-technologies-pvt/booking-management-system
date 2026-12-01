@@ -40,7 +40,9 @@ import {
   Skeleton,
   Textarea,
 } from '@platform/ui';
+import { useBranches } from '../../app/branches';
 import { useBusiness } from '../../app/business';
+import { BranchTag } from '../../components/branch-switcher';
 import { useSignedIn } from '../../app/session';
 import { bookingLink } from '../../lib/config';
 
@@ -142,6 +144,7 @@ const Composer = ({
 }) => {
   const { api, session } = useSignedIn();
   const business = useBusiness();
+  const branchName = useBranches().current?.name ?? null;
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [confirming, setConfirming] = useState(false);
@@ -371,7 +374,8 @@ const Composer = ({
         <div className="flex flex-col gap-4">
           <p className="text-ink">
             <strong>{draft.subject}</strong> goes to {people} {people === 1 ? 'client' : 'clients'}{' '}
-            ({audienceLabel[draft.audience].toLowerCase()}) by{' '}
+            ({audienceLabel[draft.audience].toLowerCase()}
+            {branchName ? ` who visit ${branchName}` : ''}) by{' '}
             {draft.channels.join(' and ').replace('sms', 'SMS').replace('email', 'email')}.
           </p>
           <p className="text-sm text-ink-muted">
@@ -568,6 +572,7 @@ const Preview = ({ draft, promotion }: { draft: Draft; promotion: Promotion | nu
 };
 
 const History = ({ campaigns }: { campaigns: Campaign[] | undefined }) => {
+  const { nameOf, multi } = useBranches();
   if (!campaigns || campaigns.length === 0) return null;
   return (
     <section className="mt-8">
@@ -583,7 +588,12 @@ const History = ({ campaigns }: { campaigns: Campaign[] | undefined }) => {
                 <Megaphone className="size-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-ink">{c.subject}</p>
+                <p className="flex min-w-0 items-center gap-2">
+                  <span className="truncate font-semibold text-ink">{c.subject}</span>
+                  {multi ? (
+                    <BranchTag name={c.branchId ? nameOf(c.branchId) : 'All branches'} />
+                  ) : null}
+                </p>
                 <p className="text-sm text-ink-muted">
                   {new Date(c.createdAt).toLocaleDateString(undefined, {
                     day: 'numeric',

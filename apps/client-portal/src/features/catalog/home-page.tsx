@@ -11,6 +11,7 @@ import { nextFreeLabel } from '../booking/slot-picker';
 import { Reveal, useInView, useNextFree, useReached, useScrolledPast } from './engage';
 import { durationRange } from './format';
 import { Hero } from './home-hero';
+import { LocationPicker, LocationsSection, taxNote } from './locations';
 import {
   HoursAndVisit,
   InstallCard,
@@ -44,6 +45,7 @@ export const HomePage = () => {
       </div>
 
       <div id="treatments" className="flex scroll-mt-20 flex-col gap-6">
+        <LocationPicker className="self-start" />
         {services.isPending ? (
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
             {[0, 1, 2].map((i) => (
@@ -69,6 +71,8 @@ export const HomePage = () => {
         <TeamSection team={profile.data.team} services={services.data} />
       ) : null}
 
+      <LocationsSection onBook={goToTreatments} />
+
       <div ref={pageEnd} aria-hidden className="-mb-12 sm:-mb-16" />
       {profile.data ? <HoursAndVisit data={profile.data} /> : null}
 
@@ -81,6 +85,8 @@ export const HomePage = () => {
 
 /** Category chips, a search box and the treatment cards they filter. */
 const Treatments = ({ services }: { services: Service[] }) => {
+  const { branch } = useTenant();
+  const tax = taxNote(branch);
   const [category, setCategory] = useState(ALL);
   const [query, setQuery] = useState('');
   const categories = useMemo(() => {
@@ -109,6 +115,7 @@ const Treatments = ({ services }: { services: Service[] }) => {
           <h2 className="text-3xl font-bold text-ink sm:text-4xl">Treatments</h2>
           <p className="mt-1 text-ink-muted">
             {services.length} to choose from. Live free times shown on each.
+            {tax ? ` ${tax}.` : ''}
           </p>
         </div>
       </Reveal>
