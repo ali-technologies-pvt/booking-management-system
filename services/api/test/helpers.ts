@@ -9,6 +9,8 @@ interface CallOptions {
   body?: unknown;
   token?: string;
   tenant?: string;
+  /** The branch picked in the Business Portal's switcher. */
+  branch?: string;
 }
 
 /** Calls the API worker the same way a browser would and returns status + parsed JSON. */
@@ -16,6 +18,7 @@ export const call = async <T = unknown>(path: string, options: CallOptions = {})
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
   if (options.tenant) headers['X-Tenant'] = options.tenant;
+  if (options.branch) headers['X-Branch'] = options.branch;
   const response = await exports.default.fetch(`https://api.localhost${path}`, {
     method: options.method ?? (options.body ? 'POST' : 'GET'),
     headers,

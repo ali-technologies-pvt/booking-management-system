@@ -1,43 +1,11 @@
 import { Hono } from 'hono';
-import { and, eq } from 'drizzle-orm';
-import {
-  integrationKindSchema,
-  smsConfigSchema,
-  stripeConfigSchema,
-  stripeCurrencies,
-  whatsappConfigSchema,
-  type IntegrationKind,
-  type IntegrationStatus,
-  type SmsConfig,
-  type StripeConfig,
-  type WhatsappConfig,
-} from '@platform/contracts';
-import { tenantIntegrations } from '@platform/db';
-import { decryptJson, encryptJson, maskSecret } from '@platform/secrets';
+import { integrationKindSchema } from '@platform/contracts';
+import { loadEntitlements } from '../console/entitlements';
 import type { AppEnv } from '../../env';
 import { requireAuth, requirePermission } from '../../middleware/auth';
-import { newId } from '../../lib/ids';
 import { AppError } from '../../lib/errors';
 import { parse, readJson } from '../../lib/validate';
-
-const configSchemas = {
-  whatsapp: whatsappConfigSchema,
-  sms: smsConfigSchema,
-  stripe: stripeConfigSchema,
-} as const;
-
-/** A short, safe description of a saved connection for the settings screen. */
-const summarise = (
-  kind: IntegrationKind,
-  config: WhatsappConfig | SmsConfig | StripeConfig,
-): string => {
-  if (kind === 'sms') return `Twilio, sender ${(config as SmsConfig).from}`;
-  if (kind === 'stripe') {
-    const key = (config as StripeConfig).secretKey;
-    return `${key.includes('_test_') ? 'Test mode' : 'Live'}, key ${maskSecret(key)}`;
-  }
-  return `Number ID ${(config as WhatsappConfig).phoneNumberId}, token ${maskSecret((config as WhatsappConfig).accessToken)}`;
-};
+import { listIntegrations, removeIntegration, saveIntegration } from './integrations.service';
 
 /**
  * The owner connects the business's own WhatsApp and SMS accounts here. Credentials are
@@ -45,64 +13,43 @@ const summarise = (
  */
 export const integrationRoutes = new Hono<AppEnv>()
   .use('*', requireAuth, requirePermission('manageSettings'))
-  .get('/', async (c) => {
-    const rows = await c.var.db
-      .select()
-      .from(tenantIntegrations)
-      .where(eq(tenantIntegrations.tenantId, c.var.auth.tenantId))
-      .all();
-
-    const statuses: IntegrationStatus[] = await Promise.all(
-      integrationKindSchema.options.map(async (kind) => {
-        const row = rows.find((r) => r.kind === kind);
-        if (!row) return { kind, connected: false, status: null, summary: null };
-        const config = await decryptJson<WhatsappConfig | SmsConfig | StripeConfig>(
-          row.configEncrypted,
-          c.env.ENCRYPTION_KEY,
-        );
-        return { kind, connected: true, status: row.status, summary: summarise(kind, config) };
-      }),
-    );
-    return c.json({ data: statuses });
-  })
+  .get('/', async (c) =>
+    c.json({
+      data: await listIntegrations(c.var.db, c.env.ENCRYPTION_KEY, c.var.auth.tenantId),
+    }),
+  )
   .put('/:kind', async (c) => {
     const kind = parse(integrationKindSchema, c.req.param('kind'));
-    const config = parse(configSchemas[kind], await readJson(c.req.raw));
-    if (kind === 'stripe' && !stripeCurrencies.includes(c.var.tenant.currency)) {
-      throw new AppError(
-        'VALIDATION_FAILED',
-        'Stripe is for US and UK businesses. Pakistan will use a local payment gateway.',
-      );
-    }
-    const configEncrypted = await encryptJson(config, c.env.ENCRYPTION_KEY);
-    const tenantId = c.var.auth.tenantId;
-
-    // Saved as active; the first failed send marks it "failed" so the owner sees it in settings.
-    await c.var.db
-      .insert(tenantIntegrations)
-      .values({ id: newId(), tenantId, kind, configEncrypted, status: 'active' })
-      .onConflictDoUpdate({
-        target: [tenantIntegrations.tenantId, tenantIntegrations.kind],
-        set: { configEncrypted, status: 'active', updatedAt: Date.now() },
-      });
-
-    const status: IntegrationStatus = {
-      kind,
-      connected: true,
-      status: 'active',
-      summary: summarise(kind, config),
-    };
+    const raw = await readJson(c.req.raw);
+    await assertIntegrationAllowed(c.var.db, c.var.auth.tenantId, kind);
+    const status = await saveIntegration(c.var.db, c.env.ENCRYPTION_KEY, c.var.tenant, kind, raw);
     return c.json({ data: status });
   })
   .delete('/:kind', async (c) => {
     const kind = parse(integrationKindSchema, c.req.param('kind'));
-    await c.var.db
-      .delete(tenantIntegrations)
-      .where(
-        and(
-          eq(tenantIntegrations.tenantId, c.var.auth.tenantId),
-          eq(tenantIntegrations.kind, kind),
-        ),
-      );
+    await removeIntegration(c.var.db, c.var.auth.tenantId, kind);
     return c.body(null, 204);
   });
+
+const featureByKind = {
+  whatsapp: 'whatsapp',
+  sms: 'sms',
+  stripe: 'onlinePayments',
+  payfast: 'onlinePayments',
+} as const;
+
+/** Connecting an account is a plan feature; disconnecting is always allowed. */
+const assertIntegrationAllowed = async (
+  db: AppEnv['Variables']['db'],
+  tenantId: string,
+  kind: keyof typeof featureByKind,
+) => {
+  const plan = await loadEntitlements(db, tenantId);
+  if (!plan.features[featureByKind[kind]]) {
+    throw new AppError(
+      'PLAN_LIMIT',
+      `Your ${plan.planName ?? 'current'} plan does not include this. Upgrade to connect it.`,
+      { feature: featureByKind[kind] },
+    );
+  }
+};

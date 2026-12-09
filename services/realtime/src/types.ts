@@ -51,6 +51,8 @@ export interface AppointmentFields {
   /** What a promo code took off; `priceMinor` is already the discounted amount. */
   discountMinor?: number;
   promoCode?: string | null;
+  packageId?: string | null;
+  packageName?: string | null;
   notes: string | null;
   actorUserId: string | null;
 }
@@ -72,4 +74,6 @@ export type LiveEvent =
   | { type: 'slot.held'; staffId: string; startsAt: number; endsAt: number }
   | { type: 'slot.released'; staffId: string; startsAt: number; endsAt: number }
   | { type: 'appointment.created'; staffId: string; appointmentId: string; startsAt: number }
-  | { type: 'appointment.updated'; staffId: string; appointmentId: string };
+  | { type: 'appointment.updated'; staffId: string; appointmentId: string }
+  /** Working hours, time off or a service changed, so free times may differ. */
+  | { type: 'schedule.changed'; staffId: string | null };

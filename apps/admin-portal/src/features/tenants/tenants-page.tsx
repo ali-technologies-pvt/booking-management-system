@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { Building2, Search } from 'lucide-react';
+import { Building2, Plus, Search } from 'lucide-react';
 import type { Country, TenantListQuery, TenantStatus } from '@platform/contracts';
-import { Card, EmptyState, Input, PageHeader, Select, Skeleton } from '@platform/ui';
+import { Button, Card, EmptyState, Input, PageHeader, Select, Skeleton } from '@platform/ui';
+import { PlanBadge } from '../../components/bits';
+import { CreateTenantDialog } from './create-tenant-dialog';
 import { useSignedIn } from '../../app/session';
 import { countryNames, formatCount, formatDate } from '../../lib/format';
 import { StatusBadge } from './status-badge';
@@ -25,6 +27,7 @@ export const TenantsPage = () => {
   const [status, setStatus] = useState<TenantStatus | ''>('');
   const [country, setCountry] = useState<Country | ''>('');
   const settled = useDebounced(search.trim());
+  const [creating, setCreating] = useState(false);
 
   const query: TenantListQuery = {
     ...(settled ? { search: settled } : {}),
@@ -42,7 +45,13 @@ export const TenantsPage = () => {
       <PageHeader
         title="Businesses"
         subtitle={tenants.data ? `${formatCount(tenants.data.length)} shown` : 'Loading…'}
+        actions={
+          <Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
+            New business
+          </Button>
+        }
       />
+      <CreateTenantDialog open={creating} onClose={() => setCreating(false)} />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_180px_180px]">
         <label className="relative">
@@ -95,7 +104,7 @@ export const TenantsPage = () => {
                 <tr>
                   <th className="px-5 py-3 font-medium">Business</th>
                   <th className="px-5 py-3 font-medium">Owner</th>
-                  <th className="px-5 py-3 font-medium">Country</th>
+                  <th className="px-5 py-3 font-medium">Plan</th>
                   <th className="px-5 py-3 text-right font-medium">Staff</th>
                   <th className="px-5 py-3 text-right font-medium">Bookings (30 days)</th>
                   <th className="px-5 py-3 font-medium">Status</th>
@@ -112,14 +121,21 @@ export const TenantsPage = () => {
                         {tenant.name}
                       </Link>
                       <p className="text-ink-faint">
-                        {tenant.slug} · joined {formatDate(tenant.createdAt)}
+                        {tenant.slug}, joined {formatDate(tenant.createdAt)}
                       </p>
                     </td>
                     <td className="px-5 py-3">
                       <p className="text-ink">{tenant.owner?.name ?? 'No owner'}</p>
                       <p className="text-ink-faint">{tenant.owner?.email}</p>
                     </td>
-                    <td className="px-5 py-3 text-ink">{countryNames[tenant.country]}</td>
+                    <td className="px-5 py-3">
+                      {tenant.plan ? (
+                        <PlanBadge name={tenant.plan.name} status={tenant.plan.status} />
+                      ) : (
+                        <span className="text-ink-faint">No plan</span>
+                      )}
+                      <p className="mt-1 text-ink-faint">{countryNames[tenant.country]}</p>
+                    </td>
                     <td className="px-5 py-3 text-right text-ink">
                       {formatCount(tenant.staffCount)}
                     </td>
@@ -145,7 +161,7 @@ export const TenantsPage = () => {
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium text-ink">{tenant.name}</p>
                       <p className="truncate text-sm text-ink-muted">
-                        {tenant.owner?.email ?? 'No owner'} · {tenant.country}
+                        {tenant.owner?.email ?? 'No owner'}, {countryNames[tenant.country]}
                       </p>
                       <p className="text-sm text-ink-faint">
                         {formatCount(tenant.bookingsLast30Days)} bookings in 30 days

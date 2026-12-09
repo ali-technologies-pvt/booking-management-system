@@ -92,6 +92,16 @@ describe('common formats', () => {
 
   it('builds Client Portal links for production and local development', () => {
     expect(clientPortalUrl('https://yourdomain.com', 'glow')).toBe('https://glow.yourdomain.com/');
+    // One domain for everything: each business is a path.
+    expect(clientPortalUrl('https://booking.example.com/b', 'glow')).toBe(
+      'https://booking.example.com/b/glow',
+    );
+    expect(clientPortalUrl('https://booking.example.com/b/', 'glow', '/bookings/1/k')).toBe(
+      'https://booking.example.com/b/glow/bookings/1/k',
+    );
+    expect(clientPortalUrl('https://booking-client.acme.workers.dev', 'glow')).toBe(
+      'https://booking-client.acme.workers.dev/?tenant=glow',
+    );
     expect(clientPortalUrl('http://localhost:5173', 'glow', '/bookings')).toBe(
       'http://localhost:5173/bookings?tenant=glow',
     );

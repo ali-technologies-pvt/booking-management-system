@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fromPrice } from '@platform/contracts';
 import { localToUtc } from '@platform/scheduling';
 import { ApiRequestError, clockToMinutes, dialCode, formatMoney, toE164 } from '@platform/sdk';
 import { Button, Field, Input, Notice, Select, Textarea } from '@platform/ui';
@@ -28,6 +29,7 @@ export const NewBookingForm = ({
 
   const [form, setForm] = useState({
     serviceId: '',
+    packageId: '',
     staffId: prefill.staffId ?? '',
     date: prefill.date,
     time: prefill.time,
@@ -40,6 +42,7 @@ export const NewBookingForm = ({
 
   const activeServices = (services.data ?? []).filter((s) => s.active);
   const service = activeServices.find((s) => s.id === form.serviceId);
+  const packages = service?.packages.filter((p) => p.active) ?? [];
   const eligibleStaff = (staff.data ?? []).filter(
     (s) => s.active && (!service || service.staffIds.includes(s.id)),
   );
@@ -48,6 +51,7 @@ export const NewBookingForm = ({
     mutationFn: () =>
       api.createAppointment({
         serviceId: form.serviceId,
+        packageId: form.packageId || null,
         staffId: form.staffId,
         startsAt: new Date(
           localToUtc(form.date, clockToMinutes(form.time), business.timezone),
@@ -88,6 +92,7 @@ export const NewBookingForm = ({
               setForm({
                 ...form,
                 serviceId: e.target.value,
+                packageId: next?.packages.find((p) => p.active)?.id ?? '',
                 staffId: keepStaff ? form.staffId : (next?.staffIds[0] ?? ''),
               });
             }}
@@ -97,12 +102,34 @@ export const NewBookingForm = ({
             </option>
             {activeServices.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name} · {s.durationMin} min · {formatMoney(s.priceMinor, s.currency)}
+                {s.name}
+                {s.packages.some((p) => p.active)
+                  ? ` (from ${formatMoney(fromPrice(s), s.currency)})`
+                  : ` (${s.durationMin} min, ${formatMoney(s.priceMinor, s.currency)})`}
               </option>
             ))}
           </Select>
         )}
       </Field>
+      {packages.length ? (
+        <Field label="Package" error={error?.fieldError('packageId')}>
+          {(p) => (
+            <Select
+              {...p}
+              required
+              value={form.packageId}
+              onChange={(e) => setForm({ ...form, packageId: e.target.value })}
+            >
+              {packages.map((pkg) => (
+                <option key={pkg.id} value={pkg.id}>
+                  {pkg.name} ({pkg.durationMin} min,{' '}
+                  {formatMoney(pkg.priceMinor, business.currency)})
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      ) : null}
       <Field label="With" error={error?.fieldError('staffId')}>
         {(p) => (
           <Select

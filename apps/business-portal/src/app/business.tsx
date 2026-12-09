@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Branding, Country, Currency, TenantSettings } from '@platform/contracts';
-import { applyBrand, Skeleton } from '@platform/ui';
+import { applyBrand, Preloader, useLiveChannel } from '@platform/ui';
 import { useSignedIn } from './session';
 
 export interface Business {
@@ -10,12 +10,14 @@ export interface Business {
   name: string;
   country: Country;
   currency: Currency;
+  /** The business's own currency (service prices), even while one branch is picked. */
+  homeCurrency: Currency;
   timezone: string;
   branding: Branding;
   booking: TenantSettings;
 }
 
-const BusinessContext = createContext<Business | null>(null);
+export const BusinessContext = createContext<Business | null>(null);
 
 /**
  * Loads the signed-in business (profile, branding, rules) once and applies its colours.
@@ -29,7 +31,7 @@ export const BusinessProvider = ({ children }: { children: ReactNode }) => {
     queryKey: ['business'],
     queryFn: async (): Promise<Business> => {
       const { profile: p, branding, booking } = await api.settings();
-      return { ...p, branding, booking };
+      return { ...p, homeCurrency: p.currency, branding, booking };
     },
     staleTime: 5 * 60_000,
   });
@@ -38,41 +40,18 @@ export const BusinessProvider = ({ children }: { children: ReactNode }) => {
     if (profile.data) applyBrand(profile.data.branding);
   }, [profile.data]);
 
-  useEffect(() => {
-    let socket: WebSocket | null = null;
-    let stopped = false;
-    let retryMs = 1000;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const connect = () => {
-      socket = new WebSocket(api.liveUrl(session.accessToken));
-      socket.onopen = () => {
-        retryMs = 1000;
-      };
-      socket.onmessage = () => {
-        void queryClient.invalidateQueries({ queryKey: ['appointments'] });
-      };
-      socket.onclose = () => {
-        if (stopped) return;
-        timer = setTimeout(connect, retryMs);
-        retryMs = Math.min(retryMs * 2, 30_000);
-      };
-    };
-    connect();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-      socket?.close();
-    };
-  }, [api, session.accessToken, queryClient]);
+  // Live updates: a booking made, moved or cancelled anywhere shows here within a second.
+  const liveUrl = useMemo(() => api.liveUrl(session.accessToken), [api, session.accessToken]);
+  useLiveChannel(liveUrl, (signal) => {
+    for (const key of ['appointments', 'report', 'clients', 'client', 'availability', 'patient']) {
+      void queryClient.invalidateQueries({ queryKey: [key] });
+    }
+    if (signal.type === 'schedule.changed' || signal.type === 'resync') {
+      void queryClient.invalidateQueries({ queryKey: ['staff'] });
+    }
+  });
 
-  if (!profile.data) {
-    return (
-      <div className="flex flex-col gap-4 p-8">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-32" />
-      </div>
-    );
-  }
+  if (!profile.data) return <Preloader label="Opening your dashboard" />;
   return <BusinessContext.Provider value={profile.data}>{children}</BusinessContext.Provider>;
 };
 

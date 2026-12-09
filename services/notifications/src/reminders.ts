@@ -1,5 +1,5 @@
 import { and, eq, gte, lt } from 'drizzle-orm';
-import type { NotificationJob } from '@platform/contracts';
+import type { AppointmentJob } from './dispatch';
 import { appointmentEvents, appointments, payments, type Database } from '@platform/db';
 
 const MINUTE = 60_000;
@@ -17,8 +17,8 @@ const REMINDERS = [
  * Finds confirmed bookings whose reminder time falls in this run's window and returns the
  * jobs to queue. Sending is idempotent, so an overlapping run cannot double-send.
  */
-export const dueReminders = async (db: Database, nowMs: number): Promise<NotificationJob[]> => {
-  const jobs: NotificationJob[] = [];
+export const dueReminders = async (db: Database, nowMs: number): Promise<AppointmentJob[]> => {
+  const jobs: AppointmentJob[] = [];
   for (const { reminder, leadMs } of REMINDERS) {
     const rows = await db
       .select({ id: appointments.id, tenantId: appointments.tenantId })

@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Queue consumer that sends WhatsApp, SMS and email from each business's own accounts, plus the cron that schedules reminders.",
   "scripts": {
-    "dev": "wrangler dev --port 8788 --persist-to ../api/.wrangler/state",
+    "dev": "node scripts/dev.mjs",
     "deploy": "wrangler deploy",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
@@ -13,6 +13,7 @@
   "dependencies": {
     "@platform/contracts": "workspace:*",
     "@platform/db": "workspace:*",
+    "@platform/email": "workspace:*",
     "@platform/secrets": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "ulid": "^3.0.2"

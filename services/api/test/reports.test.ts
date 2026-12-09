@@ -14,6 +14,8 @@ const row = (overrides: Partial<ReportRow>): ReportRow => ({
   serviceName: 'Facial',
   staffId: 'P1',
   staffName: 'Dr. Sara',
+  branchId: 'B1',
+  currency: 'PKR',
   ...overrides,
 });
 

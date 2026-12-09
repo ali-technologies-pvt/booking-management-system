@@ -33,6 +33,26 @@ npx wrangler secret put ENCRYPTION_KEY      # the SAME value as the API
 npx wrangler secret put RESEND_API_KEY      # for email; optional
 ```
 
+The API worker takes the same `RESEND_API_KEY` too (only for the test email in Super Admin).
+With `pnpm deploy:cloudflare`, just add `RESEND_API_KEY=re_...` to `.secrets/production.txt`
+and run it again: both workers get the key, and the sender becomes `bookings@<your domain>`
+(override with `--email-from "Bookings <bookings@example.com>"`).
+
+Brevo instead of Resend (free, 300 emails a day): add `BREVO_API_KEY=xkeysib-...` to
+`.secrets/production.txt`. When it is present it is used instead of Resend. Authenticate the
+domain in Brevo (Senders, Domains & Dedicated IPs); the deploy script checks it. Brevo blocks hard
+bounces and spam reports by itself, so no webhook is needed.
+
+Resend domain: in Resend, add the domain (e.g. `quickslogix.com`) and use "Auto configure" with
+Cloudflare. It adds a DKIM record (`resend._domainkey`) and an MX + SPF record on the `send`
+subdomain only, so existing mail on the root domain (e.g. Hostinger MX and SPF) is untouched.
+
+Bounce protection: with a **Full access** key, the deploy script checks the domain is verified and
+creates a Resend webhook to `<API>/v1/webhooks/resend` for `email.bounced` and `email.complained`,
+saving its signing secret as `RESEND_WEBHOOK_SECRET`. Hard bounces and spam reports are then never
+emailed again (Super Admin > Settings shows them, with Unblock), and a spam report also turns off
+that person's offers. A "Sending access" key still sends email, with this protection off.
+
 Losing `ENCRYPTION_KEY` means every business has to reconnect WhatsApp and SMS, and every "manage booking" link already sent stops working, so keep a copy in
 your password manager.
 
@@ -44,7 +64,9 @@ your password manager.
   `admin`, `app` and `api` are reserved, so no business can take them.
 - `services/api/wrangler.jsonc`: also set `CLIENT_PORTAL_URL` to `https://yourdomain.com` (used for the
   return links after paying).
-- `services/notifications/wrangler.jsonc`: set `EMAIL_FROM` to a sender verified in Resend, and
+- `services/notifications/wrangler.jsonc`: set `EMAIL_FROM` to a sender verified in Resend (each
+  email shows the business's name in front of it, and replies go to the business's profile email),
+  `BUSINESS_PORTAL_URL` for the "Open calendar" button in new-booking emails, and
   `CLIENT_PORTAL_URL` to `https://yourdomain.com` (each business's link is `<slug>.yourdomain.com`).
   Without it, messages go out without the "manage booking" link.
 - `apps/client-portal/.env.production`: `VITE_API_URL=https://api.yourdomain.com`,
@@ -76,6 +98,17 @@ pnpm --filter @platform/api admin:create --email you@company.com --name "Your Na
 Consider putting `admin.yourdomain.com` behind Cloudflare Access as a second lock.
 
 Run `pnpm db:migrate:remote` before deploying any change that adds a migration.
+
+Every variable, secret and binding, with its production value, is listed in
+[ENVIRONMENT.md](ENVIRONMENT.md).
+
+## Branches (clinics with several locations)
+
+Migration `0016_multi_branch` adds branch address, country, currency, opening hours, rooms, tax,
+privacy rules and senders, per-branch prices, and which branches each team login may see. It
+fills every existing business's main branch from its current profile, so nothing changes until a
+business adds a second branch (Business Portal, Branches). Plans limit the number of branches
+(`max_branches`: Starter 1, Growth 3, others unlimited); change it in Super Admin, Plans.
 
 ## Each business's WhatsApp and SMS
 

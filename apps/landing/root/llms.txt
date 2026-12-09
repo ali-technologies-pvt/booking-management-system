@@ -1,0 +1,22 @@
+# Seralia
+
+> Seralia is online booking and practice software for aesthetic clinics, med spas, day spas, dermatology, dental and physiotherapy practices and salons in the USA, UK and Pakistan.
+
+- Website: https://__DOMAIN__/
+- Business log in: https://__APP_DOMAIN__/login
+- Start a free trial: https://__APP_DOMAIN__/signup
+
+## Features
+- Branded online booking page on the business's own link
+- Real-time availability with live slot holds, so no double bookings
+- Treatment packages and multi-treatment visits
+- Patient records with notes, photos and printable prescriptions
+- WhatsApp, SMS and email confirmations and reminders from the business's own number
+- Campaigns to opted-in clients with unsubscribe
+- Online payments and deposits: Stripe (USA, UK) and PayFast (Pakistan)
+- Team logins with roles, reports and insights, installable app
+
+## Pricing (monthly, 14-day free trial)
+- Starter: $29 / £24 / Rs 4,999
+- Growth: $79 / £65 / Rs 12,999
+- Pro: $149 / £119 / Rs 24,999

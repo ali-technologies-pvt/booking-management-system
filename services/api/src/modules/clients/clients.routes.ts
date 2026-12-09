@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../env';
-import { requireAuth, requirePermission } from '../../middleware/auth';
+import { branchScope, requireAuth, requirePermission } from '../../middleware/auth';
 import { notFound } from '../../lib/errors';
 import { listAppointments } from '../appointments/appointments.repository';
 import { findClient, searchClients } from './clients.repository';
@@ -10,7 +10,13 @@ export const clientRoutes = new Hono<AppEnv>()
   .use('*', requireAuth, requirePermission('manageBookings'))
   .get('/', async (c) => {
     return c.json({
-      data: await searchClients(c.var.db, c.var.auth.tenantId, c.req.query('search')),
+      data: await searchClients(
+        c.var.db,
+        c.var.auth.tenantId,
+        c.req.query('search'),
+        Date.now(),
+        branchScope(c),
+      ),
     });
   })
   .get('/:id', async (c) => {

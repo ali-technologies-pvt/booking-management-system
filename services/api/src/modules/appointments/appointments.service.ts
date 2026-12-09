@@ -5,13 +5,22 @@ import {
   type CreateAppointmentInput,
 } from '@platform/contracts';
 import type { Database } from '@platform/db';
+import { assertCanTakeBooking } from '../console/entitlements';
 import type { AuthContext, Env, TenantContext } from '../../env';
 import { AppError, notFound } from '../../lib/errors';
+import { publishLive } from '../../lib/live';
 import { newId } from '../../lib/ids';
 import { buildSlotRequest, calendarFor } from '../bookings/calendar';
-import { loadServiceAndStaff } from '../bookings/bookings.service';
+import { bookedService, loadServiceAndStaff } from '../bookings/bookings.service';
 import { upsertClient } from '../clients/clients.repository';
-import { findDefaultBranch } from '../tenants/tenants.repository';
+import { assertRoomFree, serviceAtStaffBranch } from '../branches/branch-booking';
+
+/** Front desk staff limited to some branches can only book there. */
+const assertBranchAccessFor = (auth: AuthContext, branchId: string) => {
+  if (auth.branchIds && !auth.branchIds.includes(branchId)) {
+    throw new AppError('FORBIDDEN', 'You do not have access to this branch');
+  }
+};
 import { changeStatus, findAppointment } from './appointments.repository';
 
 /** Reception books a phone call or walk-in. Goes through the same calendar lock as online bookings. */
@@ -22,13 +31,26 @@ export const createAppointment = async (
   auth: AuthContext,
   input: CreateAppointmentInput,
 ): Promise<Appointment> => {
-  const { service, staff } = await loadServiceAndStaff(
+  await assertCanTakeBooking(db, tenant.id, false);
+  const loaded = await loadServiceAndStaff(db, tenant.id, input.serviceId, input.staffId);
+  const { staff } = loaded;
+  assertBranchAccessFor(auth, staff.branchId);
+  const local = await serviceAtStaffBranch(
     db,
     tenant.id,
-    input.serviceId,
-    input.staffId,
+    tenant.currency,
+    loaded.service,
+    staff.id,
   );
-  const branch = await findDefaultBranch(db, tenant.id);
+  const { branch } = local;
+  const { service, package: chosen } = bookedService(local.service, input.packageId);
+  const startsAtMs = Date.parse(input.startsAt);
+  if (!input.allowOutsideHours) {
+    await assertRoomFree(db, tenant.id, branch, {
+      start: startsAtMs,
+      end: startsAtMs + service.durationMin * 60_000,
+    });
+  }
   const request = buildSlotRequest({
     tenantId: tenant.id,
     service,
@@ -37,6 +59,7 @@ export const createAppointment = async (
     timeZone: branch.timezone,
     // Reception can book at short notice; online clients cannot.
     minNoticeMin: 0,
+    branchHours: branch.openingHours,
   });
   const clientId = await upsertClient(db, tenant.id, input.client);
 
@@ -47,10 +70,12 @@ export const createAppointment = async (
       branchId: branch.id,
       clientId,
       serviceId: service.id,
+      packageId: chosen?.id ?? null,
+      packageName: chosen?.name ?? null,
       status: 'confirmed',
       source: 'dashboard',
       priceMinor: service.priceMinor,
-      currency: tenant.currency,
+      currency: branch.currency,
       paymentMethod: 'pay_at_clinic',
       notes: input.notes,
       actorUserId: auth.userId,
@@ -106,9 +131,11 @@ export const updateAppointmentStatus = async (
   if (next === 'confirmed') {
     await env.NOTIFICATIONS.send({ type: 'appointment.confirmed', tenantId, appointmentId });
   }
-  await env.EVENTS.get(env.EVENTS.idFromName(tenantId))
-    .broadcast({ type: 'appointment.updated', staffId: current.staff.id, appointmentId })
-    .catch((error: unknown) => console.error('live update failed', String(error)));
+  await publishLive(env, tenantId, {
+    type: 'appointment.updated',
+    staffId: current.staff.id,
+    appointmentId,
+  });
 
   const updated = await findAppointment(db, tenantId, appointmentId);
   if (!updated) throw notFound('Appointment');

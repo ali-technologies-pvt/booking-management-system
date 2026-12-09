@@ -24,6 +24,8 @@ export interface ClientOptions {
   tenant?: string;
   /** Returns the current access token for signed-in calls. */
   getToken?: () => string | null;
+  /** The branch picked in the Business Portal's switcher; sent as X-Branch. */
+  getBranch?: () => string | null;
   /** Called on 401 so the app can send the user to the sign-in page. */
   onUnauthenticated?: () => void;
   fetcher?: typeof fetch;
@@ -46,8 +48,36 @@ export class HttpClient {
   patch<T>(path: string, body?: unknown) {
     return this.request<T>('PATCH', path, body);
   }
+  /** Sends a multipart form (file uploads). The browser sets the boundary header. */
+  upload<T>(path: string, form: FormData) {
+    return this.request<T>('POST', path, form);
+  }
   delete<T>(path: string, query?: Query) {
     return this.request<T>('DELETE', path, undefined, query);
+  }
+
+  /** Downloads a private file (a patient photo, a letterhead) with the signed-in token. */
+  async blob(path: string): Promise<Blob> {
+    const headers: Record<string, string> = {};
+    if (this.options.tenant) headers['X-Tenant'] = this.options.tenant;
+    const token = this.options.getToken?.();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const response = await (this.options.fetcher ?? fetch)(this.url(path), { headers }).catch(
+      () => null,
+    );
+    if (!response?.ok) {
+      throw new ApiRequestError(
+        response?.status ?? 0,
+        'NOT_FOUND',
+        'This file could not be loaded.',
+      );
+    }
+    return response.blob();
+  }
+
+  /** A full API address, for links the browser opens itself (downloads, calendar files). */
+  href(path: string, query?: Query): string {
+    return this.url(path, query);
   }
 
   /** URL for a WebSocket on the same API host. */
@@ -57,7 +87,8 @@ export class HttpClient {
   }
 
   private url(path: string, query?: Query): string {
-    const url = new URL(path, this.options.baseUrl);
+    // Joined as text so a base with a path (https://example.com/api) keeps it.
+    const url = new URL(`${this.options.baseUrl.replace(/\/+$/, '')}${path}`);
     for (const [key, value] of Object.entries(query ?? {})) {
       if (value !== undefined && value !== '') url.searchParams.set(key, String(value));
     }
@@ -71,17 +102,20 @@ export class HttpClient {
     query?: Query,
   ): Promise<T> {
     const headers: Record<string, string> = {};
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
     if (this.options.tenant) headers['X-Tenant'] = this.options.tenant;
     const token = this.options.getToken?.();
     if (token) headers.Authorization = `Bearer ${token}`;
+    const branch = this.options.getBranch?.();
+    if (branch) headers['X-Branch'] = branch;
 
     let response: Response;
     try {
       response = await (this.options.fetcher ?? fetch)(this.url(path, query), {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       });
     } catch {
       throw new ApiRequestError(

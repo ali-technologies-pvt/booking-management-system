@@ -1,0 +1,17 @@
+{
+  "name": "@platform/email",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Branded emails (bookings, accounts, team alerts), calendar files, and sending through Resend.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.0"
+  }
+}

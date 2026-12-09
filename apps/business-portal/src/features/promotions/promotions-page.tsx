@@ -61,7 +61,7 @@ export const PromotionsPage = () => {
             <div key={promo.id} className="flex items-center gap-3 px-5 py-4">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <code className="font-semibold text-ink">{promo.code}</code>
+                  <span className="font-semibold tracking-wide text-ink">{promo.code}</span>
                   {statusOf(promo)}
                 </div>
                 <p className="text-sm text-ink-muted">

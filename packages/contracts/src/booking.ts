@@ -7,12 +7,17 @@ import {
   localDateSchema,
   phoneSchema,
 } from './common';
+import { formsSummarySchema } from './forms';
 import { promoCodeSchema } from './promotions';
 
 export const availabilityQuerySchema = z.object({
   serviceId: idSchema,
+  /** The package picked inside the service; its length decides the free times. */
+  packageId: idSchema.optional(),
   date: localDateSchema,
   staffId: idSchema.optional(),
+  /** The location picked on the booking site. Without one, the main branch is used. */
+  branchId: idSchema.optional(),
 });
 export type AvailabilityQuery = z.infer<typeof availabilityQuerySchema>;
 
@@ -30,11 +35,26 @@ export const availabilitySchema = z.object({
 });
 export type Availability = z.infer<typeof availabilitySchema>;
 
+export const availabilityDaysQuerySchema = availabilityQuerySchema.omit({ date: true });
+export type AvailabilityDaysQuery = z.infer<typeof availabilityDaysQuerySchema>;
+
+/** Free start times per day across the booking window, plus the first free time. */
+export const availabilityDaysSchema = z.object({
+  timezone: z.string(),
+  lastBookableDay: localDateSchema,
+  days: z.array(z.object({ date: localDateSchema, free: z.number().int().min(0) })),
+  nextFree: z
+    .object({ date: localDateSchema, startsAt: instantSchema, staffId: idSchema })
+    .nullable(),
+});
+export type AvailabilityDays = z.infer<typeof availabilityDaysSchema>;
+
 /** How long a client may keep a slot while they fill in details and pay. */
 export const HOLD_MINUTES = 10;
 
 export const createHoldInputSchema = z.object({
   serviceId: idSchema,
+  packageId: idSchema.optional(),
   staffId: idSchema,
   startsAt: instantSchema,
 });
@@ -69,6 +89,8 @@ export const createBookingInputSchema = z.object({
   paymentMethod: paymentMethodSchema.default('pay_at_clinic'),
   /** A promo code the client typed; checked again on the server. */
   promoCode: promoCodeSchema.nullable().default(null),
+  /** Required when the service has packages; must match the length that was held. */
+  packageId: idSchema.nullable().default(null),
 });
 export type CreateBookingInput = z.infer<typeof createBookingInputSchema>;
 
@@ -97,9 +119,11 @@ export const appointmentSchema = z.object({
   status: appointmentStatusSchema,
   startsAt: instantSchema,
   endsAt: instantSchema,
-  service: z.object({ id: idSchema, name: z.string() }),
+  service: z.object({ id: idSchema, name: z.string(), packageName: z.string().nullable() }),
   staff: z.object({ id: idSchema, displayName: z.string() }),
   client: z.object({ id: idSchema, name: z.string(), phone: z.string(), email: z.string() }),
+  /** Where the visit happens. */
+  branch: z.object({ id: idSchema, name: z.string() }).nullable().default(null),
   priceMinor: z.number().int(),
   currency: currencySchema,
   paymentMethod: paymentMethodSchema,
@@ -125,6 +149,7 @@ export type UpdateAppointmentStatusInput = z.infer<typeof updateAppointmentStatu
 /** Reception booking a phone call or walk-in straight from the dashboard. */
 export const createAppointmentInputSchema = z.object({
   serviceId: idSchema,
+  packageId: idSchema.nullable().default(null),
   staffId: idSchema,
   startsAt: instantSchema,
   client: clientDetailsSchema,
@@ -144,6 +169,18 @@ export const clientSchema = z.object({
 });
 export type Client = z.infer<typeof clientSchema>;
 
+/** A row in the client list: the client plus how they have been with you. */
+export const clientListItemSchema = clientSchema.extend({
+  /** Visits that took place (checked in or done). */
+  visits: z.number().int(),
+  spentMinor: z.number().int(),
+  lastVisitAt: instantSchema.nullable(),
+  nextVisitAt: instantSchema.nullable(),
+  /** Branches this client has booked at. Clients are shared by every branch. */
+  branchIds: z.array(idSchema).default([]),
+});
+export type ClientListItem = z.infer<typeof clientListItemSchema>;
+
 /* -------------------------------------------------------------------------- */
 /* Client self-service                                                        */
 /* -------------------------------------------------------------------------- */
@@ -162,6 +199,7 @@ export const clientBookingSchema = appointmentSchema
     endsAt: true,
     service: true,
     staff: true,
+    branch: true,
     priceMinor: true,
     currency: true,
     paymentMethod: true,
@@ -177,6 +215,8 @@ export const clientBookingSchema = appointmentSchema
     canChange: z.boolean(),
     /** Last moment the client can cancel or move it, from the business's cancellation window. */
     changeableUntil: instantSchema,
+    /** Forms the client still has to fill in for this visit, and how many are done. */
+    forms: formsSummarySchema.default({ required: 0, done: 0 }),
   });
 export type ClientBooking = z.infer<typeof clientBookingSchema>;
 

@@ -1,24 +1,44 @@
 /*
  * Design tokens. Every app imports this file once, after `@import "tailwindcss"`.
  *
- * --brand and --brand-accent are set at runtime from each business's branding, so one
- * build serves every clinic in its own colours. Everything else stays calm and neutral:
- * the brand is the accent, never the whole page.
+ * Premium, solid colour (2026-11-30): deep ink for structure, emerald for action, champagne
+ * for highlights, warm taupe for quiet text, on warm ivory. No gradients. The token names
+ * (navy, blue, sky, slate) are kept from the first palette so every component follows along. --brand is set at runtime from each
+ * business's branding, so one build serves every clinic in its own colour.
+ *
+ * Type: Bricolage Grotesque for headings and numbers, Instrument Sans for everything else.
+ * Both are self-hosted, so pages render the same offline and nothing calls a font CDN.
  */
+@import '@fontsource-variable/bricolage-grotesque/standard.css';
+@import '@fontsource-variable/instrument-sans/standard.css';
+
 @theme {
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans:
+    'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display:
+    'Bricolage Grotesque Variable', 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
 
-  /* The platform palette. Every colour on screen is one of these or a mix of them. */
-  --color-blue: #006ad7;
-  --color-sky: #9ad9ea;
-  --color-navy: #21277b;
-  --color-slate: #5f83b1;
+  /* The platform palette: ink, emerald, champagne, taupe. Every colour on screen is one of these or a mix. */
+  --color-blue: #1f5a48;
+  --color-sky: #d8bf8f;
+  --color-navy: var(--navy, #1b1a1f);
+  --color-slate: #8b8174;
   --color-white: #ffffff;
+  --color-navy-deep: #111014;
 
-  --color-brand: var(--brand, #006ad7);
-  --color-brand-accent: var(--brand-accent, #9ad9ea);
-  --color-brand-soft: color-mix(in oklab, var(--brand, #006ad7) 12%, transparent);
+  --color-brand: var(--brand, #1f5a48);
+  --color-brand-strong: color-mix(in oklab, var(--brand, #1f5a48) 82%, #1b1a1f);
+  --color-brand-accent: var(--brand-accent, #d8bf8f);
+  --color-brand-soft: color-mix(in oklab, var(--brand, #1f5a48) 11%, var(--surface));
   --color-brand-ink: var(--brand-ink);
+  /* Light tints of the business's own colours, for bars and soft blocks (never near-black). */
+  --color-brand-tint: color-mix(in oklab, var(--brand, #1f5a48) 26%, var(--surface));
+  --color-accent-soft: color-mix(in oklab, var(--brand-accent, #d8bf8f) 32%, var(--surface));
+  /* A warm, light premium panel: the place for feature blocks instead of solid ink. */
+  --color-panel: var(--panel);
+  /* Readable text on the business's own colours; applyBrand picks white or ink per colour. */
+  --color-on-brand: var(--on-brand, #ffffff);
+  --color-on-accent: var(--on-accent, #1b1a1f);
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -27,69 +47,66 @@
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-ink-faint: var(--ink-faint);
+  --color-rail: var(--rail);
 
-  /* Status colours stay recognisable (green, amber, red) but muted to sit with the blues. */
+  /* Status colours stay recognisable (green, amber, red) but tuned to sit with the blues. */
   --color-good: var(--good);
-  --color-good-soft: color-mix(in oklab, var(--good) 14%, transparent);
+  --color-good-soft: color-mix(in oklab, var(--good) 13%, var(--surface));
   --color-warn: var(--warn);
-  --color-warn-soft: color-mix(in oklab, var(--warn) 14%, transparent);
+  --color-warn-soft: color-mix(in oklab, var(--warn) 13%, var(--surface));
   --color-bad: var(--bad);
-  --color-bad-soft: color-mix(in oklab, var(--bad) 12%, transparent);
+  --color-bad-soft: color-mix(in oklab, var(--bad) 11%, var(--surface));
 
-  --radius-card: 1.25rem;
-  --shadow-card: 0 1px 2px rgb(33 39 123 / 0.05), 0 8px 24px -12px rgb(33 39 123 / 0.16);
-  --shadow-lift: 0 2px 4px rgb(33 39 123 / 0.08), 0 16px 40px -16px rgb(33 39 123 / 0.32);
+  /* Radius follows hierarchy: big panels are rounder than the rows inside them. */
+  --radius-card: 1rem;
+  --radius-panel: 1.5rem;
+  --shadow-card: 0 1px 0 rgb(27 26 31 / 0.04);
+  --shadow-lift: 0 12px 32px -12px rgb(27 26 31 / 0.28);
+  --shadow-pop: 0 24px 60px -20px rgb(17 16 20 / 0.45);
 
-  --animate-rise: rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
-}
-
-/* Soft gradients from the palette, for brand marks and hero panels only. */
-@utility bg-gradient-brand {
-  background-image: linear-gradient(135deg, #9ad9ea 0%, var(--brand, #006ad7) 100%);
-}
-@utility bg-gradient-navy {
-  background-image: linear-gradient(135deg, #5f83b1 0%, #21277b 100%);
-}
-@utility bg-gradient-deep {
-  background-image: linear-gradient(135deg, var(--brand, #006ad7) 0%, #21277b 100%);
-}
-@utility bg-gradient-sky {
-  background-image: linear-gradient(
-    160deg,
-    #ffffff 0%,
-    color-mix(in oklab, #9ad9ea 45%, #ffffff) 100%
-  );
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 520ms var(--ease-out-quint) backwards;
+  --animate-fade: fade 360ms ease-out both;
+  --animate-grow-y: grow-y 820ms var(--ease-out-quint) both;
+  --animate-grow-x: grow-x 820ms var(--ease-out-quint) both;
+  --animate-reveal: reveal 1300ms var(--ease-out-quint) both;
+  --animate-pop: pop 420ms var(--ease-out-quint) backwards;
 }
 
 /* Light is the default. Dark only when the person turns it on (see theme.ts). */
 :root {
-  --canvas: color-mix(in oklab, #9ad9ea 10%, #ffffff);
+  --canvas: #f6f2ea;
   --surface: #ffffff;
-  --surface-muted: color-mix(in oklab, #9ad9ea 18%, #ffffff);
-  --line: color-mix(in oklab, #5f83b1 24%, #ffffff);
-  --ink: #21277b;
-  --ink-muted: color-mix(in oklab, #5f83b1 55%, #21277b);
-  --ink-faint: #5f83b1;
-  --brand-ink: color-mix(in oklab, var(--brand, #006ad7) 65%, #21277b);
-  --good: #1f7a4d;
-  --warn: #a15c07;
-  --bad: #b42335;
+  --surface-muted: #eee8dc;
+  --line: #e3dbcc;
+  --ink: #1b1a1f;
+  --ink-muted: #4d4853;
+  --ink-faint: #8b8174;
+  --rail: #1b1a1f;
+  --panel: #f1e9da;
+  --brand-ink: color-mix(in oklab, var(--brand, #1f5a48) 70%, #1b1a1f);
+  --good: #13804f;
+  --warn: #b26206;
+  --bad: #c42a3c;
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --canvas: color-mix(in oklab, #21277b 45%, #05071a);
-  --surface: color-mix(in oklab, #21277b 70%, #05071a);
-  --surface-muted: color-mix(in oklab, #21277b 85%, #5f83b1);
-  --line: color-mix(in oklab, #5f83b1 40%, #21277b);
-  --ink: #ffffff;
-  --ink-muted: color-mix(in oklab, #9ad9ea 55%, #ffffff);
-  --ink-faint: color-mix(in oklab, #5f83b1 60%, #ffffff);
-  --brand-ink: #9ad9ea;
-  --good: #5cc597;
-  --warn: #e0a64a;
-  --bad: #f07a88;
+  --canvas: #0f0e12;
+  --surface: #18171c;
+  --surface-muted: #222027;
+  --line: #2e2b33;
+  --ink: #f4efe6;
+  --ink-muted: #cbc2b3;
+  --ink-faint: #968c7d;
+  --rail: #09080b;
+  --panel: #221f27;
+  /* Ink panels sit a step above the dark canvas so they still read as solid blocks. */
+  --navy: #2a2731;
+  --brand-ink: #d8bf8f;
+  --good: #4fd394;
+  --warn: #f0b252;
+  --bad: #ff8593;
   color-scheme: dark;
 }
 
@@ -97,36 +114,243 @@
   html {
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    font-feature-settings: 'ss01', 'cv11';
   }
   body {
     background: var(--canvas);
     color: var(--ink);
     font-family: var(--font-sans);
   }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
   :focus-visible {
-    outline: 2px solid var(--brand, #006ad7);
+    outline: 2px solid var(--brand, #1f5a48);
     outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--brand-accent, #d8bf8f) 38%, transparent);
+    color: inherit;
+  }
+}
+
+/* Numbers that line up in tables and counters. */
+/* A thin, quiet scrollbar for rails and drawers that scroll on their own. */
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, currentColor 28%, transparent) transparent;
+  overscroll-behavior: contain;
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in oklab, currentColor 28%, transparent);
+  }
+}
+
+/* Sideways rows of chips that scroll without showing a bar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility num {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+/* A light sweep across loading placeholders. */
+@utility sheen {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in oklab, var(--surface) 70%, transparent),
+      transparent
+    );
+    animation: sweep 1.3s ease-in-out infinite;
   }
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(14px);
   }
+  /* 'none' rather than translateY(0): a leftover transform would trap fixed bars inside the page. */
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: var(--dash, 1000);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes mark-draw {
+  0% {
+    stroke-dashoffset: 80;
+  }
+  55%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes mark-dot {
+  0%,
+  45% {
+    transform: scale(0);
+  }
+  70%,
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes slot {
+  0%,
+  12% {
+    transform: scaleX(0);
+  }
+  38%,
+  70% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+@keyframes progress {
+  0% {
+    transform: translateX(-100%) scaleX(0.3);
+  }
+  60% {
+    transform: translateX(40%) scaleX(0.6);
+  }
+  100% {
+    transform: translateX(110%) scaleX(0.3);
+  }
+}
+@keyframes pulse-dot {
+  0% {
+    box-shadow: 0 0 0 0 rgb(216 191 143 / 0.8);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgb(216 191 143 / 0);
   }
 }
 
-@keyframes shimmer {
+/*
+ * Frosted glass for dashboard cards: a see-through surface, a blur of whatever sits behind it
+ * (the soft colour shapes of <GlassBackdrop>), a fine light edge and a soft lift. Solid colours
+ * only; the depth comes from the blur, not from gradients.
+ */
+@utility glass {
+  background: color-mix(in oklab, var(--surface) 68%, transparent);
+  backdrop-filter: blur(22px) saturate(1.5);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  border: 1px solid color-mix(in oklab, #ffffff 70%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in oklab, #ffffff 80%, transparent) inset,
+    0 24px 48px -32px rgb(27 26 31 / 0.28);
+  :root[data-theme='dark'] & {
+    background: color-mix(in oklab, var(--surface) 62%, transparent);
+    border-color: color-mix(in oklab, #ffffff 9%, transparent);
+    box-shadow:
+      0 1px 0 color-mix(in oklab, #ffffff 6%, transparent) inset,
+      0 24px 48px -28px rgb(0 0 0 / 0.6);
+  }
+}
+/* A stronger glass for the one block that should stand out (e.g. a sticky header). */
+@utility glass-strong {
+  background: color-mix(in oklab, var(--surface) 84%, transparent);
+  backdrop-filter: blur(28px) saturate(1.6);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  border: 1px solid color-mix(in oklab, #ffffff 75%, transparent);
+  :root[data-theme='dark'] & {
+    border-color: color-mix(in oklab, #ffffff 10%, transparent);
+  }
+}
+
+:root[data-theme='dark'] .glass-blob {
+  opacity: 0.28;
+}
+
+@keyframes float-slow {
   0%,
   100% {
-    opacity: 0.55;
+    transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    opacity: 1;
+    transform: translate3d(3%, -4%, 0) scale(1.06);
+  }
+}
+@keyframes ring-in {
+  from {
+    stroke-dasharray: 0 1000;
+  }
+}
+@keyframes ping-soft {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  80%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
   }
 }
 
@@ -135,6 +359,7 @@
   *::before,
   *::after {
     animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
 }

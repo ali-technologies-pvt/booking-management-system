@@ -35,6 +35,17 @@ describe('messages', () => {
     expect(newYork).toMatch(/10:00\s?AM/);
   });
 
+  it('sends the forms link instead of the change link when forms are due', () => {
+    const text = textMessage('confirmation', {
+      ...base,
+      manageUrl: 'https://x.com/b/1/k',
+      formsDue: 1,
+      formsUrl: 'https://x.com/b/1/k#forms',
+    });
+    expect(text).toContain('Please fill in your form before your visit: https://x.com/b/1/k#forms');
+    expect(text).not.toContain('Need to change it?');
+  });
+
   it('greets by first name and names the service, person and place', () => {
     const text = textMessage('confirmation', base);
     expect(text.startsWith('Hi Fatima,')).toBe(true);

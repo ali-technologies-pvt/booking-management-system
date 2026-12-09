@@ -1,0 +1,7 @@
+// Serves the built portal (dist) from Cloudflare. Deployed by scripts/deploy-cloudflare.mjs.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "booking-client",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
+}

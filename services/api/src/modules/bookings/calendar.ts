@@ -1,4 +1,5 @@
-import type { Service, Staff } from '@platform/contracts';
+import type { Service, Staff, WorkingHours } from '@platform/contracts';
+import { hoursWithinBranch } from '../branches/branch-booking';
 import type { BookingRules, SlotRequest } from '@platform/realtime';
 import { localDateAt } from '@platform/scheduling';
 import type { Env } from '../../env';
@@ -15,11 +16,13 @@ export const buildSlotRequest = (input: {
   startsAt: number;
   timeZone: string;
   minNoticeMin: number;
+  /** The branch's opening hours; the person's hours are cut to them. */
+  branchHours?: readonly WorkingHours[];
 }): SlotRequest => {
   const rules: BookingRules = {
     date: localDateAt(input.startsAt, input.timeZone),
     timeZone: input.timeZone,
-    weeklyHours: input.staff.workingHours,
+    weeklyHours: hoursWithinBranch(input.staff.workingHours, input.branchHours ?? []),
     service: {
       durationMin: input.service.durationMin,
       bufferBeforeMin: input.service.bufferBeforeMin,

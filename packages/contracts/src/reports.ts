@@ -6,6 +6,23 @@ import { idSchema } from './common';
 const localDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-01');
 
 export const reportQuerySchema = z.object({ from: localDate, to: localDate });
+
+/** One branch's numbers, always in that branch's own currency. */
+export const branchReportSchema = z.object({
+  branchId: idSchema,
+  name: z.string(),
+  currency: z.string(),
+  bookings: z.number().int().nonnegative(),
+  completed: z.number().int().nonnegative(),
+  cancelled: z.number().int().nonnegative(),
+  noShows: z.number().int().nonnegative(),
+  earnedMinor: z.number().int(),
+  upcomingMinor: z.number().int(),
+  /** Tax inside (or on top of) the money earned, from the branch's tax rate. */
+  taxMinor: z.number().int(),
+  taxName: z.string().nullable(),
+});
+export type BranchReport = z.infer<typeof branchReportSchema>;
 export type ReportQuery = z.infer<typeof reportQuerySchema>;
 
 /** The longest range one report covers. */
@@ -43,5 +60,12 @@ export const reportSchema = z.object({
     z.object({ staffId: idSchema, name: z.string(), bookings: count, revenueMinor: money }),
   ),
   promos: z.array(z.object({ code: z.string(), uses: count, discountMinor: money })),
+  /** Side by side per branch (one row when a single branch is picked). */
+  branches: z.array(branchReportSchema).default([]),
+  /**
+   * True when some branches charge in another currency. Money in the totals, days, services and
+   * team is then only this report's currency; each branch's own money is in `branches`.
+   */
+  mixedCurrency: z.boolean().default(false),
 });
 export type Report = z.infer<typeof reportSchema>;

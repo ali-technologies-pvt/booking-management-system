@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Appointment, Availability, Hold } from '@platform/contracts';
+import type { Appointment, Availability, AvailabilityDays, Hold } from '@platform/contracts';
 import { call, client, karachi, nextWeek, setUpClinic } from './helpers';
 
 describe('online booking', () => {
@@ -17,6 +17,21 @@ describe('online booking', () => {
     // 9:00 to 16:00 every 15 minutes = 29 starts for a 60-minute service.
     expect(result.data.slots).toHaveLength(29);
     expect(result.data.slots[0]?.startsAt).toBe(karachi(date, '09:00'));
+  });
+
+  it('counts free times per day and finds the next free time', async () => {
+    const clinic = await setUpClinic();
+    const result = await call<AvailabilityDays>(
+      `/v1/public/availability/days?serviceId=${clinic.serviceId}`,
+      { tenant: clinic.slug },
+    );
+    expect(result.status).toBe(200);
+    expect(result.data.days.length).toBeGreaterThan(28);
+    const next = nextWeek();
+    expect(result.data.days.find((d) => d.date === next)?.free).toBe(29);
+    expect(result.data.nextFree).not.toBeNull();
+    const open = result.data.days.find((d) => d.free > 0);
+    expect(result.data.nextFree?.date).toBe(open?.date);
   });
 
   it('holds a slot, hides it from others, then books it', async () => {

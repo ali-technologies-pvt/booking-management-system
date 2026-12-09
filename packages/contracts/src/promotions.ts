@@ -49,7 +49,11 @@ export const promotionSchema = z.object({
 export type Promotion = z.infer<typeof promotionSchema>;
 
 /** A client types a code on the booking page and sees the new price before confirming. */
-export const checkPromoQuerySchema = z.object({ serviceId: idSchema, code: promoCodeSchema });
+export const checkPromoQuerySchema = z.object({
+  serviceId: idSchema,
+  packageId: idSchema.optional(),
+  code: promoCodeSchema,
+});
 export type CheckPromoQuery = z.infer<typeof checkPromoQuerySchema>;
 
 export const promoCheckSchema = z.object({

@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:workers';
+import { env, exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import type { Appointment, Availability, ClientBooking, Hold } from '@platform/contracts';
 import { signBookingLink } from '@platform/secrets';
@@ -37,6 +37,32 @@ describe('Client Portal: my bookings', () => {
     expect((await open(clinic.slug, booking.id, wrongKey)).status).toBe(404);
     const other = await setUpClinic();
     expect((await open(other.slug, booking.id, booking.linkKey)).status).toBe(404);
+  });
+
+  it('gives the booking as a calendar file phones can open', async () => {
+    const clinic = await setUpClinic();
+    const date = nextWeek();
+    const startsAt = karachi(date, '10:00');
+    const booking = await bookOnline(clinic, startsAt);
+
+    const response = await exports.default.fetch(
+      `https://api.localhost/v1/public/my-bookings/${booking.id}/calendar.ics?key=${booking.linkKey}&tenant=${clinic.slug}`,
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toContain('text/calendar');
+    const ics = await response.text();
+    const stamp = (iso: string) => iso.replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    expect(ics).toContain(`DTSTART:${stamp(startsAt)}`);
+    expect(ics).toContain(`DTEND:${stamp(booking.endsAt)}`);
+    expect(ics).toContain('BEGIN:VEVENT');
+    expect(ics.split('\r\n').every((line) => new TextEncoder().encode(line).length <= 75)).toBe(
+      true,
+    );
+
+    const wrongKey = await exports.default.fetch(
+      `https://api.localhost/v1/public/my-bookings/${booking.id}/calendar.ics?key=${'x'.repeat(booking.linkKey.length)}&tenant=${clinic.slug}`,
+    );
+    expect(wrongKey.status).not.toBe(200);
   });
 
   it('cancels a booking and frees the time', async () => {

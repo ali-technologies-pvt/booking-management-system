@@ -74,4 +74,4 @@ export const slugSchema = z
   .regex(/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/, 'Use 3-40 letters, numbers or dashes')
   .refine((slug) => !reservedSlugs.has(slug), 'That link is taken, try another');
 
-export const hexColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a colour like #006AD7');
+export const hexColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a colour like #1f5a48');

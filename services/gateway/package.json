@@ -1,0 +1,14 @@
+{
+  "name": "@platform/gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Serves all three portals and the API from one domain: / business, /admin super admin, /b/<business> booking pages, /api.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260702.1",
+    "wrangler": "^4.169.0"
+  }
+}
