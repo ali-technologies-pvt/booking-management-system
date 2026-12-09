@@ -802,3 +802,99 @@ export const prescriptionDesigns = sqliteTable('prescription_designs', {
   footer: text('footer'),
   updatedAt: updatedAt(),
 });
+
+/*
+ * Client forms: consent, medical history, preparation and aftercare. Each business writes its
+ * own. A form's wording is versioned; signed copies point at the exact version the client read,
+ * and their answers and signature are encrypted before saving.
+ */
+export const formTemplates = sqliteTable(
+  'form_templates',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    kind: text('kind', { enum: ['consent', 'medical', 'preparation', 'aftercare'] }).notNull(),
+    title: text('title').notNull(),
+    /** Our starter template it was copied from, if any. */
+    starter: text('starter'),
+    active: integer('active', { mode: 'boolean' }).notNull().default(true),
+    /** JSON array of service ids, or null for every service. */
+    serviceIds: text('service_ids', { mode: 'json' }).$type<string[] | null>(),
+    /** JSON array of branch ids, or null for every branch. */
+    branchIds: text('branch_ids', { mode: 'json' }).$type<string[] | null>(),
+    /** Null: once per visit. Otherwise one signed copy lasts this many days. */
+    validForDays: integer('valid_for_days'),
+    /** Signed copies of versions older than this no longer count. */
+    minVersion: integer('min_version').notNull().default(1),
+    currentVersion: integer('current_version').notNull().default(1),
+    currentVersionId: text('current_version_id').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('form_templates_tenant_idx').on(t.tenantId, t.active)],
+);
+
+/** Every published wording of a form, never changed once written. */
+export const formVersions = sqliteTable(
+  'form_versions',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    templateId: text('template_id')
+      .notNull()
+      .references(() => formTemplates.id, { onDelete: 'cascade' }),
+    version: integer('version').notNull(),
+    /** Title, intro, fields and signature setting as JSON. */
+    content: text('content', { mode: 'json' }).notNull(),
+    createdByUserId: text('created_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('form_versions_template_idx').on(t.templateId, t.version)],
+);
+
+/** A filled-in, signed form. Never deleted by the app; a mistake is voided with a reason. */
+export const formSubmissions = sqliteTable(
+  'form_submissions',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    clientId: text('client_id')
+      .notNull()
+      .references(() => clients.id, { onDelete: 'cascade' }),
+    templateId: text('template_id')
+      .notNull()
+      .references(() => formTemplates.id),
+    versionId: text('version_id')
+      .notNull()
+      .references(() => formVersions.id),
+    version: integer('version').notNull(),
+    kind: text('kind').notNull(),
+    title: text('title').notNull(),
+    appointmentId: text('appointment_id').references(() => appointments.id, {
+      onDelete: 'set null',
+    }),
+    branchId: text('branch_id').references(() => branches.id, { onDelete: 'set null' }),
+    signerName: text('signer_name').notNull(),
+    answersEncrypted: text('answers_encrypted').notNull(),
+    signatureEncrypted: text('signature_encrypted'),
+    via: text('via', { enum: ['client', 'staff'] }).notNull(),
+    staffUserId: text('staff_user_id').references(() => users.id, { onDelete: 'set null' }),
+    ip: text('ip'),
+    userAgent: text('user_agent'),
+    /** SHA-256 of the wording, answers and signature, for proof the record was not changed. */
+    fingerprint: text('fingerprint').notNull(),
+    submittedAt: createdAt(),
+    voidedAt: integer('voided_at'),
+    voidedByUserId: text('voided_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    voidedByName: text('voided_by_name'),
+    voidReason: text('void_reason'),
+  },
+  (t) => [
+    index('form_submissions_client_idx').on(t.tenantId, t.clientId, t.submittedAt),
+    index('form_submissions_appointment_idx').on(t.tenantId, t.appointmentId),
+  ],
+);

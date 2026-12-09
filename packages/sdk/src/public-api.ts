@@ -1,4 +1,6 @@
 import type {
+  BookingForms,
+  SubmitFormInput,
   Checkout,
   ClientBooking,
   Customer,
@@ -92,6 +94,11 @@ export const createPublicApi = (options: ClientOptions & { tenant: string }) => 
       http.post<Checkout>(`/v1/public/my-bookings/${id}/pay`, { key }),
     rescheduleBooking: (id: string, key: string, startsAt: string) =>
       http.post<ClientBooking>(`/v1/public/my-bookings/${id}/reschedule`, { key, startsAt }),
+    /** Consent, medical and other forms for one booking. */
+    bookingForms: (id: string, key: string) =>
+      http.get<BookingForms>(`/v1/public/my-bookings/${id}/forms`, { key }),
+    submitForm: (id: string, templateId: string, input: SubmitFormInput) =>
+      http.post<BookingForms>(`/v1/public/my-bookings/${id}/forms/${templateId}`, input),
     /** The booking as an .ics file; phones open it straight in their calendar app. */
     calendarUrl: (id: string, key: string) =>
       http.href(`/v1/public/my-bookings/${id}/calendar.ics`, { key, tenant: options.tenant }),

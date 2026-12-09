@@ -18,7 +18,7 @@ export interface PrescriptionSheet {
 const MM = 72 / 25.4;
 const A4 = { width: 595.28, height: 841.89 };
 
-const hexToRgb = (hex: string): RGB => {
+export const hexToRgb = (hex: string): RGB => {
   const n = Number.parseInt(hex.replace('#', ''), 16);
   return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 };
@@ -33,10 +33,10 @@ const smart: [RegExp, string][] = [
   [new RegExp(`[${String.fromCharCode(0x201c, 0x201d)}]`, 'g'), '"'],
   [new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`, 'g'), '-'],
 ];
-const safe = (text: string) =>
+export const safe = (text: string) =>
   smart.reduce((t, [pattern, plain]) => t.replace(pattern, plain), text).replace(unsupported, '?');
 
-const wrap = (text: string, font: PDFFont, size: number, width: number): string[] => {
+export const wrap = (text: string, font: PDFFont, size: number, width: number): string[] => {
   const lines: string[] = [];
   for (const paragraph of safe(text).split('\n')) {
     let line = '';

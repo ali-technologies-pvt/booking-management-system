@@ -13,6 +13,9 @@ export interface BookingDetails {
   startsAt: number;
   /** The client's private link to cancel or move this booking, when known. */
   manageUrl?: string | null;
+  /** Forms still to fill in for this visit; the link opens them. */
+  formsDue?: number;
+  formsUrl?: string | null;
 }
 
 export type MessageKind =
@@ -40,7 +43,13 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 export const textMessage = (kind: MessageKind, d: BookingDetails): string => {
   const when = formatWhen(d);
   const hi = `Hi ${firstName(d.clientName)},`;
-  const change = d.manageUrl ? ` Need to change it? ${d.manageUrl}` : '';
+  // One link is enough: the forms page is the booking page, where it can also be changed.
+  const change =
+    d.formsDue && d.formsUrl
+      ? ` Please fill in your ${d.formsDue === 1 ? 'form' : `${d.formsDue} forms`} before your visit: ${d.formsUrl}`
+      : d.manageUrl
+        ? ` Need to change it? ${d.manageUrl}`
+        : '';
   switch (kind) {
     case 'confirmation':
       return `${hi} you're booked for ${d.serviceName} with ${d.staffName} at ${d.businessName} on ${when}. See you then!${change}`;

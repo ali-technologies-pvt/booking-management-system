@@ -22,6 +22,10 @@ export const permissions = {
   manageBranches: ['owner', 'manager'],
   /** Choose the prescription letterhead and layout. */
   manageRecordDesign: ['owner', 'manager'],
+  /** Write consent, medical, preparation and aftercare forms and choose who fills them in. */
+  manageForms: ['owner', 'manager'],
+  /** See whether a booking's forms are done and send the form link. Answers need viewRecords. */
+  viewFormStatus: ['owner', 'manager', 'receptionist', 'practitioner'],
 } as const satisfies Record<string, readonly Role[]>;
 export type Permission = keyof typeof permissions;
 

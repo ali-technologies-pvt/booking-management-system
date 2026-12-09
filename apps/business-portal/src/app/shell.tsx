@@ -14,6 +14,7 @@ import {
   X,
   Scissors,
   Stethoscope,
+  FileSignature,
   Settings,
   Store,
   LayoutDashboard,
@@ -51,6 +52,13 @@ const navigation = [
     icon: Stethoscope,
     end: false,
     show: (role: Parameters<typeof can>[0]) => can(role, 'viewRecords'),
+  },
+  {
+    to: '/forms',
+    label: 'Forms',
+    icon: FileSignature,
+    end: false,
+    show: (role: Parameters<typeof can>[0]) => can(role, 'manageForms'),
   },
   {
     to: '/services',

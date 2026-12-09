@@ -52,6 +52,17 @@ describe('emails', () => {
     expect(bookingEmail({ ...booking, kind: 'reminder_2h' }).attachments).toHaveLength(0);
   });
 
+  it('asks for forms that are still to fill in, with the link in both versions', () => {
+    const email = bookingEmail({ ...booking, formsDue: 2, formsUrl: 'https://x.com/b/1/k#forms' });
+    expect(email.html).toContain('2 forms to complete before your visit');
+    expect(email.html).toContain('https://x.com/b/1/k#forms');
+    expect(email.text).toContain('your 2 forms before your visit: https://x.com/b/1/k#forms');
+    expect(
+      bookingEmail({ ...booking, kind: 'cancellation', formsDue: 2, formsUrl: 'https://x.com' })
+        .html,
+    ).not.toContain('Complete forms');
+  });
+
   it('writes account emails with the link in both versions', () => {
     const email = accountEmail({
       purpose: 'reset',

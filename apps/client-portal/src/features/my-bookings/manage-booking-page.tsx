@@ -2,7 +2,15 @@ import { goToCheckout } from '../../lib/checkout';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { ArrowLeft, CalendarClock, CalendarX2, Check, CreditCard, Info } from 'lucide-react';
+import {
+  ArrowLeft,
+  CalendarClock,
+  CalendarX2,
+  Check,
+  CreditCard,
+  FileSignature,
+  Info,
+} from 'lucide-react';
 import type { ClientBooking, Slot } from '@platform/contracts';
 import { ApiRequestError, formatDay, formatMoney, formatTime, todayIn } from '@platform/sdk';
 import { Button, Card, Dialog, EmptyState, Notice, Skeleton } from '@platform/ui';
@@ -11,6 +19,7 @@ import { useTenant } from '../../app/tenant-context';
 import { saveBooking } from '../../lib/saved-bookings';
 import { DateStrip, SlotGrid } from '../booking/slot-picker';
 import { BookingSummary, StatusBadge } from './booking-summary';
+import { BookingFormsSection } from './booking-forms';
 
 /** Pick another time with the same person. Only free times are shown. */
 const RescheduleDialog = ({
@@ -204,6 +213,23 @@ export const ManageBookingPage = () => {
           </p>
         ) : null}
       </Card>
+
+      {booking.forms.required > booking.forms.done && !past ? (
+        <a
+          href="#forms"
+          className="mt-4 flex items-center gap-3 rounded-[var(--radius-card)] bg-brand p-4 text-on-brand transition hover:bg-brand-strong"
+        >
+          <FileSignature className="size-5 shrink-0" />
+          <span className="min-w-0 flex-1 text-sm font-semibold">
+            {booking.forms.required - booking.forms.done === 1
+              ? 'One form to complete before your visit'
+              : `${booking.forms.required - booking.forms.done} forms to complete before your visit`}
+          </span>
+          <span className="text-sm font-bold underline underline-offset-4">Start</span>
+        </a>
+      ) : null}
+
+      <BookingFormsSection booking={booking} />
 
       {booking.status === 'confirmed' || booking.status === 'pending_payment' ? (
         <div className="mt-4">

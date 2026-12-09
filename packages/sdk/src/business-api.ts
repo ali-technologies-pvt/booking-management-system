@@ -1,4 +1,12 @@
 import type {
+  CreateFormInput,
+  FormLink,
+  FormStarter,
+  FormsSummary,
+  FormSubmission,
+  FormSubmissionSummary,
+  FormTemplate,
+  SaveFormInput,
   Branch,
   BranchInput,
   ServiceBranch,
@@ -134,6 +142,25 @@ export const createBusinessApi = (options: ClientOptions) => {
     },
     removeLetterhead: () => http.delete<PrescriptionDesign>('/v1/records/design/letterhead'),
     letterhead: () => http.blob('/v1/records/design/letterhead'),
+
+    // Client forms: consent, medical, preparation, aftercare
+    forms: () => http.get<FormTemplate[]>('/v1/forms'),
+    formStarters: () => http.get<FormStarter[]>('/v1/forms/starters'),
+    createForm: (input: CreateFormInput) => http.post<FormTemplate>('/v1/forms', input),
+    saveForm: (id: string, input: SaveFormInput) =>
+      http.put<FormTemplate>(`/v1/forms/${id}`, input),
+    removeForm: (id: string) => http.delete<{ removed: boolean }>(`/v1/forms/${id}`),
+    formsStatus: (appointmentIds: string[]) =>
+      http.get<Record<string, FormsSummary>>('/v1/forms/status', {
+        ids: appointmentIds.join(','),
+      }),
+    formLink: (appointmentId: string) => http.post<FormLink>(`/v1/forms/link/${appointmentId}`, {}),
+    patientForms: (clientId: string) =>
+      http.get<FormSubmissionSummary[]>(`/v1/records/patients/${clientId}/forms`),
+    formSubmission: (id: string) => http.get<FormSubmission>(`/v1/records/forms/${id}`),
+    formExported: (id: string) => http.post<null>(`/v1/records/forms/${id}/exported`, {}),
+    voidFormSubmission: (id: string, reason: string) =>
+      http.post<FormSubmission>(`/v1/records/forms/${id}/void`, { reason }),
 
     settings: () =>
       http.get<{

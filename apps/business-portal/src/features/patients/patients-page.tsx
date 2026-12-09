@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   Camera,
   ChevronRight,
+  FileSignature,
   FileText,
   Mail,
   NotebookPen,
@@ -16,7 +17,13 @@ import {
   Settings2,
   Trash2,
 } from 'lucide-react';
-import { can, type PatientRecord, type Prescription } from '@platform/contracts';
+import {
+  can,
+  formKindLabel,
+  type FormSubmissionSummary,
+  type PatientRecord,
+  type Prescription,
+} from '@platform/contracts';
 import { formatDay, formatShortDate, formatTime } from '@platform/sdk';
 import {
   Avatar,
@@ -35,10 +42,13 @@ import { useBranches } from '../../app/branches';
 import { useBusiness } from '../../app/business';
 import { BranchTag } from '../../components/branch-switcher';
 import { useSignedIn } from '../../app/session';
+import { useNow } from '../../lib/use-now';
 import { statusLabel } from '../today/appointment-row';
 import { DesignDialog } from './design-dialog';
 import { NoteDialog, PhotoDialog, PrescriptionDialog } from './record-dialogs';
 import { usePrintPrescription } from './use-print';
+import { FormLinkButtons, FormsPill, useFormsStatus } from '../forms/form-link';
+import { SubmissionDialog } from '../forms/submission-dialog';
 
 const useDebounced = (value: string, ms = 250) => {
   const [settled, setSettled] = useState(value);
@@ -159,7 +169,8 @@ type Entry =
   | { kind: 'visit'; at: string; visit: PatientRecord['appointments'][number] }
   | { kind: 'note'; at: string; note: PatientRecord['notes'][number] }
   | { kind: 'rx'; at: string; rx: Prescription }
-  | { kind: 'photo'; at: string; photo: PatientRecord['photos'][number] };
+  | { kind: 'photo'; at: string; photo: PatientRecord['photos'][number] }
+  | { kind: 'form'; at: string; form: FormSubmissionSummary };
 
 const TimelineItem = ({
   icon,
@@ -213,7 +224,9 @@ export const PatientRecordPage = () => {
   const { multi, nameOf } = useBranches();
   const queryClient = useQueryClient();
   const print = usePrintPrescription();
-  const [tab, setTab] = useState<'all' | 'rx' | 'photos' | 'visits'>('all');
+  const [tab, setTab] = useState<'all' | 'rx' | 'photos' | 'visits' | 'forms'>('all');
+  const [openForm, setOpenForm] = useState<string | null>(null);
+  const forms = useQuery({ queryKey: ['patient-forms', id], queryFn: () => api.patientForms(id) });
   const [dialog, setDialog] = useState<'note' | 'photo' | 'rx' | null>(null);
   const [viewing, setViewing] = useState<PatientRecord['photos'][number] | null>(null);
   const record = useQuery({ queryKey: ['patient', id], queryFn: () => api.patientRecord(id) });
@@ -224,6 +237,16 @@ export const PatientRecordPage = () => {
       await queryClient.invalidateQueries({ queryKey: ['patient', id] });
     },
   });
+
+  const now = useNow(60_000);
+  const upcomingIds = (record.data?.appointments ?? [])
+    .filter(
+      (a) =>
+        (a.status === 'confirmed' || a.status === 'pending_payment' || a.status === 'checked_in') &&
+        Date.parse(a.endsAt) > now,
+    )
+    .map((a) => a.id);
+  const formsStatus = useFormsStatus(upcomingIds);
 
   if (record.isPending) return <Skeleton className="h-96" />;
   if (!record.data) {
@@ -246,6 +269,7 @@ export const PatientRecordPage = () => {
     ...notes.map((note) => ({ kind: 'note' as const, at: note.createdAt, note })),
     ...prescriptions.map((rx) => ({ kind: 'rx' as const, at: rx.createdAt, rx })),
     ...photos.map((photo) => ({ kind: 'photo' as const, at: photo.takenAt, photo })),
+    ...(forms.data ?? []).map((form) => ({ kind: 'form' as const, at: form.submittedAt, form })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
   const printButton = (rx: Prescription) => (
@@ -287,6 +311,16 @@ export const PatientRecordPage = () => {
             {entry.visit.notes ? (
               <p className="mt-1 text-sm text-ink-muted">Booking note: {entry.visit.notes}</p>
             ) : null}
+            {upcomingIds.includes(entry.visit.id) &&
+            (formsStatus.data?.[entry.visit.id]?.required ?? 0) > 0 ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <FormsPill status={formsStatus.data?.[entry.visit.id]} />
+                {(formsStatus.data?.[entry.visit.id]?.done ?? 0) <
+                (formsStatus.data?.[entry.visit.id]?.required ?? 0) ? (
+                  <FormLinkButtons appointmentId={entry.visit.id} />
+                ) : null}
+              </div>
+            ) : null}
           </TimelineItem>
         );
       case 'note':
@@ -323,6 +357,8 @@ export const PatientRecordPage = () => {
             </div>
           </TimelineItem>
         );
+      case 'form':
+        return formEntry(entry.form);
       case 'photo':
         return (
           <TimelineItem
@@ -345,11 +381,53 @@ export const PatientRecordPage = () => {
     }
   };
 
+  const formEntry = (form: FormSubmissionSummary) => (
+    <TimelineItem
+      key={`f-${form.id}`}
+      icon={<FileSignature className="size-5" />}
+      tone={form.voided ? 'bg-surface-muted text-ink-faint' : 'bg-brand-accent text-on-accent'}
+      title={
+        <>
+          {form.title}{' '}
+          {form.voided ? (
+            <Badge tone="bad">Voided</Badge>
+          ) : form.current ? (
+            <Badge tone="good">{form.signed ? 'Signed' : 'Sent'}</Badge>
+          ) : (
+            <Badge tone="warn">Older version</Badge>
+          )}
+        </>
+      }
+      meta={`${when(form.submittedAt)} by ${form.signerName}`}
+    >
+      <p className="text-sm text-ink-muted">
+        {formKindLabel[form.kind]}, version {form.version}
+      </p>
+      {at(form.branchId)}
+      <div className="mt-2">
+        <Button
+          size="sm"
+          variant="secondary"
+          icon={<FileText className="size-4" />}
+          onClick={() => setOpenForm(form.id)}
+        >
+          Open
+        </Button>
+      </div>
+    </TimelineItem>
+  );
+
   const shown =
     tab === 'all'
       ? entries
       : entries.filter((e) =>
-          tab === 'rx' ? e.kind === 'rx' : tab === 'visits' ? e.kind === 'visit' : false,
+          tab === 'rx'
+            ? e.kind === 'rx'
+            : tab === 'visits'
+              ? e.kind === 'visit'
+              : tab === 'forms'
+                ? e.kind === 'form'
+                : false,
         );
 
   return (
@@ -406,7 +484,7 @@ export const PatientRecordPage = () => {
             ['Visits', String(patient.visits)],
             ['Last visit', patient.lastVisitAt ? day(patient.lastVisitAt) : 'None yet'],
             ['Next visit', patient.nextVisitAt ? when(patient.nextVisitAt) : 'Not booked'],
-            ['Prescriptions', String(prescriptions.length)],
+            ['Forms signed', String((forms.data ?? []).filter((f) => !f.voided).length)],
           ].map(([label, value]) => (
             <div key={label} className="min-w-0">
               <dt className="text-xs font-medium text-ink-faint">{label}</dt>
@@ -423,6 +501,7 @@ export const PatientRecordPage = () => {
           onChange={setTab}
           options={[
             { value: 'all', label: `Everything (${entries.length})` },
+            { value: 'forms', label: `Forms (${forms.data?.length ?? 0})` },
             { value: 'rx', label: `Prescriptions (${prescriptions.length})` },
             { value: 'photos', label: `Photos (${photos.length})` },
             { value: 'visits', label: `Visits (${appointments.length})` },
@@ -468,6 +547,7 @@ export const PatientRecordPage = () => {
         </Card>
       )}
 
+      <SubmissionDialog id={openForm} clientId={patient.id} onClose={() => setOpenForm(null)} />
       <NoteDialog
         clientId={patient.id}
         visits={appointments}

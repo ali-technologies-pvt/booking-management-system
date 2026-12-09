@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import {
+  FileSignature,
   AlarmClock,
   ArrowRight,
   BadgeCheck,
@@ -482,6 +483,20 @@ const Reminders = ({
           : 'Finish paying to keep your place.',
         to: manageLink(b),
         action: 'Pay now',
+      });
+    }
+  }
+  for (const b of upcoming) {
+    const left = b.forms.required - b.forms.done;
+    if (left > 0) {
+      items.push({
+        key: `forms-${b.id}`,
+        icon: <FileSignature className="size-4" />,
+        tone: 'bg-brand text-on-brand',
+        title: `${left === 1 ? 'A form' : `${left} forms`} to fill in for ${b.service.name}`,
+        body: 'Consent and health questions, before your visit. Takes a few minutes.',
+        to: `${manageLink(b)}#forms`,
+        action: 'Fill in',
       });
     }
   }

@@ -27,6 +27,12 @@ const PatientsPage = lazy(() =>
 const PatientRecordPage = lazy(() =>
   import('./features/patients/patients-page').then((m) => ({ default: m.PatientRecordPage })),
 );
+const FormsPage = lazy(() =>
+  import('./features/forms/forms-page').then((m) => ({ default: m.FormsPage })),
+);
+const FormEditorPage = lazy(() =>
+  import('./features/forms/form-editor').then((m) => ({ default: m.FormEditorPage })),
+);
 const ServicesPage = lazy(() =>
   import('./features/services/services-page').then((m) => ({ default: m.ServicesPage })),
 );
@@ -121,6 +127,22 @@ const router = createBrowserRouter(
                   element: (
                     <RequirePermission permission="viewRecords">
                       <PatientRecordPage />
+                    </RequirePermission>
+                  ),
+                },
+                {
+                  path: 'forms',
+                  element: (
+                    <RequirePermission permission="manageForms">
+                      <FormsPage />
+                    </RequirePermission>
+                  ),
+                },
+                {
+                  path: 'forms/:id',
+                  element: (
+                    <RequirePermission permission="manageForms">
+                      <FormEditorPage />
                     </RequirePermission>
                   ),
                 },

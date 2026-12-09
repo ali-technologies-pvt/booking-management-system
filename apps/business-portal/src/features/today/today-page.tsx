@@ -52,6 +52,7 @@ import { bookingLink } from '../../lib/config';
 import { compactMoney, wholeMoney } from '../../lib/money';
 import { useNow } from '../../lib/use-now';
 import { AppointmentRow } from './appointment-row';
+import { useFormsStatus } from '../forms/form-link';
 import { dayRange } from './day-range';
 import { DayTimeline } from './day-timeline';
 import { Delta, Heatmap, KpiCard, Tips, TopClients, WeekAhead } from './insights';
@@ -196,6 +197,7 @@ export const TodayPage = () => {
   const expected = active.reduce((sum, a) => sum + a.priceMinor - (a.discountMinor ?? 0), 0);
   const arrived = list.filter((a) => a.status === 'checked_in' || a.status === 'completed').length;
   const shown = show === 'next' ? upcoming : list;
+  const formsStatus = useFormsStatus(upcoming.map((a) => a.id));
 
   const cur = current.data;
   const prev = previous.data;
@@ -362,6 +364,7 @@ export const TodayPage = () => {
                 key={appointment.id}
                 appointment={appointment}
                 highlight={appointment.id === nextUp?.id}
+                forms={formsStatus.data?.[appointment.id]}
               />
             ))}
           </ul>

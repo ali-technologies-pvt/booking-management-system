@@ -6,12 +6,14 @@ import {
   allowedStatusChanges,
   can,
   type Appointment,
+  type FormsSummary,
   type AppointmentStatus,
 } from '@platform/contracts';
 import { formatMoney, formatTime } from '@platform/sdk';
 import { Avatar, Badge, Button } from '@platform/ui';
 import { useBusiness } from '../../app/business';
 import { useSignedIn } from '../../app/session';
+import { FormsPill } from '../forms/form-link';
 
 export const statusLabel: Record<
   AppointmentStatus,
@@ -42,9 +44,12 @@ const actions: {
 export const AppointmentRow = ({
   appointment,
   highlight = false,
+  forms,
 }: {
   appointment: Appointment;
   highlight?: boolean;
+  /** Consent and medical forms for this visit, when known. */
+  forms?: FormsSummary;
 }) => {
   const branches = useBranches();
   const business = useBusiness();
@@ -86,6 +91,7 @@ export const AppointmentRow = ({
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
           <p className="truncate font-semibold text-ink">{appointment.client.name}</p>
           <Badge tone={status.tone}>{status.label}</Badge>
+          <FormsPill status={forms} />
           {branches.multi && !branches.current ? (
             <BranchTag name={appointment.branch?.name ?? null} />
           ) : null}

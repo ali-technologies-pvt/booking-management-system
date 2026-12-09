@@ -20,6 +20,8 @@ export const errorCodes = [
   'HOLD_NOT_FOUND',
   'INVALID_STATUS_CHANGE',
   'TOO_LATE_TO_CHANGE',
+  'FORM_CHANGED',
+  'ALREADY_DONE',
   'PLAN_LIMIT',
   'SIGNUP_CLOSED',
   'RATE_LIMITED',

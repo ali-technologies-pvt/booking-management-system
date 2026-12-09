@@ -16,6 +16,7 @@ import { loadServiceAndStaff } from '../bookings/bookings.service';
 import { buildSlotRequest, calendarFor } from '../bookings/calendar';
 import { findBranchForStaff } from '../branches/branches.repository';
 import { assertRoomFree } from '../branches/branch-booking';
+import { formsSummary } from '../forms/forms.service';
 
 const HOUR_MS = 3_600_000;
 
@@ -62,6 +63,7 @@ export const toClientBooking = async (
     discountMinor: appointment.discountMinor,
     canChange: clientChangeableStatuses.includes(status) && nowMs < changeableUntil,
     changeableUntil: new Date(changeableUntil).toISOString(),
+    forms: await formsSummary(db, tenant.id, appointment),
   };
 };
 

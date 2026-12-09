@@ -7,6 +7,7 @@ import {
   localDateSchema,
   phoneSchema,
 } from './common';
+import { formsSummarySchema } from './forms';
 import { promoCodeSchema } from './promotions';
 
 export const availabilityQuerySchema = z.object({
@@ -214,6 +215,8 @@ export const clientBookingSchema = appointmentSchema
     canChange: z.boolean(),
     /** Last moment the client can cancel or move it, from the business's cancellation window. */
     changeableUntil: instantSchema,
+    /** Forms the client still has to fill in for this visit, and how many are done. */
+    forms: formsSummarySchema.default({ required: 0, done: 0 }),
   });
 export type ClientBooking = z.infer<typeof clientBookingSchema>;
 

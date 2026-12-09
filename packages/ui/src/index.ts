@@ -11,3 +11,4 @@ export * from './live';
 export * from './photo-picker';
 export * from './booking-filters';
 export * from './dash';
+export * from './client-form';

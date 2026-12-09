@@ -7,6 +7,7 @@ import {
   emailDocument,
   esc,
   hero,
+  palette,
   paragraph,
   safeUrl,
   section,
@@ -38,6 +39,9 @@ export interface BookingEmailData {
   bookUrl?: string | null;
   directionsUrl?: string | null;
   cancellationHours?: number | null;
+  /** Forms the client still has to fill in for this visit, and where. */
+  formsDue?: number;
+  formsUrl?: string | null;
 }
 
 export interface RenderedEmail {
@@ -185,10 +189,19 @@ export const bookingEmail = (d: BookingEmailData): RenderedEmail => {
       ? small('Using Apple Calendar or Outlook? Open the attached invite to add it.')
       : '';
 
+  const formsBox =
+    !cancelled && d.formsDue && d.formsDue > 0 && safeUrl(d.formsUrl)
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;border-collapse:separate;"><tr><td style="background:${palette.page};border-left:4px solid ${color};border-radius:12px;padding:16px 18px;">${paragraph(
+          `<strong>${d.formsDue === 1 ? 'One form' : `${d.formsDue} forms`} to complete before your visit</strong><br>Consent and health questions from ${esc(d.brand.name)}. It takes a few minutes on your phone.`,
+          'margin:0 0 12px;',
+        )}${button('Complete forms', d.formsUrl ?? null, color)}</td></tr></table>`
+      : '';
+
   const body = [
     hero({ title: words.title, lead: words.lead, inner: tile }, color),
     section(
       [
+        formsBox,
         detailRows(rows),
         actions ? `<div style="margin:6px 0 12px;">${actions}</div>` : '',
         calendarNote,
@@ -204,6 +217,9 @@ export const bookingEmail = (d: BookingEmailData): RenderedEmail => {
     `${dayText(d, d.startsAt)}, ${time} to ${timeText(d, d.endsAt)}`,
     d.address ? `Where: ${d.address}` : null,
     d.directionsUrl ? `Directions: ${d.directionsUrl}` : null,
+    !cancelled && d.formsDue && d.formsUrl
+      ? `\nPlease complete ${d.formsDue === 1 ? 'your form' : `your ${d.formsDue} forms`} before your visit: ${d.formsUrl}`
+      : null,
     '',
     cancelled
       ? d.bookUrl

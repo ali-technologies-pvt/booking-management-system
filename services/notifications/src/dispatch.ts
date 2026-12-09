@@ -39,6 +39,7 @@ import type { Fetcher, SendResult } from './channels/types';
 import type { VapidKeys } from './channels/webpush';
 import { sendWhatsappTemplate } from './channels/whatsapp';
 import { pushToTeam } from './team-push';
+import { formsDue } from './forms';
 import {
   formatWhen,
   textMessage,
@@ -101,6 +102,14 @@ export const dispatch = async (job: AppointmentJob, deps: DispatchDeps): Promise
       job.appointmentId,
       await signBookingLink(job.appointmentId, deps.encryptionKey),
     );
+    // Consent and medical forms still to fill in ride along with the confirmation and reminder.
+    if (kind === 'confirmation' || kind === 'rescheduled' || kind === 'reminder_24h') {
+      const due = await formsDue(deps.db, job.tenantId, job.appointmentId).catch(() => 0);
+      if (due > 0) {
+        booking.details.formsDue = due;
+        booking.details.formsUrl = `${booking.details.manageUrl}#forms`;
+      }
+    }
   }
 
   const integrations = withBranchSenders(
@@ -252,6 +261,8 @@ const emailData = (
     address,
     phone: booking.business.phone,
     manageUrl: d.manageUrl ?? null,
+    formsDue: d.formsDue ?? 0,
+    formsUrl: d.formsUrl ?? null,
     bookUrl: portalUrl ? clientPortalUrl(portalUrl, booking.slug) : null,
     directionsUrl:
       booking.business.mapUrl ??

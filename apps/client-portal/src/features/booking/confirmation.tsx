@@ -1,6 +1,14 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarCog, Check, ChevronRight, MapPin, Smartphone, UserRound } from 'lucide-react';
+import {
+  CalendarCog,
+  Check,
+  ChevronRight,
+  FileSignature,
+  MapPin,
+  Smartphone,
+  UserRound,
+} from 'lucide-react';
 import { branchAddressLine, branchMapLink } from '@platform/contracts';
 import { formatMoney, formatTime, type BookingConfirmation } from '@platform/sdk';
 import { Button, InstallAppButton, useInstallApp } from '@platform/ui';
@@ -110,6 +118,31 @@ export const Confirmation = ({
           <span className="num text-lg font-bold">{formatMoney(total, booking.currency)}</span>
         </div>
       </div>
+
+      {(() => {
+        // Treatments in one visit share their forms, so the first booking's link covers them.
+        const toDo = bookings.reduce((n, b) => Math.max(n, b.forms.required - b.forms.done), 0);
+        const first = bookings.find((b) => b.forms.required > b.forms.done) ?? booking;
+        return toDo > 0 ? (
+          <Link
+            to={`${manageLink(first)}#forms`}
+            className="flex items-center gap-4 rounded-[var(--radius-card)] bg-brand p-5 text-on-brand shadow-[var(--shadow-lift)] transition hover:bg-brand-strong animate-rise"
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-accent text-on-accent">
+              <FileSignature className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">
+                {toDo === 1 ? 'One form to complete' : `${toDo} forms to complete`}
+              </span>
+              <span className="block text-sm opacity-85">
+                Consent and health questions, before your visit. Takes a few minutes.
+              </span>
+            </span>
+            <ChevronRight className="size-5" />
+          </Link>
+        ) : null;
+      })()}
 
       <AddToCalendar booking={booking} />
 
